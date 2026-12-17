@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+dist/
+
+# Dades brutes, caches grans i agregats generats (no versionar)
+data-raw/
+dades/
+public/data/
+*.duckdb
+*.duckdb.wal

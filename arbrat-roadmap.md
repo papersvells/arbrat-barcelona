@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.1"
+version: "1.2"
 created: 2026-12-17T21:06:00
-updated: 2026-12-17T22:53:00
+updated: 2026-12-17T23:04:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -673,7 +673,70 @@ AGENTS.md           # instruccions breus per a agents
 
 ---
 
+---
+
+## 15. Esmenes, decisions d'arquitectura i Fase 1 aprimada (2026-12-17)
+
+> Secció afegida a la versió 1.2 seguint la convenció append-only. No reescriu les seccions anteriors: les esmena, completa o concreta on calia.
+
+### 15.1 Esmenes a continguts anteriors
+
+- **Barris i districtes abans del 2021 (esmena 2.2, 2.4, 6.1 i 8.2):** els fitxers anteriors al 23/03/2021 no porten `codi_barri` ni `codi_districte`. Per construir `territory_timeseries` de 2018–2020 caldrà derivar el territori amb aquesta prioritat:
+  1. heretar barri/districte pel `codi` des del primer trimestre on aparegui informat;
+  2. per als arbres que desapareixen abans del 2021, fer un *spatial join* punt-dins-polígon amb la cartografia oficial;
+  3. desar la procedència (`inventari`, `heretat_codi`, `spatial_join`) i mostrar-la a la metodologia.
+  Cap gràfic territorial pre-2021 no es publicarà sense aquesta derivació i el seu avís.
+- **Referències i fitxers (esmena 5.2, 8.5 i 11.7):** `pla.md`, `ARXIU-PROJECTE.md` i els fitxers de `dades/` no són al repositori actual. Les dades de referència (padró, cartografia, arbres d'interès local) s'han de poder descarregar amb un script reproducible (`pipeline/fetch_reference.py` o equivalent) a partir d'un manifest d'URLs oficials; les dades brutes grans viuran a `data-raw/` (ignorat per Git) i els agregats petits a `public/data/`. La taula dels 73 barris no ha de dependre d'un document extern: es generarà des del padró descarregat. La decisió oberta 7 es tanca: `arbrat-roadmap.md` és el document canònic; `pla.md` i `ARXIU-PROJECTE.md` queden com a context històric extern.
+- **Arbres notables (esmena 4.1 i 4.2):** cal desduplicar els 208 registres d'`arbres-interes-local` i els 674 marcats `INTERÈS LOCAL` de l'inventari viari (probablement solapats), i revisar també `catalogacio` a `arbrat-zona` i `arbrat-parcs`. Es construirà una única taula mestre amb identificador de font, coordenades i regla de desduplicació espacial; no se sumaran mai les fonts en brut.
+- **Duplicitats entre les seccions 7 i 14:** els datasets repetits (`equipaments-i-parcs-refugi` / `xarxa-refugis-climatics`, sèries XEMA, ràsters de soroll, variants de renda) es consolidaran en un registre únic de datasets amb slug canònic i àlies.
+- **Append-only i checklists (esmena 9, 11 i 12):** les seccions 9 i 11 es conserven com a registre de disseny congelat. L'estat operatiu de les tasques es gestionarà preferentment amb GitHub Issues; si es marca una casella a la secció 9, es farà com a actualització d'estat permesa i s'anotarà al registre de canvis.
+
+### 15.2 Decisions d'arquitectura adoptades
+
+- **Frontend:** Vite + Svelte + Observable Plot (es confirma la proposta de 8.3; es tanca la decisió oberta 6).
+- **Mapa:** **MapLibre GL JS + PMTiles** amb tessel·les vectorials estàtiques generades amb `tippecanoe`/`pmtiles`, en lloc de Leaflet + `markercluster`. Permet servir 222.272 arbres des de GitHub Pages o Cloudflare Pages sense backend i amb bon rendiment en mòbil. Esmena 5.3 i 8.3 i tanca la decisió oberta 4.
+- **Estructura de la web:** separar **Explorador** (timeline, rànquing, comparador, mapa, fitxes d'espècie, arbres notables) i **Històries / Dossiers** (peces visuals autocontingudes per a cada creuament: «On fa més calda», «Arbres i renda», «La Rambla com a laboratori», IRIS, ombra útil, etc.). Evita un mega-mapa amb 30 capes i fa més fàcil compartir i acabar cada peça.
+- **Artefactes de dades:** JSON compactes i particionats per vista/territori, amb diccionari d'espècies per ID i càrrega sota demanda; res de productes cartesians gigants `trimestre × espècie × barri` en un sol fitxer. El DuckDB/Parquet de treball no es publica.
+- **Població:** per a ràtios històrics (arbres per habitant) cal usar el padró de l'any més proper al trimestre, no el padró 2026 aplicat retroactivament a tota la sèrie. Si encara no s'ha integrat el padró històric, la foto per habitant es presentarà etiquetada com a «padró 2026».
+- **Llicències:** separar capes i fitxers amb llicència CC BY 4.0 (Open Data BCN) dels materials CC BY-SA (Viquipèdia / Wikimedia Commons) i mantenir atribució per font; no barrejar-los en un fitxer derivat sense complir les condicions.
+- **Geoespacial:** DuckDB + extensió espacial per a vectors (punts, polígons, trams) i `rasterio`/`exactextract` per a ràsters (NDVI, soroll) o deixar els ràsters per a una fase posterior; no assumir que DuckDB estàndard processa ràsters.
+- **Hostatge:** GitHub Pages sota el compte `papersvells` (es confirma la decisió oberta 5).
+- **Arbres emblemàtics:** combinació de Wikimedia Commons amb llicència/atribució, enllaços a Street View i fotos pròpies, amb llicència registrada per imatge (tanca la decisió oberta 9).
+- **Classificació autòctona/exòtica:** queda fora de l'abast inicial; s'incorporarà en una fase posterior si es decideix (es manté oberta la decisió 8 amb preferència per no bloquejar el MVP).
+
+### 15.3 Fase 1 aprimada (esmena la Fase 1 de la secció 9)
+
+Per arribar abans a una primera versió pública, la Fase 1 es divideix:
+
+**Fase 1A — Pipeline mínim i agregats del timeline (proper pas):**
+
+- [ ] Crear estructura del repositori, `.gitignore` i `requirements.txt`.
+- [ ] Script de descàrrega reproduïble amb manifest, cache i opció de només alguns trimestres.
+- [ ] Normalització d'espècies, noms i camps antics/nous.
+- [ ] Integrar viari, zona i parcs amb columna `ambit`.
+- [ ] Derivar barri/districte pre-2021 (herència per `codi` + *spatial join*) amb procedència.
+- [ ] Generar agregats JSON de `scope_timeseries`, `species_timeseries` i `territory_timeseries`.
+- [ ] Validar totals contra els fitxers originals i generar informe de qualitat.
+
+**Fase 1B — Es mouen a fases posteriors:**
+
+- Detecció de substitucions per ubicació i confiança → Fase 5.
+- Extracció de candidats a arbres emblemàtics i fotos → Fase 4.
+- Integració de població històrica, cartografia i capes externes → Fase 4 / Fase 6 segons correspongui.
+
+### 15.4 Resum de decisions obertes
+
+- **Tancades:** 1 (model dels tres àmbits, MVP viari), 2 (endavant amb arbres notables), 3 (prioritat segons 14.1), 4 (MapLibre + PMTiles), 5 (GitHub Pages), 6 (Svelte + Observable Plot), 7 (roadmap canònic), 9 (Commons/Street View/fotos pròpies amb llicència).
+- **Oberta:** 8 (classificació autòctona/exòtica fora de l'abast inicial).
+
+### 15.5 Proper pas
+
+Començar la **Fase 1A**: crear l'estructura del pipeline, el script de descàrrega amb cache i els primers agregats del timeline, sense tocar encara el frontend.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
 - **2026-12-17 22:53h:** Versió 1.1. Actualitzat el frontmatter (`version: "1.1"` i `updated: 2026-12-17T22:53:00`). Afegida la secció 14 amb la investigació de nous datasets creuables (IRIS, Atles de la Biodiversitat, confort tèrmic i refugis climàtics, ESM, bancs/fonts/patis, carrers pacificats, soroll per trams, desigualtat i turisme, i altres exploratoris) amb creuaments, històries, caveats i priorització.
+- **2026-12-17 23:04h:** Versió 1.2. Actualitzat el frontmatter (`version: "1.2"` i `updated: 2026-12-17T23:04:00`). Afegida la secció 15 amb esmenes (barris pre-2021, fitxers no presents, desduplicació d'arbres notables, duplicitats, append-only i checklists), decisions d'arquitectura (MapLibre + PMTiles, Explorador + Històries, artefactes compactes, població per any, llicències, geoespacial) i Fase 1 aprimada.

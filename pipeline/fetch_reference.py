@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Download small persistent reference datasets into dades/.
+
+Currently downloads:
+- Official administrative units polygon layer (barris, districtes, etc.)
+- Local-interest trees dataset (JSON)
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+import requests
+
+CKAN_BASE = "https://opendata-ajuntament.barcelona.cat/data/api/3/action"
+ROOT = Path(__file__).resolve().parent.parent
+REF_DIR = ROOT / "dades"
+
+
+def package_resources(package_id: str, session: requests.Session) -> list[dict]:
+    response = session.get(
+        f"{CKAN_BASE}/package_show", params={"id": package_id}, timeout=60
+    )
+    response.raise_for_status()
+    payload = response.json()
+    if not payload.get("success"):
+        raise RuntimeError(f"CKAN error for {package_id}")
+    return payload["result"].get("resources", [])
+
+
+def find_resource(resources: list[dict], name: str) -> dict:
+    for resource in resources:
+        if resource.get("name") == name:
+            return resource
+    raise KeyError(f"Resource not found: {name}")
+
+
+def download_bytes(url: str, session: requests.Session) -> bytes:
+    response = session.get(url, timeout=180)
+    response.raise_for_status()
+    return response.content
+
+
+def main() -> int:
+    session = requests.Session()
+    session.headers.update({"User-Agent": "arbrat-barcelona-pipeline/0.1"})
+    REF_DIR.mkdir(parents=True, exist_ok=True)
+    manifest = {"updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "files": {}}
+
+    # 1. Administrative units (zip containing JSON layers)
+    resources = package_resources("20170706-districtes-barris", session)
+    resource = find_resource(resources, "Unitats_Administratives_BCN.geojson")
+    archive_bytes = download_bytes(resource["url"], session)
+    archive_path = REF_DIR / "unitats-admin.zip"
+    archive_path.write_bytes(archive_bytes)
+    with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+        json_names = [n for n in archive.namelist() if n.endswith(".json")]
+        polygon_name = next(
+            (n for n in json_names if "POLIGONS" in n.upper()), json_names[0]
+        )
+        polygon_bytes = archive.read(polygon_name)
+    polygons_path = REF_DIR / "unitats_admin_poligons.json"
+    polygons_path.write_bytes(polygon_bytes)
+    manifest["files"]["unitats_admin_poligons.json"] = {
+        "source": resource["url"],
+        "resource_name": resource["name"],
+        "size": polygons_path.stat().st_size,
+    }
+    print(f"Saved {polygons_path.relative_to(ROOT)} ({polygons_path.stat().st_size} bytes)")
+
+    # 2. Local interest trees
+    resources = package_resources("arbres-interes-local", session)
+    resource = find_resource(resources, "opendatabcn_arbres.json")
+    local_trees_bytes = download_bytes(resource["url"], session)
+    local_trees_path = REF_DIR / "arbres_interes_local.json"
+    local_trees_path.write_bytes(local_trees_bytes)
+    manifest["files"]["arbres_interes_local.json"] = {
+        "source": resource["url"],
+        "resource_name": resource["name"],
+        "size": local_trees_path.stat().st_size,
+    }
+    print(
+        f"Saved {local_trees_path.relative_to(ROOT)} "
+        f"({local_trees_path.stat().st_size} bytes)"
+    )
+
+    manifest_path = REF_DIR / "manifest.json"
+    manifest_path.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"Saved {manifest_path.relative_to(ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
