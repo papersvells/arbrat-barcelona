@@ -1,8 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.0"
+version: "1.1"
 created: 2026-12-17T21:06:00
+updated: 2026-12-17T22:53:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -529,6 +530,150 @@ AGENTS.md           # instruccions breus per a agents
 
 ---
 
+## 14. Investigació de creuament de datasets (2026-12-17)
+
+> Secció afegida a la versió 1.1. Recull la cerca feta via API CKAN d'Open Data BCN el 2026-12-17. Complementa i amplia la secció 7; tots els datasets citats existeixen al portal en el moment de la consulta. Cal confirmar llicència, vigència i qualitat de cada font abans de publicar-ne res.
+
+### 14.1 Priorització proposada
+
+1. **IRIS** (gestió i queixes) + **substitucions**.
+2. **Atles de la Biodiversitat** (arbres i flora) + **NDVI**.
+3. **Confort tèrmic + refugis climàtics + temperatures històriques + XEMA**.
+4. **ESM** (percepció del verd) + **renda/Gini** + **turisme**.
+5. **Bancs + fonts + patis escolars + carrers pacificats** (ombra útil i recorreguts).
+
+### 14.2 Incidències i queixes ciutadanes: `iris`
+
+- **Dataset:** `iris` — incidències, queixes, suggeriments, consultes i agraïments gestionats per l'Ajuntament de Barcelona (26 recursos, CSV anuals).
+- **Camps verificats:** `FITXA_ID`, `TIPUS`, `AREA`, `ELEMENT`, `DETALL`, dates d'alta i tancament, `CODI_DISTRICTE`, `DISTRICTE`, `CODI_BARRI`, `BARRI`, `SECCIO_CENSAL`, `TIPUS_VIA`, `CARRER`, `NUMERO`, coordenades X/Y, latitud/longitud, suport i canals de resposta.
+- **Rellevància per a l'arbrat:** hi ha milers de registres amb `ELEMENT = Arbrat` i àrea «Manteniment de l'espai urbà»: poda per molèsties, escocells, protecció d'arbres singulars, etc. Al fitxer de 2026, una cerca de «arbrat» dona unes 2.866 coincidències (cal filtrar per `ELEMENT` i revisar el recompte exacte).
+- **Creuaments i històries:**
+  - Quines espècies i barris generen més queixes per poda, escocells o brutícia?
+  - Temps de tancament de les incidències per districte.
+  - Relacionar queixes amb densitat d'arbrat, espècie dominant o vulnerabilitat del barri.
+  - *«On es queixa la gent de l'arbrat?»* / *«Quins barris esperen més per una poda?»*.
+  - Contrastar la gestió percebuda amb les **altes i baixes reals per `codi`** i amb les **substitucions**.
+- **Caveat:** les queixes reflecteixen notificació ciutadana, no necessàriament l'estat real de l'arbrat; cal normalitzar tipus, tractar dates i barris buits i evitar comparacions directes sense ajustar per població.
+
+### 14.3 Atles de la Biodiversitat: arbres i flora
+
+- **Arbres:**
+  - `atles-biodiversitat-arbrat-especies`
+  - `atles-biodiversitat-arbrat-geometries`
+  - `atles-biodiversitat-arbrat-rel-geometria-especie`
+- **Flora:**
+  - `atles-biodiversitat-flora-especies`
+  - `atles-biodiversitat-flora-geometries`
+  - `atles-biodiversitat-flora-rel-geometria-especie`
+- **Contingut verificat:** datasets del 2025. Els d'arbres tenen geometries puntuals i relació amb espècies; els de flora inclouen polígons i punts. Les taules d'espècies porten `especie_id`, noms en català/castellà/anglès (`nom_ctf`, `nom_cat`, `nom_cas`, `nom_eng`) i **descripcions en català, castellà i anglès**.
+- **Creuaments i històries:**
+  - Comparar la riquesa d'espècies de l'inventari amb l'Atles de la Biodiversitat.
+  - Creuar riquesa d'arbres, riquesa de flora i NDVI per barri o graella: *«Els barris amb més arbres també tenen més biodiversitat?»*.
+  - Les descripcions poden ajudar a classificar hàbitat, origen o trets de les espècies, tot i que no són un camp estructurat.
+  - *«Illes de biodiversitat a Barcelona»*.
+- **Caveat:** la relació geometria-espècie és indirecta (cal fer el join per `geom_fid` / `especie_id`) i cal verificar que l'Atles no sigui una font parcial o amb metodologia diferent de l'inventari.
+
+### 14.4 Calor, confort tèrmic i refugis climàtics
+
+- `confort-termic`: mapes GPKG de nivells de confort tèrmic de l'Atles de Resiliència (etiquetes 2011, 2013 i 2014; cal revisar quins recursos hi ha realment).
+- `xarxa-refugis-climatics`: 567 registres de refugis climàtics amb coordenades, barri i districte (cal desduplicar per equipament/register_id).
+- `temperatures-hist-bcn`: temperatures mitjanes mensuals de Barcelona des del **1780**.
+- `precipitacio-hist-bcn`: precipitació acumulada mensual des del **1786**.
+- `mesures-estacions-meteorologiques`: 15 fitxers anuals (1996–2026) amb lectures de les estacions XEMA (`CODI_ESTACIO`, `DATA_LECTURA`, variable `ACRÒNIM`, `VALOR`).
+- `metadades-estacions-meteorologiques`: estacions amb barri, districte, altitud i coordenades (`CODI_ESTACIO`, `CODI_BARRI`, `LATITUD`, `LONGITUD`, etc.).
+- **Creuaments i històries:**
+  - *«On l'arbrat no arriba a compensar la calor»*: confort tèrmic + densitat d'arbres + NDVI + vulnerabilitat.
+  - *«Refugis climàtics a l'ombra?»*: quanta ombra d'arbre hi ha als voltants dels refugis i quina població vulnerable en depèn.
+  - Context històric: *«Barcelona s'escalfa: 1780–2026»* i relació entre temperatures, pluges i plantacions declarades.
+  - Comparar estacions meteorològiques amb cobertura d'arbrat i confort tèrmic.
+- **Caveat:** els mapes de confort tèrmic i els refugis no tenen la mateixa granularitat temporal que l'inventari; calen creuaments espacials i no es pot inferir causalitat directa.
+
+### 14.5 Percepció ciutadana: `esm-bcn-evo`
+
+- **Dataset:** Enquesta anual de Serveis Municipals de Barcelona (`esm-bcn-evo`), amb microdades/registres per `DISTRICTE`, `BARRI` i `ANY`.
+- **Variables útils verificades:** `VAL_VERD`, `EVO1A_VERD`, `US_VERD` (valoració, evolució i ús del verd), `VAL_SOROLL`, `VAL_NETEJA`, `VAL_URBA`, entre moltes altres.
+- **Creuaments i històries:**
+  - *«On hi ha més arbres, la gent valora millor el verd?»*.
+  - Contrastar la valoració subjectiva del verd amb densitat real d'arbres, diversitat i queixes d'IRIS.
+  - Comparar la percepció del soroll amb el mapa de soroll per trams de carrer.
+- **Caveat:** cal revisar el disseny mostral i el pes de cada registre abans d'agregar per barri; és una enquesta, no un cens.
+
+### 14.6 Ombres útils i espai públic
+
+- `infraestructures-inventari-bancs`: inventari de bancs públics amb coordenades, carrer, barri i districte; recursos trimestrals 2023–2026 (camps com `x_etrs89`, `y_etrs89`, `latitud`, `longitud`, `data_alta`, `data_baixa`).
+- `fonts`: 1.760 fonts d'aigua potable amb coordenades, carrer, barri i districte.
+- `patis-escolars`: 88 registres de patis escolars oberts al públic amb coordenades i barri.
+- `equipament-educacio`: equipaments educatius geolocalitzats.
+- `sanitat-farmacies` i `sanitat-hospitals-atencio-primaria`: farmàcies, CAPs i hospitals amb coordenades i barri.
+- `np-jardins-interiors-illa`: jardins interiors d'illa amb coordenades i barri.
+- `horts-urbans`: 15 horts urbans amb coordenades i barri.
+- **Creuaments i històries:**
+  - *«Bancs a l'ombra»*: distància del banc a l'arbre més proper, per barri i espècie.
+  - *«Rutes d'aigua i ombra»*: fonts i arbres com a refugi en els desplaçaments a peu.
+  - *«Patis sense ombra»*: patis escolars oberts al públic, escoles i refugis climàtics creuats amb l'arbrat dels voltants.
+  - *«Camí a l'ombra»*: recorreguts a farmàcies, CAPs, escoles i mercats.
+  - *«El verd amagat dels interiors d'illa»*: `np-jardins-interiors-illa` + `arbrat-zona` + NDVI.
+- **Caveat:** diversos datasets amb estructura `values_*` (refugis, patis, horts) poden tenir diverses files per equipament; cal desduplicar per `register_id` o equivalent abans de comptar.
+
+### 14.7 Carrers pacificats, zona 30 i mobilitat
+
+- `carrers-vianants-bcn`: carrers sense vehicles motoritzats (GeoJSON i recursos trimestrals).
+- `carrers-plataforma-unica-bcn`: carrers amb prioritat de vianants.
+- `carrers-30-bcn` i `zones30-carrers`: carrers i zones 30 (GeoJSON/ZIP; cal triar la font canònica).
+- `corredors-bici-bcn` i `carril-bici`: xarxa ciclista.
+- `infraestructures-inventari-pas-vianants`, `infraestructures-inventari-reductors-velocitat`, `infraestructures-inventari-pilones`, `infraestructures-inventari-cameres`, `infraestructures-inventari-senyalitzacio`: altres capes d'espai públic.
+- **Creuaments i històries:**
+  - *«Els carrers pacificats tenen més arbres?»*.
+  - Sèrie temporal: quan un carrer es converteix en zona 30 o de vianants, augmenta l'arbrat o canvia l'espècie?
+  - Comparar densitat d'arbres, amplada de carrer i tipologia de via.
+  - *«Voreres habitables a l'estiu»*: ombra + fonts + carrers de vianants + comerç.
+- **Caveat:** cal fer creuaments espacials per geometria de carrer o adreça; els recursos trimestrals permeten comparar canvis, però les dates de cada capa poden no coincidir.
+
+### 14.8 Soroll més granular
+
+- `tramer-mapa-estrategic-soroll`: nivells de soroll per trams de carrer (CSV/GPKG; anys 2009, 2012 i 2017; camps `TOTAL_D`, `TOTAL_E`, `TOTAL_N`, `TOTAL_DEN`, `TRANSIT_*` i `GEOM_WKT`).
+- `xarxasoroll-equipsmonitor-instal` i `xarxasoroll-equipsmonitor-dades`: instal·lacions de la xarxa de monitoratge (amb barri, districte i coordenades) i dades minut a minut (49 ZIPs mensuals).
+- `facanes-mapa-estrategic-soroll`, `isofones-mapa-estrategic-soroll`, `rasters-mapa-estrategic-soroll`, `capacitat-mapa-estrategic-soroll`: capes complementàries de soroll i zonificació acústica.
+- **Creuaments i històries:**
+  - *«Les voreres més sorolloses són també les més arbrades?»*.
+  - Identificar trams on l'arbrat podria fer de pantalla acústica, amb cautela perquè no implica causalitat.
+  - Validar amb les dades minut a minut de les estacions de monitoratge properes.
+- **Caveat:** els mapes de soroll tenen períodes quinquennals i escales diferents de l'inventari; cal alinear trams de carrer i no sobreinterpretar correlacions.
+
+### 14.9 Desigualtat, turisme i cohesió social
+
+- `atles-renda-index-gini` i `atles-renda-p80-p20-distribucio`: desigualtat per barri i secció censal (recursos anuals fins al 2024; camps `Codi_Barri`, `Seccio_Censal`, `Index_Gini`, etc.).
+- `renda-tributaria-per-persona-atlas-distribucio` i `renda-tributaria-unitat-consum-atlas-distribucio`: variants de renda.
+- `intensitat-activitat-turistica` (GPKG 2016, 2017 i 2019), `densitat-huts` (GPKG 2017 per illa), `habitatges-us-turistic`, `allotjaments-hotels` i `mapa-peuat`.
+- `manteniment-lloguer` i `exclusio-residencial`: esforç econòmic i risc d'exclusió residencial (2016–2018).
+- `cohesio-social`: potencial de cohesió social (GPKG 2018).
+- `densitat-activitats`: densitat d'activitats a l'espai públic (GPKG 2018).
+- **Creuaments i històries:**
+  - *«La desigualtat també es veu en l'arbrat?»*: Gini i P80/P20 dins del barri vs densitat d'arbres i ombra.
+  - *«Turisme i verd»*: pressió turística, HUTs i hotels vs arbrat i ús dels parcs.
+  - *«Vulnerabilitat social i calor»*: renda, exclusió residencial i confort tèrmic.
+  - *«Cohesió social i verd de proximitat»*.
+- **Caveat:** força datasets són d'anys concrets (2016–2019) i en GPKG; caldrà harmonitzar dates i escales (illa, secció censal, barri).
+
+### 14.10 Altres datasets exploratoris
+
+- `plaques-fotovoltaiques`: cobertes municipals amb producció solar; possible creuament amb ombra d'arbres, però cal pensar bé la interpretació.
+- `consum-electricitat-bcn`: consum elèctric per codi postal, sector i tram horari; podria validar l'efecte de l'ombra en la demanda de fred, però el codi postal és una escala pitjor que el barri.
+- `espais-prioritaris-neteja-barcelona` i `punts-critics-neteja-barcelona`: estat de zones de neteja; possible relació amb escocells i queixes.
+- `piezometres_detall`: mesures de piezòmetres i pous; interessant només si es vol explorar aigua subterrània i reg.
+- `contractes-menors`, `resums-trimestrals-contractacio`, `modificacions-de-contractes`: per buscar contractes d'arbrat, poda o plantació i reconstruir la despesa pública, però requereix filtrar textos i pot ser feina considerable.
+- `fonts-ornamentals`: fonts ornamentals geolocalitzades; complement opcional de les fonts d'aigua potable.
+
+### 14.11 Caveats generals i properes passes
+
+- Alguns datasets són **GPKG** (caldrà GeoPandas/QGIS) i molts no són trimestrals sinó d'anys concrets.
+- Cal confirmar la llicència de cada font, desduplicar registres en datasets amb estructura `values_*` (refugis, patis, horts) i fer creuaments espacials quan no comparteixin codi de barri.
+- Evitar afirmacions causals: la majoria de creuaments són correlacions ecològiques o territorials.
+- Quan es comenci la Fase 6, prioritzar els cinc blocs de 14.1 i documentar cada incorporació amb dataset, camp de creuament, any de referència i història associada.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
+- **2026-12-17 22:53h:** Versió 1.1. Actualitzat el frontmatter (`version: "1.1"` i `updated: 2026-12-17T22:53:00`). Afegida la secció 14 amb la investigació de nous datasets creuables (IRIS, Atles de la Biodiversitat, confort tèrmic i refugis climàtics, ESM, bancs/fonts/patis, carrers pacificats, soroll per trams, desigualtat i turisme, i altres exploratoris) amb creuaments, històries, caveats i priorització.
