@@ -1,0 +1,534 @@
+---
+type: roadmap
+description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
+version: "1.0"
+created: 2026-12-17T21:06:00
+creator: deepseek-flash
+---
+# Roadmap — Arbrat de Barcelona
+
+## 1. Visió i objectius
+
+- **Objectiu:** una web interactiva que expliqui i visualitzi l'arbrat de Barcelona a partir de dades obertes: evolució temporal d'espècies, mapes, fitxes d'arbres notables, estadístiques per barri i districte i creuaments amb altres dades.
+- **Eix principal:** timeline de composició i evolució d'espècies (nombres absoluts, quota i índex), complementat amb mapa, rànquings, comparador territorial, fitxes d'espècie i anàlisi avançada d'altes i baixes, substitucions, diversitat i gestió.
+- **Arquitectura:** web estàtica amb dades precalculades; sense backend, ràpida de carregar i desplegable a GitHub Pages, Netlify o Cloudflare Pages.
+- **Principis:**
+  - No inventar dades ni omplir buits sense indicar-ho.
+  - Traçabilitat de fonts, dates i criteris de normalització.
+  - Idioma de la interfície i la documentació: català.
+  - Accessibilitat, disseny responsive i URL compartibles.
+  - Respectar la llicència CC-BY 4.0 i l'atribució de l'Ajuntament de Barcelona i de les fonts externes.
+
+---
+
+## 2. Abast i inventaris d'arbrat
+
+### 2.1 Els tres inventaris
+
+Els tres datasets són complementaris i no se solapen: cada exemplar és viari, de zona o de parcs. Tenen la mateixa estructura de 22 camps i codis (`codi`) disjunts, així que es poden concatenar afegint una columna `ambit`.
+
+| Àmbit | On és l'arbre | Registres (2026_3T) | Historial |
+|---|---|---:|---|
+| **Viari** (`arbrat-viari`) | Carrers, generalment en escocell a la vorera | 145.034 (140.271 arbres + 4.763 palmeres) | 2018_1T – 2026_3T (35 trimestres) |
+| **Zona** (`arbrat-zona`) | Places, parterres, glorietes i petits espais enjardinats | 43.902 (42.161 arbres + 1.741 palmeres) | 2018_2T – 2026_3T (34 trimestres) |
+| **Parcs** (`arbrat-parcs`) | Dins d'espais verds i parcs | 33.336 (31.009 arbres + 2.327 palmeres) | 2021_1T – 2026_3T (23 trimestres) |
+
+- **Total ciutat (2026_3T):** 222.272 exemplars.
+- **Espècies dominants:**
+  - Viari: Plàtan, Lledoner, Acàcia del Japó, Tipuana, Mèlia.
+  - Zona: Tipuana, Pi pinyoner, Plàtan, Xiprer, Pi blanc.
+  - Parcs: Pi pinyoner, Pi blanc, Olivera, Tipuana, Alzina.
+- **Recursos:** `arbrat-zona` té 92 recursos (34 trimestres en CSV) i `arbrat-parcs` 48 recursos (23 trimestres en CSV).
+- **Format:** CSV trimestral (~43 MB comprimit cadascun per viari; JSON també disponible però no és necessari per al pipeline).
+
+### 2.2 Detall del viari i camps
+
+- Camps actuals (estructura de 22 camps des del 23/03/2021): `codi`, `x_etrs89`, `y_etrs89`, `latitud`, `longitud`, `tipus_element`, `espai_verd`, `adreca`, `cat_especie_id`, `cat_nom_cientific`, `cat_nom_castella`, `cat_nom_catala`, `categoria_arbrat`, `data_plantacio`, `tipus_aigua`, `tipus_reg`, `geom`, `catalogacio`, `codi_barri`, `nom_barri`, `codi_districte`, `nom_districte`.
+- Camps antics (només disponibles abans del 2021): `CODI`, `X_ETRS89`, `Y_ETRS89`, `LATITUD_WGS84`, `LONGITUD_WGS84`, `TIPUS_ELEMENT`, `ESPAI_VERD`, `ADRECA`, `ALCADA`, `CAT_ESPECIE_ID`, `NOM_CIENTIFIC`, `NOM_CASTELLA`, `NOM_CATALA`, `CATEGORIA_ARBRAT`, `AMPLADA_VORERA`, `DATA_PLANTACIO`, `TIPUS_AIGUA`, `TIPUS_REG`, `TIPUS_SUPERFICIE`, `TIPUS_SUPORT`, `COBERTURA_ESCOCELL`, `MIDA_ESCOCELL`, `VORA_ESCOCELL`.
+- **A verificar:** l'arxiu d'idees esmenta alçada, perímetre de tronc, amplada de vorera i estat de copa com a camps del viari. A les dades inspeccionades consten alçada i amplada de vorera només en fitxers anteriors al 2021; no hi consta perímetre de tronc ni estat de copa. Cal confirmar-ho abans de documentar-ho a la web.
+- El camp `Codi_Districte` / `codi_districte` i `Codi_Barri` / `codi_barri` enllacen directament amb la cartografia, el padró i altres datasets.
+
+### 2.3 Estratègia d'abast
+
+- Modelar els **tres àmbits des del principi** amb una columna `ambit`.
+- Fer el **MVP centrat en viari** (relat més net i conegut, 2018–2026).
+- Afegir zona i parcs amb un selector d'àmbit: `Viari`, `Zona`, `Parcs`, `Tota la ciutat`.
+- A «Tota la ciutat», mostrar sempre el desglossament per àmbit i avisar de la disponibilitat desigual de dades.
+
+### 2.4 Limitacions conegudes
+
+1. **Tall metodològic el 23/03/2021:** canvi de format i filtratge d'estats. El nombre de registres baixa per aquest motiu, no només per tala o substitució. Marcar-ho visualment a les sèries.
+2. **Cobertura temporal desigual:** fins al 2020 només hi ha viari + zona; parcs comença el 2021. Una sèrie «tota la ciutat» anterior al 2021 no inclou parcs.
+3. **Nomenclatura variable:** p. ex. `Platanus x hispanica` → `Platanus × acerifolia`; noms catalans amb variants (`Melia; mèlia`, `-`, buits). Normalitzar per nom científic i taula de sinònims; usar `cat_especie_id` quan sigui fiable.
+4. **És un inventari d'estat, no un historial d'esdeveniments:** no hi ha registre explícit de talades o plantacions. El camp `data_plantacio` és incomplet.
+5. **Camps antics no comparables:** alçada, amplada de vorera, tipus de superfície, escocell, etc. només existeixen als fitxers anteriors al 2021. No serveixen per a un timeline llarg; com a molt, una vista històrica 2018–2020 amb avís.
+
+### 2.5 Primera comprovació de dades (viari)
+
+| Mètrica | 2018_1T | 2026_3T |
+|---|---:|---:|
+| Total registres | 156.254 | 145.034 |
+| Arbres viaris | 150.927 | 140.271 |
+| Palmeres viàries | 5.327 | 4.763 |
+| Plàtan | 44.178 | 40.067 (-9,3%) |
+| Lledoner | 19.478 | 19.387 (-0,5%) |
+| Acàcia del Japó | 8.872 | 8.164 |
+| Tipuana | 6.619 | 6.635 |
+| Mèlia | 5.617 | 6.258 |
+
+Conclusió: els plàtans baixen en absolut; els lledoners es mantenen i guanyen quota perquè el total baixa. Cal separar sempre xifra absoluta i quota.
+
+---
+
+## 3. Edat dels arbres i plantacions
+
+- `data_plantacio` només està informat en una part dels registres: **13,8%** el 2018 i **21,8%** el 2026. La sospita del Sr. Víctor està confirmada: el camp existeix sobretot per a plantacions recents o documentades.
+- **Exemple de la Rambla:** hi ha 214 plataners i només 19 tenen data de plantació (2008–2021, substitucions); els històrics no en porten cap.
+- La web ha de distingir sempre **tres nivells d'edat**:
+  1. **Data de plantació coneguda:** només arbres recents o documentats.
+  2. **Any estimat de naixement:** arbres catalogats o notables, amb font (fitxa municipal, Viquipèdia, catàleg).
+  3. **Desconeguda:** la gran majoria de l'inventari.
+- Funcionalitats associades: mapes i distribucions de plantacions recents, distribució per anys de `data_plantacio`, i avís explícit del percentatge de cobertura.
+
+---
+
+## 4. Arbres notables, emblemàtics i monumentals
+
+### 4.1 Fonts i catàlegs
+
+- **Catàleg de la Generalitat — arbres monumentals:**
+  - Pàgina oficial: `mediambient.gencat.cat`, categories AL (arbres locals), AC (arbres comarcals), AM (arbres monumentals).
+  - Xifres: 299 arbres monumentals individuals + 3 arbredes declarades.
+  - Problema: no hi ha dataset descarregable oficial i el portal de dades obertes de la Generalitat és clausurat. La llista estructurada més completa és la de la **Viquipèdia** («Llista d'arbres monumentals de Catalunya», per comarques, amb coordenades, protecció i any estimat de naixement); ja baixada com a `dades/barcelones.wiki.json`.
+  - Novetat 2025: 24 arbres monumentals nous declarats, per primer cop amb exemplars al Barcelonès; les fitxes del Barcelonès encara no són penjades al web de la Generalitat.
+- **Catàleg municipal d'arbres d'interès local:**
+  - Dataset `arbres-interes-local` d'Open Data BCN: **208 registres**.
+  - Format: CSV en UTF-16 i JSON ric amb descripció, nom científic, imatges i coordenades EPSG:4326.
+  - L'inventari viari marca **674 arbres** amb `catalogacio=INTERÈS LOCAL`.
+- **Altres candidats:** `categoria_arbrat = EXEMPLAR`, curació manual i catàlegs oficials addicionals.
+
+### 4.2 Integració a la web
+
+- Una sola capa de mapa i llistat amb:
+  1. Els 208 arbres d'interès local del dataset municipal (amb descripció i imatges).
+  2. Els arbres monumentals de la Generalitat al Barcelonès (via Viquipèdia, per manca de dataset oficial).
+  3. Els 674 marcats `INTERÈS LOCAL` a l'inventari viari (només posició i espècie).
+  4. Altres arbres emblemàtics incorporats per curació manual.
+- **Fitxa per arbre:** espècie, adreça, barri, coordenades, edat en els tres nivells de la secció 3, protecció/catalogació, descripció, font i enllaç al mapa.
+- **Fotos:** integrar imatges amb llicència i atribució (Wikimedia Commons via API, enllaços a Street View o fotos pròpies). Evitar copiar imatges sense permís.
+- Destacar-los al mapa general i permetre filtrar-los com a capa pròpia.
+- Revisar primer la cobertura real de `catalogacio` i complementar-la amb fonts oficials.
+
+### 4.3 Casos emblemàtics documentats
+
+- **El ginjoler del carrer Arimon:** exemplar catalogat d'interès local, «nascut cap al 1857», present al dataset municipal amb coordenades (Arimon 14 al dataset, Arimon 7 a la Viquipèdia; mateixes coordenades).
+- **L'alzina de Mossèn Cinto (passeig de Gràcia):** l'original que Verdaguer va lloar el 1903 es va arrencar el 1908; l'actual substitut, ja centenari, és davant del Palau Robert (Pg. Gràcia 103 a l'inventari viari, sense data ni marca de catàleg, i no és al dataset municipal d'interès local; sí que és als inventaris d'Art públic i «Petits paisatges de Barcelona»). El 2012 es va arranjar l'entorn amb un escocell hexagonal i una llosa amb la cita de Verdaguer.
+
+---
+
+## 5. Cartografia, territori i població
+
+### 5.1 Cartografia oficial
+
+- **Dataset:** «Districtes i barris» (`20170706-districtes-barris`, codi `20170706_Districtes_Barris`) — unitats administratives de Barcelona.
+- **Fitxer verificat:** `0301100100_UNITATS_ADM_POLIGONS.json`, a `dades/unitats-admin.zip`.
+- **Contingut:**
+  - **73 barris** (conjunt `010413`): polígons amb `DISTRICTE`, `BARRI`, `CODI_UA`, `NOM`.
+  - **10 districtes** (conjunt `010412`), amb perímetre i àrea oficials.
+  - **233 àrees estadístiques bàsiques (AEB)**, **1.068 seccions censals**, **74 zones auditades (ZUA)** i **40 grans barris**.
+- **Formats:** GeoJSON/JSON, KML i SHP.
+- **Clau de creuament:** `Codi_Districte` (01–10) i `Codi_Barri` (01–73), idèntics als de l'inventari d'arbres i al padró.
+
+### 5.2 Població: padró municipal 2026
+
+- **Dataset:** «Població de Barcelona agregada per barris i seccions censals» (fitxer `pad_mdbas.csv`; via Estadística BCN: `www.bcn.cat/estadistica/catala/dades/tpad/pdbarris/a2026/pad_mdbas.csv`).
+- **Camps:** `Codi_Districte`, `Nom_Districte`, `Codi_Barri`, `Nom_Barri`, `AEB`, `Seccio_Censal`, `Valor` (habitants).
+- **Referència:** 2026-01-01. **Total: 1.729.963 habitants.**
+- Ve per secció censal, així que es pot agregar a qualsevol nivell (barri, AEB, districte).
+- **Font de veritat:** `dades/pad_mdbas_2026.csv` (les taules resum són còpia generada el 2026-12-17).
+
+| Codi | Districte | Habitants |
+|---|---|---:|
+| 1 | Ciutat Vella | 115.829 |
+| 2 | Eixample | 277.353 |
+| 3 | Sants-Montjuïc | 196.040 |
+| 4 | Les Corts | 83.773 |
+| 5 | Sarrià-Sant Gervasi | 152.943 |
+| 6 | Gràcia | 126.830 |
+| 7 | Horta-Guinardó | 183.006 |
+| 8 | Nou Barris | 183.280 |
+| 9 | Sant Andreu | 158.284 |
+| 10 | Sant Martí | 252.625 |
+| | **Total** | **1.729.963** |
+
+> La taula completa dels 73 barris és a `ARXIU-PROJECTE.md` (secció 5.3) i al CSV de referència.
+
+### 5.3 Mètriques i visualització territorial
+
+- Creuar arbrat amb població i superfície per calcular **arbres per habitant** i **arbres per km²** per barri i districte.
+- Mapes de barris i districtes amb **Leaflet** (lleuger, ideal per a web estàtica) o **MapLibre GL JS** (vectorial, més modern); decisió oberta.
+- Dues capes base: districtes (visió general) i barris (la que interessa per estadístiques).
+- Arbres com a capa de punts clusteritzats (`Leaflet.markercluster` o equivalent): 146.000 punts són massa sense agrupar.
+- Mapes de fons: **OpenStreetMap** o **CARTO Positron** (minimalista, deixa els colors de les dades al davant). Tots dos gratuïts per a aquest ús.
+
+---
+
+## 6. Funcionalitats de la web
+
+### 6.1 Nucli: timeline interactiu
+
+- Selector de mètrica: **nombres absoluts**, **quota (%)** o **índex 2018 = 100**.
+- Cerca i selecció d'espècies (fins a 5–6 simultànies).
+- Filtre per àmbit, districte i barri.
+- Botó de reproducció per recórrer els trimestres.
+- Gràfic de línies, àrea 100% apilada o streamgraph.
+- Marca visible del tall metodològic de març de 2021.
+- Tooltips amb valors exactes i variació respecte al trimestre anterior.
+
+### 6.2 Mapa interactiu
+
+- Selector temporal i d'espècie/àmbit.
+- Mode punts per a una espècie concreta.
+- Mode densitat/hexbins per a la visió general.
+- Filtres per districte i barri.
+- Pregunta que respon: *on són els plàtans que queden? on han aparegut els lledoners?*
+
+### 6.3 Rànquing i guanyadors/perdedors
+
+- Top espècies per trimestre amb variació absoluta i percentual.
+- Gràfic de bump/ranking per veure canvis de posició.
+- Scatter «mida vs canvi» per detectar espècies grans que baixen i petites que pugen.
+- Resum dinàmic de titulars («X ha guanyat Y exemplars», etc.).
+
+### 6.4 Comparador de dos moments o territoris
+
+- «2018 vs 2026», «Eixample vs Sant Martí» o qualsevol parella de trimestres/territoris.
+- Taula de canvis i gràfic comparatiu.
+- Estat seleccionat a la URL per compartir una vista concreta.
+
+### 6.5 Cercador i fitxa d'espècie
+
+- Cerca per nom català, castellà o científic, incloent palmeres.
+- Fitxa amb evolució, quota, rànquing, districtes on és més abundant, any de plantació declarat, edat estimada si existeix i mapa.
+- Normalització de noms i sinònims per evitar duplicats.
+
+### 6.6 Altes i baixes reals per `codi`
+
+- Emparellar arbres entre trimestres consecutius.
+- Distingir altes, baixes i canvis.
+- Separar el creixement net en incorporacions/plantacions vs retirades.
+- Pregunta: *els plàtans baixen perquè es talen o perquè no es replanten?*
+- Validar prèviament que els codis siguin estables entre trimestres.
+
+### 6.7 Substitucions per ubicació: què es planta on es retira un arbre
+
+- Detectar desaparicions de `codi` i aparicions de nous codis a la mateixa ubicació (coordenades ETRS89 dins una tolerància, mateixa adreça/barri) entre trimestres.
+- Finestra temporal configurable per al reemplaçament i càlcul del temps transcorregut fins que apareix el nou arbre.
+- Sortides:
+  - Matriu de transició espècie retirada → espècie nova.
+  - Diagrama de flux/Sankey i taules de casos.
+  - Mapa de substitucions i exemples concrets.
+  - Percentatge de retirades amb substitució, replantació de la mateixa espècie vs canvi d'espècie, i temps mitjà de reemplaçament.
+- **Caveat:** la causa de la retirada no consta a les dades (pot ser mort, tala, obres o error d'inventari). La substitució és una inferència; cal validar l'estabilitat dels codis, excloure o marcar el tall 2020_4T → 2021_1T i mostrar el nivell de confiança.
+
+### 6.8 Diversitat i concentració
+
+- Índex de Shannon i Simpson per barri, districte i trimestre.
+- Pes de les 5 espècies principals.
+- Pregunta: *Barcelona és cada cop més diversa o més dependent de poques espècies?*
+
+### 6.9 Arbres vs palmeres i categories
+
+- Separar arbres i palmeres amb `tipus_element`.
+- Explorar `categoria_arbrat` (PRIMERA, SEGONA, TERCERA, EXEMPLAR) per territori i evolució.
+- Explorar `catalogacio` després de comprovar-ne la qualitat i cobertura.
+
+### 6.10 Arbres notables
+
+- Llistat, fitxes, fotos i capa de mapa segons la secció 4.
+- Enllaç directe des de la fitxa d'espècie quan l'arbre sigui d'una espècie destacada.
+
+### 6.11 Plantacions i edat declarada
+
+- Mapes i distribucions de plantacions recents.
+- Distribució per anys de `data_plantacio` i tres nivells d'edat de la secció 3.
+- Presentar sempre com «data declarada» o «edat estimada», amb cobertura explícita.
+
+### 6.12 Reg i aigua
+
+- Explorar `tipus_reg` i `tipus_aigua` per espècie, districte i trimestre.
+- Angle de sostenibilitat i gestió de l'aigua.
+- Revisar abans la qualitat de dades i els valors buits.
+
+### 6.13 Exportació i compartició
+
+- Permalink amb l'estat de la vista.
+- Exportar gràfic com a PNG.
+- Descarregar agregats en CSV.
+- Opcional: incrustar gràfics.
+
+### 6.14 Metodologia i dades
+
+- Font, llicència CC-BY 4.0 i enllaços als datasets originals.
+- Explicació de límits, tall de 2021, cobertura desigual, edat en tres nivells i qualitat de dades.
+- Enllaç de descàrrega dels agregats.
+
+### 6.15 No recomanat com a eix principal
+
+- Els camps d'alçada, amplada de vorera, escocell, superfície, etc. només existeixen abans del 2021. Com a molt, una vista històrica 2018–2020 amb avís.
+
+---
+
+## 7. Creuaments amb altres datasets i narratives
+
+### 7.1 Idea de fons
+
+Cada arbre i cada barri tenen codi de districte i de barri; qualsevol dataset amb aquests codis es pot creuar. Aquests són els candidats verificats al catàleg d'Open Data BCN (2026-12-17).
+
+| Dataset (opendata-ajuntament) | Què aporta | Creuament proposat |
+|---|---|---|
+| `espais-verds-publics` | Espais verds d'ús públic >0,5 ha | m² de verd per habitant i barri (padró) |
+| `cobertura-vegetal-ndvi` | NDVI, primera identificació de la infraestructura verda de BCN | verd real (satèl·lit) vs. nombre d'arbres de l'inventari |
+| `presencia-absencia-vegetacio` | Absència de vegetació (vulnerabilitat) | barris amb més arbres vs. absència de verd |
+| `consum-aigua` | Consum d'aigua domèstic per habitant i barri | correlació amb densitat d'arbrat |
+| `renda-disponible-llars-bcn` + sèries `atles-renda` | Renda per barri (diverses variants) | arbrat i renda: qui té ombra i verd |
+| `equipaments-i-parcs-refugi` | Espais i equipaments refugi davant onades de calor | xarxa de refugis vs. arbrat dels voltants |
+| `poblacio-vulnerable` | Població exposada a la calor per franges | barris calents amb poc arbrat: mapa de risc |
+| `impacte-de-la-calor` | Estimació de població exposada a la calor | mateix eix, dades de l'Agència de Salut Pública |
+| `factor-de-vulnerabilitat` | Factors de vulnerabilitat davant onades de calor | completar el mapa de risc |
+| `deficit-proximitat-espai-verd` | Temps de desplaçament a l'espai públic més proper | dèficit de verd vs. arbrat del barri |
+| `proximitat-espais-verds` | Proximitat a l'espai verd per edat de la població | qui pot arribar a peu a un parc |
+| `contaminacio-atmosferica` | Població exposada a NO2 per grup d'edat | arbrat vs. contaminació per barri |
+| `mapes-immissio-qualitat-aire` | Mapes d'immissió detallats (63 recursos) | capa de fons per al mapa d'arbres |
+| `risc-contaminacio-acustica` | Població exposada a contaminació acústica | arbres com a pantalla acústica |
+| `poblacio-exposada-mapa-estrategic-soroll` | % de població exposada al soroll | mateix eix |
+| `zbe-ambit` | Zona de baixes emissions | arbres dins la ZBE |
+| `mercats-municipals` | Mercats municipals geolocalitzats | «camí al mercat a l'ombra»: arbres als accessos |
+| `cens-locals-planta-baixa-act-economica` | Cens de locals de planta baixa | voreres amb comerç vs. arbrat |
+| `terrasses-comercos-vigents` | Terrasses vigents per temporada | terrasses vs. arbres: conflictes d'espai |
+| `afectacions-turistiques-a-espais-verds` | Espais verds en àrees d'intensitat turística | pressió turística sobre parcs i arbres |
+| `afectacions-turistiques` | Àrees amb més afectació per turisme | eix turisme vs. verd |
+| `mobilitat-quotidiana` | Condicionants de mobilitat quotidiana | arbrat i mobilitat |
+| `estat-estacions-bicing` / `informacio-estacions-bicing` | Estacions del nou Bicing | camí a l'estació a l'ombra |
+| `qualitat-aire-estacions-bcn` + `qualitat-aire-detall-bcn` | Estacions i mesures de qualitat de l'aire | validació física del creuament arbre-aire |
+| `comportament-energetic-edificis` | Paràmetres energètics d'edificis residencials | ombra d'arbres vs. consum energètic |
+| `formacio-poblacio-insuficient` | Indicador d'ASPB de formació insuficient | perfil sociodemogràfic per barri |
+
+### 7.2 Sis narratives desenvolupades
+
+1. **«L'ombra que et pertoca»** — m² d'espai verd per habitant (`espais-verds-publics` + padró) i temps a peu al parc més proper (`deficit-proximitat-espai-verd`), per barri. És l'estadística més explicativa i fàcil d'entendre.
+2. **«On fa més calda»** — població exposada a la calor (`poblacio-vulnerable` + `impacte-de-la-calor`) creuada amb l'arbrat viari per barri. Identifica barris on plantar-hi més és una urgència sanitària.
+3. **«Arbres i renda»** — arbres per habitant vs. renda disponible per llar. Correlació incòmoda que sol sortir: els barris amb més renda tenen més verd. Bon material periodístic.
+4. **«La Rambla com a laboratori»** — els 214 plataners de la Rambla amb dates de substitució (2008–2021) permeten explicar la gestió de l'arbrat: plantar no és plantar un arbre, és mantenir una població.
+5. **«El soroll i la fulla»** — exposició acústica per barri vs. arbrat: on els arbres fan de pantalla.
+6. **«Camí a l'ombra»** — estacions de Bicing i mercats municipals vs. arbrat dels recorreguts: quines voreres són habitables a l'estiu.
+
+### 7.3 Datasets amb potencial encara no explorat
+
+- `culturailleure-parcsjardins` — llistat de parcs, jardins i interiors d'illa: enllaçar cada parc amb els seus arbres (`arbrat-parcs`).
+- `np-jardins-botanics` — jardins botànics: fitxes descriptives útils per a la web.
+- `mediambient-puntsverdsbarri` — punts verds de barri.
+- `metadades-variables-est-meteo` — XEMA (xarxa meteorològica): validar la relació arbrat-temperatura amb dades reals.
+- `prediccio-meteorologica-del-barcelones` — predicció del Servei Meteorològic de Catalunya.
+- `edificis-amics-de-la-bici-barcelona` — equipaments amics de la bici.
+- `rasters-mapa-estrategic-soroll` — ràster continu de soroll (25 recursos): capa de fons per a mapes.
+
+### 7.4 Fonts fora de l'Ajuntament
+
+- **Viquipèdia** («Llista d'arbres monumentals de Catalunya» i llistes per comarca): única llista estructurada d'arbres monumentals amb coordenades; ja baixada com a `dades/barcelones.wiki.json`.
+- **Observatori Forestal de Catalunya:** notícies i seguiment del catàleg de la Generalitat (font de la novetat dels 24 arbres nous del 2025).
+- **Open-Meteo:** API gratuïta per a dades històriques de temperatura per coordenada; útil per validar els creuaments de calor.
+- **Classificació autòctona/exòtica:** taula externa a decidir, si es vol incorporar aquesta dimensió.
+
+### 7.5 Mandat permanent: anar proposant creuaments nous
+
+- Seguir buscant datasets a Open Data BCN i a qualsevol altra font útil i fer propostes de creuament amb una idea de relació al darrere.
+- No basta llistar-los: cal explicar **què explicarien** creuats amb l'arbrat.
+- Cada nova troballa s'afegeix al final del document (o a la secció d'idees noves) amb quatre coses: **el dataset**, **què aporta**, **com es creua** (per quin codi o camp) i **quina història explica**.
+
+---
+
+## 8. Arquitectura tècnica i dades
+
+### 8.1 Pipeline de dades (build-time)
+
+- **Python 3 + DuckDB + `requests`**.
+- Descarregar i cachejar els CSV trimestrals dels tres datasets (JSON no és necessari).
+- Normalitzar espècies i noms; mapejar camps antics i nous.
+- Integrar població, cartografia, arbres notables i datasets creuats.
+- Generar agregats petits en JSON a `public/data/`, carregats sota demanda quan calgui.
+- Generar també un Parquet o base DuckDB de treball per a anàlisis avançades.
+- Informe de qualitat de dades per trimestre i font.
+
+### 8.2 Agregats precalculats previstos
+
+- `species_timeseries`: per trimestre i espècie (total, noms, categoria, tipus).
+- `territory_timeseries`: per trimestre, espècie, districte i barri.
+- `scope_timeseries`: per trimestre i àmbit (viari/zona/parcs).
+- `movers`: altes, baixes i canvis per trimestre i espècie.
+- `replacements`: substitucions inferides per ubicació (arbre retirat → nou arbre), amb espècies, dates, distància i confiança.
+- `diversity`: Shannon/Simpson i concentració per trimestre i territori.
+- `map_aggregates`: densitat per barri o graella, i punts per espècie quan calgui.
+- `species_profile`: metadades i estadístiques per fitxa d'espècie.
+- `emblematic_trees`: llistat d'arbres emblemàtics/catalogats amb metadades, coordenades, font i foto.
+- `plantings`: distribucions per `data_plantacio` (amb avís de cobertura i edat en tres nivells).
+- `irrigation`: distribucions per `tipus_reg` i `tipus_aigua`.
+- `population`: padró 2026 per barri, districte, AEB i secció censal; ràtios arbres/habitant i arbres/km².
+- `cross_datasets`: mètriques creuades per barri (verd, calor, renda, soroll, etc.) quan s'incorporin.
+
+### 8.3 Frontend
+
+- **Vite + Svelte + Observable Plot** per a l'aplicació i els gràfics.
+- Svelte per a l'estat reactiu (espècies seleccionades, àmbit, districte, barri, mètrica, trimestre).
+- Observable Plot per a línies, àrees apilades, small multiples, scatter i gràfics de rànquing.
+- **Mapa:** Leaflet + `Leaflet.markercluster` (simple i lleuger) o MapLibre GL JS (vectorial, més modern), amb tiles OpenStreetMap o CARTO Positron. Decisió oberta.
+- Estil responsive, accessible amb teclat i amb URL compartible.
+
+### 8.4 Hostatge
+
+- Web estàtica a **GitHub Pages** (compte `papersvells`, candidat natural), Netlify o Cloudflare Pages.
+- Els JSON agregats han de ser lleugers; les dades per barri o mapa es carregaran sota demanda.
+
+### 8.5 Estructura orientativa del repositori
+
+```
+/dades/             # còpies persistents de datasets clau (padró, cartografia, wiki, interessos locals)
+/data-raw/          # fitxers descarregats grans (cache, no versionar)
+/pipeline/          # scripts de descàrrega, normalització, agregació i qualitat
+/public/data/       # JSON agregats generats
+/src/               # aplicació Svelte
+  /lib/             # components, gràfics, mapes i utilitats
+  /routes/          # vistes
+pla.md              # pla d'execució detallat
+ARXIU-PROJECTE.md   # arxiu d'idees i recerca (append-only)
+arbrat-roadmap.md   # aquest document
+AGENTS.md           # instruccions breus per a agents
+```
+
+> Nota: l'arxiu d'idees fa referència a fitxers dins `dades/`; si en aquest repositori encara no hi són, la Fase 1 ha d'incorporar-los o enllaçar-los com a persistents.
+
+---
+
+## 9. Fases i fites
+
+### Fase 0 — Decisions i preparació
+
+- [ ] Confirmar abast inicial (MVP viari + model dels tres àmbits).
+- [ ] Confirmar stack frontend i llibreria de mapa (Leaflet vs MapLibre).
+- [ ] Confirmar hostatge (GitHub Pages `papersvells`).
+- [ ] Revisar i resoldre les decisions obertes de la secció 11.
+
+### Fase 1 — Pipeline i model de dades
+
+- [ ] Crear estructura del repositori i scripts de descàrrega amb cache.
+- [ ] Implementar normalització d'espècies, noms i camps antics/nous.
+- [ ] Integrar viari, zona i parcs amb columna `ambit`.
+- [ ] Incorporar cartografia de barris/districtes i padró 2026.
+- [ ] Generar agregats JSON i validar totals contra els fitxers originals.
+- [ ] Detectar substitucions per ubicació entre trimestres i calcular-ne la confiança.
+- [ ] Extreure candidats a arbres emblemàtics/notables i preparar la integració de fotos amb llicència.
+- [ ] Documentar decisions de normalització i informe de qualitat.
+
+### Fase 2 — MVP web (viari)
+
+- [ ] Configurar Vite + Svelte + Observable Plot.
+- [ ] Implementar timeline amb mètrica absoluta/quota/índex.
+- [ ] Afegir selector d'espècies, filtre de districte/barri i reproducció temporal.
+- [ ] Marcar el tall de 2021 i afegir pàgina de metodologia.
+- [ ] Desplegar una primera versió estàtica.
+
+### Fase 3 — Exploració, comparació i fitxes
+
+- [ ] Rànquing i guanyadors/perdedors amb bump chart i scatter.
+- [ ] Comparador de dos moments/territoris.
+- [ ] Cercador i fitxa d'espècie.
+- [ ] Permalinks, exportació PNG i descàrrega CSV.
+- [ ] Selector d'àmbit amb zona i parcs.
+
+### Fase 4 — Mapes, territori i arbres notables
+
+- [ ] Precalcular agregats per barri/graella i punts per espècie.
+- [ ] Implementar mapa amb selector temporal, d'espècie i d'àmbit.
+- [ ] Integrar cartografia de barris/districtes i mètriques per habitant/km².
+- [ ] Implementar llistat, fitxes i capa de mapa d'arbres notables/emblemàtics amb fotos i atribució.
+- [ ] Optimitzar càrrega i rendiment per a mòbils.
+
+### Fase 5 — Anàlisi avançada
+
+- [ ] Altes i baixes per `codi` amb validació prèvia d'estabilitat.
+- [ ] Substitucions per ubicació: matriu de transicions, fluxos, mapa i validació d'una mostra.
+- [ ] Diversitat (Shannon/Simpson) i concentració per territori.
+- [ ] Arbres vs palmeres, categories i catalogació.
+- [ ] Plantacions i edat declarada amb els tres nivells d'edat.
+- [ ] Reg i aigua després de revisar la qualitat.
+
+### Fase 6 — Creuaments amb altres datasets i narratives
+
+- [ ] Prioritzar els creuaments de la secció 7.2 i començar pels acordats.
+- [ ] Incorporar els datasets creuats amb clau de barri/districte i validar les agregacions.
+- [ ] Implementar les narratives i les visualitzacions associades.
+- [ ] Afegir classificació autòctona/exòtica si es decideix.
+- [ ] Continuar la recerca de datasets segons el mandat permanent.
+
+### Fase 7 — Poliment i llançament
+
+- [ ] Accessibilitat, responsive, rendiment i SEO.
+- [ ] Textos interpretatius, documentació final i llicència/atribució.
+- [ ] Validació final de dades i enllaços.
+- [ ] Llançament i comunicació.
+
+---
+
+## 10. Riscos i mitigacions
+
+| Risc | Mitigació |
+|---|---|
+| Tall metodològic de 2021 | Marcar-lo visualment i permetre veure sèries amb i sense tall |
+| Disponibilitat desigual de parcs | Selector d'àmbit i avís a la vista «Tota la ciutat» |
+| Noms d'espècies inconsistents | Normalització per nom científic + sinònims + revisió manual |
+| Codis inestables entre trimestres | Validació prèvia i taxes d'emparellament per trimestre |
+| `data_plantacio` incompleta | Presentar com a dada declarada amb percentatge de cobertura i tres nivells d'edat |
+| Mapa pesat en mòbil | Agregats per barri/graella, clustering i càrrega sota demanda |
+| Confondre estat amb esdeveniment | Explicar a metodologia que són inventaris trimestrals |
+| `catalogacio` incomplet o variable | Complementar amb catàlegs oficials i curació manual, indicant la font |
+| Fotos amb drets d'autor | Utilitzar Wikimedia Commons amb llicència i atribució, enllaços a Street View o fotos pròpies |
+| Substitucions inferides poden ser errors d'inventari | Tolerància espacial, finestra temporal, validació d'una mostra i indicador de confiança |
+| Camps descrits a l'arxiu que no consten a les dades | Verificar abans de publicar-los i corregir la documentació |
+| Catàleg de la Generalitat sense dataset oficial | Usar Viquipèdia com a font estructurada i citar-ne la procedència |
+| Dades externes desactualitzades o canviants | Indicar data de referència, font i versió; validar les claus de creuament |
+
+---
+
+## 11. Decisions obertes
+
+1. **Integració dels tres inventaris:** una sola capa amb selector d'àmbit (proposta) o només viari per començar.
+2. **Secció «Arbres notables»:** endavant amb la integració de les quatre fonts i fotos.
+3. **Prioritat dels creuaments:** per quin dels sis narratives de la secció 7.2 comencem.
+4. **Format de la web i mapa:** web estàtica amb Leaflet + markercluster o MapLibre GL JS.
+5. **Hostatge:** GitHub Pages (compte `papersvells`) com a candidat natural.
+6. **Stack d'interfície:** Svelte + Observable Plot (proposta) o alternativa.
+7. **Relació entre documents:** `arbrat-roadmap.md` com a document viu d'idees/backlog i `pla.md` com a pla d'execució detallat, o unificar-los.
+8. **Classificació autòctona/exòtica:** incorporar taula externa o deixar-ho fora de l'abast inicial.
+9. **Fotos dels arbres notables:** Commons, Street View, fotos pròpies o combinació.
+
+---
+
+## 12. Conveni de treball
+
+- Aquest document és **append-only**: no s'elimina res del que ja hi és escrit.
+- Cada idea nova s'afegeix al final, ben desenvolupada, amb el mateix nivell de detall que una resposta escrita.
+- Si cal corregir o matissar una secció antiga, no es reescriu: s'afegeix una secció nova al final que l'esmena o completa, citant què esmena.
+- L'única llicència de format és el **Registre de canvis** del peu, que s'allarga amb una línia per cada canvi.
+- Criteri de qualitat per a propostes de creuament: dataset, què aporta, com es creua i quina història explica.
+
+---
+
+## 13. Idees noves (afegir sempre al final)
+
+> Espai reservat per a futures idees, seguint la convenció append-only.
+
+---
+
+## Registre de canvis
+
+- **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
