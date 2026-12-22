@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.2"
+version: "1.3"
 created: 2026-12-17T21:06:00
-updated: 2026-12-17T23:04:00
+updated: 2026-12-22T13:15:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -735,8 +735,56 @@ Començar la **Fase 1A**: crear l'estructura del pipeline, el script de descàrr
 
 ---
 
+## 16. Pipeline executat i esmenes de dades (2026-12-22)
+
+> Secció afegida a la versió 1.3. Recull els resultats de la primera execució completa de la Fase 1A (descàrrega, normalització, agregats i validació).
+
+### 16.1 Tres variants d'esquema, no dues (esmena 2.2 i 15.1)
+
+Els 92 fitxers CSV trimestrals tenen tres variants d'esquema, no dues:
+
+| Període | Esquema | Fitxers | Camps d'espècie |
+|---|---|---:|---|
+| 2018_1T–2020_4T (viari i zona; parcs encara no existeix) | antic (majúscules) | 23 | `NOM_CIENTIFIC`, `NOM_CATALA`, `NOM_CASTELLA` |
+| 2021_1T–2024_3T | intermedi (minúscules sense prefix) | 45 | `nom_cientific`, `nom_catala`, `nom_castella` |
+| 2024_4T–2026_3T | actual (prefix `cat_`) | 24 | `cat_nom_cientific`, `cat_nom_catala`, `cat_nom_castella` |
+
+- La variant intermèdia no constava al roadmap i el primer `build.py` només llegia `cat_nom_*` i `NOM_*`: 3.450.117 registres (2021_1T–2024_3T) quedaven com a espècie «desconeguda». `canonical_fields()` ara llegeix els tres jocs de camps.
+- `quality_report.json` incorpora `files_by_schema` i una validació de cobertura (`species_coverage_ok`): si més del 0,5 % de les files no tenen una espècie reconeixible, `build.py` falla amb codi de sortida 2.
+- Resultat: 742 claus d'espècie, 0 files amb espècie desconeguda.
+- Neteja de noms: valors `None` i variants separades per `;` («Melia; mèlia» → «Melia», «Xiprer blau d'Arizona; -» → «Xiprer blau d'Arizona») normalitzats en generar els agregats.
+
+### 16.2 Territoris normalitzats (esmena 8.2 i 15.1)
+
+- Els noms de barri i districte dels fitxers d'inventari són en majúscules i varien entre trimestres; els agregats prenien el nom com a part de la clau i fragmentaven el catàleg (351 entrades). Ara la clau és només `(àmbit, codi_barri, codi_districte)` i els noms oficials es prenen de `dades/unitats_admin_poligons.json` (73 barris i 10 districtes), amb els noms de l'inventari com a reserva si no hi ha cartografia.
+- `territory_timeseries.json` té 212 entrades de territori (viari 78, zona 77, parcs 57; inclou una entrada «Desconegut» a viari i una a zona) i 287.416 files compactes (~4,0 MB).
+- Procedència del territori a tots els registres: `inventari` 5.233.085; `heretat_codi` 2.320.246; `spatial_join` 74.549; `desconegut` 43.
+- `scope_timeseries.json` ja no porta `total_city` fixat a mà: es calcula a partir de l'últim trimestre disponible (2026_3T: 222.272).
+
+### 16.3 Xifres verificades i esmena de la taula 2.5
+
+- Quarters: viari 35 (2018_1T–2026_3T), zona 34 (2018_2T–2026_3T), parcs 23 (2021_1T–2026_3T).
+- Recomptes 2026_3T: viari 145.034; zona 43.902; parcs 33.336; total ciutat 222.272.
+- Plàtan viari: 44.190 el 2018_1T (no 44.178: la xifra anterior només comptava la variant «Plàtan» amb majúscula i en faltaven 12 amb «plàtan» en minúscula, ja unificats per nom científic) i 40.067 el 2026_3T (−9,3 %).
+- Lledoner 19.478 → 19.387; Acàcia del Japó 8.872 → 8.164; Tipuana 6.619 → 6.635; Mèlia 5.617 → 6.258: confirmats.
+- Agregats generats a `public/data/` (ignorat per Git): `scope_timeseries.json` 1,8 KiB; `species_timeseries.json` 387 KiB; `territory_timeseries.json` 4,0 MB; `quality_report.json` 32 KiB. Dades brutes: 92 ZIP, ~2,2 GB a `data-raw/`.
+- Validació independent posterior: les sumes per espècie i per territori coincideixen amb `scope_timeseries` en tots els àmbits i trimestres; índexs i files de territori són vàlids i no hi ha claus de territori duplicades.
+
+### 16.4 Robustesa del pipeline
+
+- `fetch.py` i `fetch_reference.py` reintenten les consultes CKAN (el portal havia retornat 503 esporàdicament) i les descàrregues de referència.
+- `build.py` permet `--out-dir` fora del repositori i mostra correctament les rutes.
+- `README.md` i `AGENTS.md` documenten els tres esquemes i el significat de `quality_report.json`.
+
+### 16.5 Estat de la Fase 1A
+
+Fase 1A completada i validada. El frontend (Fase 2) encara no s'ha iniciat.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
 - **2026-12-17 22:53h:** Versió 1.1. Actualitzat el frontmatter (`version: "1.1"` i `updated: 2026-12-17T22:53:00`). Afegida la secció 14 amb la investigació de nous datasets creuables (IRIS, Atles de la Biodiversitat, confort tèrmic i refugis climàtics, ESM, bancs/fonts/patis, carrers pacificats, soroll per trams, desigualtat i turisme, i altres exploratoris) amb creuaments, històries, caveats i priorització.
 - **2026-12-17 23:04h:** Versió 1.2. Actualitzat el frontmatter (`version: "1.2"` i `updated: 2026-12-17T23:04:00`). Afegida la secció 15 amb esmenes (barris pre-2021, fitxers no presents, desduplicació d'arbres notables, duplicitats, append-only i checklists), decisions d'arquitectura (MapLibre + PMTiles, Explorador + Històries, artefactes compactes, població per any, llicències, geoespacial) i Fase 1 aprimada.
+- **2026-12-22 13:15h:** Versió 1.3. Actualitzat el frontmatter (`version: "1.3"` i `updated: 2026-12-22T13:15:00`). Afegida la secció 16 amb els resultats de la primera execució completa del pipeline: tres variants d'esquema (antic/intermedi/actual), correcció dels 3,45 M de registres sense espècie, normalització de noms de territori, esmena de la xifra del plàtan de 2018_1T (44.190) i estat de la Fase 1A.

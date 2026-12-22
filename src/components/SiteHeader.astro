@@ -1,0 +1,36 @@
+---
+const currentPath = (Astro.url.pathname.replace(/\/+$/, '') || '/');
+
+const links = [
+  { href: '/', label: 'Mapa' },
+  { href: '/que-es/', label: 'Què és?' },
+  { href: '/credits/', label: 'Crèdits' },
+];
+
+function normalizePath(path: string) {
+  return path.replace(/\/+$/, '') || '/';
+}
+---
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="site-header__brand" href="/">Arbrat de Barcelona</a>
+    <nav aria-label="Navegació principal">
+      <ul class="site-nav__list">
+        {
+          links.map((link) => (
+            <li>
+              <a
+                class="site-nav__link"
+                href={link.href}
+                aria-current={currentPath === normalizePath(link.href) ? 'page' : undefined}
+              >
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>

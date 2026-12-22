@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Crèdits"
+  description="Crèdits i atribucions de les dades, la cartografia i el programari d'Arbrat de Barcelona."
+>
+  <div class="container">
+    <div class="page-content">
+      <header class="page-content__header">
+        <h1 class="page-content__title">Crèdits</h1>
+        <p>
+          Atribucions de les dades, la cartografia i el programari emprats o previstos per a
+          aquesta web. En aquest esquelet encara no es carrega cap mapa real.
+        </p>
+      </header>
+
+      <section class="page-section" aria-labelledby="credits-dades">
+        <h2 class="page-section__title" id="credits-dades">Dades</h2>
+        <ul class="credit-list">
+          <li>
+            <strong>Open Data de l'Ajuntament de Barcelona</strong>: inventari d’arbrat de Barcelona
+            i cartografia de districtes i barris. Llicència CC BY 4.0.
+            <a href="https://opendata-ajuntament.barcelona.cat/data/ca/dataset/arbrat-viari">
+              Dataset d’arbrat viari
+            </a>.
+          </li>
+        </ul>
+      </section>
+
+      <section class="page-section" aria-labelledby="credits-mapa">
+        <h2 class="page-section__title" id="credits-mapa">Mapa i cartografia</h2>
+        <ul class="credit-list">
+          <li>
+            © OpenStreetMap contributors.
+            <a href="https://www.openstreetmap.org/copyright">Copyright i llicència d’OpenStreetMap</a>.
+          </li>
+          <li>
+            © CARTO.
+            <a href="https://carto.com/attributions">Atribucions de CARTO</a>.
+          </li>
+        </ul>
+      </section>
+
+      <section class="page-section" aria-labelledby="credits-programari">
+        <h2 class="page-section__title" id="credits-programari">Programari</h2>
+        <p>
+          Web estàtica construïda amb Astro. El mapa interactiu previst farà servir MapLibre GL JS i
+          PMTiles. Les atribucions de les dades i de la cartografia es mantenen reunides en
+          aquesta pàgina.
+        </p>
+      </section>
+    </div>
+  </div>
+</Base>

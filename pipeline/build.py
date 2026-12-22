@@ -37,6 +37,25 @@ def normalize_whitespace(value: str) -> str:
     return re.sub(r"\s+", " ", (value or "").strip())
 
 
+EMPTY_NAME_MARKERS = {"", "-", "—", "n/a", "na", "none", "null", "nan"}
+
+
+def clean_taxon_name(raw: str) -> str:
+    """Neteja noms d'espècie: valors buits o 'None' i variants separades per ';'.
+
+    Exemples dels fitxers originals: "None", "-", "Melia; mèlia",
+    "Xiprer blau d'Arizona; -".
+    """
+    text = normalize_whitespace(raw)
+    if not text:
+        return ""
+    for part in text.split(";"):
+        candidate = normalize_whitespace(part)
+        if candidate.lower() not in EMPTY_NAME_MARKERS:
+            return candidate
+    return ""
+
+
 def normalize_scientific(raw: str) -> str:
     value = unicodedata.normalize("NFC", raw or "").strip()
     if not value or value in {"-", "—", "N/A", "NA"}:
@@ -76,17 +95,38 @@ def iter_zip_rows(path: Path):
                 yield row
 
 
+def detect_schema(header_keys) -> str:
+    """Detecta la variant d'esquema a partir de les capçaleres del CSV.
+
+    - "antic": 2018–2020, camps en majúscules (CODI, NOM_CIENTIFIC...).
+    - "intermedi": 2021_1T–2024_3T, camps en minúscules sense prefix `cat_`
+      (codi, nom_cientific, nom_catala...).
+    - "actual": 2024_4T endavant, camps amb prefix `cat_`
+      (codi, cat_nom_cientific, cat_nom_catala...).
+    """
+    keys = set(header_keys)
+    if "codi" not in keys:
+        return "antic"
+    if "cat_nom_cientific" in keys:
+        return "actual"
+    if "nom_cientific" in keys:
+        return "intermedi"
+    return "antic"
+
+
 def canonical_fields(row: dict) -> dict:
     return {
         "codi": pick(row, "codi", "CODI"),
         "tipus": pick(row, "tipus_element", "TIPUS_ELEMENT"),
-        "codi_barri": pick(row, "codi_barri", "CODI_BARRI"),
+        "codi_barri": pick(row, "codi_barri", "CODI_BARRI").strip(),
         "nom_barri": pick(row, "nom_barri", "NOM_BARRI"),
-        "codi_districte": pick(row, "codi_districte", "CODI_DISTRICTE"),
+        "codi_districte": pick(row, "codi_districte", "CODI_DISTRICTE").strip(),
         "nom_districte": pick(row, "nom_districte", "NOM_DISTRICTE"),
-        "scientific": pick(row, "cat_nom_cientific", "NOM_CIENTIFIC"),
-        "catalan": pick(row, "cat_nom_catala", "NOM_CATALA"),
-        "castella": pick(row, "cat_nom_castella", "NOM_CASTELLA"),
+        "scientific": pick(
+            row, "cat_nom_cientific", "nom_cientific", "NOM_CIENTIFIC"
+        ),
+        "catalan": pick(row, "cat_nom_catala", "nom_catala", "NOM_CATALA"),
+        "castella": pick(row, "cat_nom_castella", "nom_castella", "NOM_CASTELLA"),
         "categoria": pick(row, "categoria_arbrat", "CATEGORIA_ARBRAT"),
         "data_plantacio": pick(row, "data_plantacio", "DATA_PLANTACIO"),
         "catalogacio": pick(row, "catalogacio", "CATALOGACIO"),
@@ -111,6 +151,7 @@ def species_key(fields: dict, synonyms: dict[str, str]) -> tuple[str, str]:
 def read_territory_from_geojson(path: Path):
     data = json.loads(path.read_text(encoding="utf-8"))
     district_names: dict[str, str] = {}
+    barri_names: dict[str, str] = {}
     barris = []
     for feature in data.get("features", []):
         props = feature.get("properties") or {}
@@ -125,6 +166,8 @@ def read_territory_from_geojson(path: Path):
         code_barri = str(props.get("BARRI") or props.get("CODI_UA") or "").strip()
         code_districte = str(props.get("DISTRICTE") or "").strip()
         name_barri = normalize_whitespace(props.get("NOM") or "")
+        if code_barri and name_barri:
+            barri_names[code_barri] = name_barri
         polygons = []
         geom_type = geometry.get("type")
         coordinates = geometry.get("coordinates") or []
@@ -159,8 +202,13 @@ def read_territory_from_geojson(path: Path):
                 }
             )
     for barri in barris:
+        barri["nom_barri"] = barri_names.get(barri["codi_barri"], barri["nom_barri"])
         barri["nom_districte"] = district_names.get(barri["codi_districte"], "")
-    return barris
+    return {
+        "barris": barris,
+        "barri_names": barri_names,
+        "district_names": district_names,
+    }
 
 
 def point_in_ring(x: float, y: float, ring: list) -> bool:
@@ -231,42 +279,54 @@ def main() -> int:
 
     polygons_path = Path(args.polygons)
     barris = []
+    canonical_barri_names: dict[str, str] = {}
+    canonical_district_names: dict[str, str] = {}
     if not args.no_spatial_join and polygons_path.exists():
-        barris = read_territory_from_geojson(polygons_path)
+        territory_reference = read_territory_from_geojson(polygons_path)
+        barris = territory_reference["barris"]
+        canonical_barri_names = territory_reference["barri_names"]
+        canonical_district_names = territory_reference["district_names"]
         print(f"Loaded {len(barris)} barris from {polygons_path}")
     else:
         print("Spatial join disabled or polygon file not found", file=sys.stderr)
+
+    # Noms de reserva si no hi ha cartografia oficial (els fitxers d'inventari
+    # els porten en majúscules i amb variants entre trimestres).
+    fallback_barri_names: dict[str, Counter] = defaultdict(Counter)
+    fallback_district_names: dict[str, Counter] = defaultdict(Counter)
 
     all_quarters = sorted({quarter for _, quarter, _ in files}, key=parse_quarter)
     quarter_index = {quarter: idx for idx, quarter in enumerate(all_quarters)}
     scope_available = {scope: set() for scope in SCOPES}
 
     # Pass 1: territory mapping by codi from snapshots that carry barri/districte.
-    codi_territory: dict[str, tuple[str, str, str, str]] = {}
+    codi_territory: dict[str, tuple[str, str]] = {}
     print("Pass 1: mapping codi -> territory")
     for scope, quarter, path in files:
         for row in iter_zip_rows(path):
             fields = canonical_fields(row)
             codi = fields["codi"]
-            if not codi or not fields["codi_barri"] and not fields["codi_districte"]:
+            cb, cd = fields["codi_barri"], fields["codi_districte"]
+            if not codi or not (cb or cd):
                 continue
             existing = codi_territory.get(codi)
-            if existing is None or (
-                fields["codi_barri"] and not existing[0]
-            ) or (
-                fields["nom_barri"] and not existing[1]
-            ):
-                codi_territory[codi] = (
-                    fields["codi_barri"],
-                    fields["nom_barri"],
-                    fields["codi_districte"],
-                    fields["nom_districte"],
-                )
+            if existing is None:
+                codi_territory[codi] = (cb, cd)
+            elif (cb and cd) and not (existing[0] and existing[1]):
+                codi_territory[codi] = (cb, cd)
+            elif cb and not existing[0]:
+                codi_territory[codi] = (cb, existing[1])
+            elif cd and not existing[1]:
+                codi_territory[codi] = (existing[0], cd)
+            if cb and fields["nom_barri"]:
+                fallback_barri_names[cb][normalize_whitespace(fields["nom_barri"])] += 1
+            if cd and fields["nom_districte"]:
+                fallback_district_names[cd][normalize_whitespace(fields["nom_districte"])] += 1
     print(f"  {len(codi_territory)} codis with territory")
 
     scope_counts: dict[tuple[str, str], int] = Counter()
     species_counts: dict[tuple[str, str], Counter] = defaultdict(Counter)
-    territory_counts: dict[tuple[str, str], dict[tuple[str, str, str, str], Counter]] = defaultdict(
+    territory_counts: dict[tuple[str, str], dict[tuple[str, str], Counter]] = defaultdict(
         lambda: defaultdict(Counter)
     )
     provenance: dict[tuple[str, str], Counter] = defaultdict(Counter)
@@ -278,16 +338,15 @@ def main() -> int:
         scope_available[scope].add(quarter)
         rows_read = 0
         missing_species = 0
-        old_schema = 0
-        new_schema = 0
+        schema_counts: Counter = Counter()
+        file_schema = None
         spatial_checks = 0
-        spatial_cache: dict[tuple[str, str], tuple[str, str, str, str] | None] = {}
+        spatial_cache: dict[tuple[str, str], tuple[str, str] | None] = {}
         for row in iter_zip_rows(path):
             rows_read += 1
-            if "codi" in row and "cat_nom_cientific" in row:
-                new_schema += 1
-            else:
-                old_schema += 1
+            if file_schema is None:
+                file_schema = detect_schema(row.keys())
+            schema_counts[file_schema] += 1
             fields = canonical_fields(row)
             key, _ = species_key(fields, synonyms)
             if key == "desconeguda":
@@ -296,27 +355,27 @@ def main() -> int:
                 key,
                 {"scientific": "", "catalan": "", "castella": ""},
             )
-            if fields["scientific"]:
-                meta["scientific"] = normalize_whitespace(fields["scientific"])
-            if fields["catalan"] and fields["catalan"] not in {"-", "—"}:
-                meta["catalan"] = normalize_whitespace(fields["catalan"])
-            if fields["castella"] and fields["castella"] not in {"-", "—"}:
-                meta["castella"] = normalize_whitespace(fields["castella"])
+            scientific = clean_taxon_name(fields["scientific"])
+            catalan = clean_taxon_name(fields["catalan"])
+            castella = clean_taxon_name(fields["castella"])
+            if scientific:
+                meta["scientific"] = scientific
+            if catalan:
+                meta["catalan"] = catalan
+            if castella:
+                meta["castella"] = castella
 
             species_counts[(scope, quarter)][key] += 1
             scope_counts[(scope, quarter)] += 1
 
-            territory = (
-                fields["codi_barri"],
-                fields["nom_barri"],
-                fields["codi_districte"],
-                fields["nom_districte"],
-            )
+            cb = fields["codi_barri"]
+            cd = fields["codi_districte"]
             territory_provenance = "inventari"
-            if not territory[0] or not territory[2]:
+            if not cb or not cd:
                 from_codi = codi_territory.get(fields["codi"])
-                if from_codi and (from_codi[0] or from_codi[2]):
-                    territory = from_codi
+                if from_codi and (from_codi[0] or from_codi[1]):
+                    cb = cb or from_codi[0]
+                    cd = cd or from_codi[1]
                     territory_provenance = "heretat_codi"
                 elif barris and fields["lat"] and fields["lon"]:
                     try:
@@ -329,48 +388,51 @@ def main() -> int:
                         if cache_key not in spatial_cache:
                             found = point_in_barri(lon, lat, barris)
                             spatial_cache[cache_key] = (
-                                (
-                                    found["codi_barri"],
-                                    found["nom_barri"],
-                                    found["codi_districte"],
-                                    found["nom_districte"],
-                                )
+                                (found["codi_barri"], found["codi_districte"])
                                 if found
                                 else None
                             )
                             spatial_checks += 1
                         found_territory = spatial_cache[cache_key]
                         if found_territory:
-                            territory = found_territory
+                            cb, cd = found_territory
                             territory_provenance = "spatial_join"
                 if territory_provenance == "inventari":
                     territory_provenance = "desconegut"
-                    territory = (
-                        territory[0] or "",
-                        territory[1] or "Desconegut",
-                        territory[2] or "",
-                        territory[3] or "Desconegut",
-                    )
-            provenance[(scope, quarter)][territory_provenance] += 1
-            territory_counts[(scope, quarter)][territory][key] += 1
 
-        scope_counts[(scope, quarter)] += 0
+            if cb and fields["nom_barri"]:
+                normalized = normalize_whitespace(fields["nom_barri"])
+                fallback_barri_names[cb][normalized] += 1
+            if cd and fields["nom_districte"]:
+                normalized = normalize_whitespace(fields["nom_districte"])
+                fallback_district_names[cd][normalized] += 1
+
+            provenance[(scope, quarter)][territory_provenance] += 1
+            territory_counts[(scope, quarter)][(cb, cd)][key] += 1
+
         quality_files.append(
             {
                 "scope": scope,
                 "quarter": quarter,
                 "file": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path),
+                "schema": file_schema,
                 "rows_read": rows_read,
-                "old_schema_rows": old_schema,
-                "new_schema_rows": new_schema,
+                "schema_rows": dict(schema_counts),
                 "missing_species": missing_species,
                 "spatial_lookups": spatial_checks,
                 "provenance": dict(provenance[(scope, quarter)]),
             }
         )
-        print(f"  {scope:5s} {quarter}: {rows_read:,} rows ({old_schema} old, {new_schema} new)")
+        print(f"  {scope:5s} {quarter}: {rows_read:,} rows (schema {file_schema})")
 
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    latest_quarter = all_quarters[-1]
+    latest_total_city = sum(
+        scope_counts[(scope, latest_quarter)]
+        for scope in SCOPES
+        if latest_quarter in scope_available[scope]
+    )
 
     # scope_timeseries.json
     scope_timeseries = {
@@ -378,8 +440,9 @@ def main() -> int:
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "quarters": all_quarters,
             "scopes": {scope: SCOPE_LABELS[scope] for scope in SCOPES},
-            "total_city": 222272,
-            "note": "Recompte de registres per àmbit i trimestre; null = trimestre no disponible per a aquell àmbit.",
+            "latest_quarter": latest_quarter,
+            "total_city": latest_total_city,
+            "note": "Recompte de registres per àmbit i trimestre; null = trimestre no disponible per a aquell àmbit. total_city = suma dels àmbits disponibles a latest_quarter.",
         },
         "quarters": all_quarters,
         "scopes": {
@@ -442,8 +505,17 @@ def main() -> int:
     }
 
     # territory_timeseries.json (compact rows)
+    def resolve_name(code, canonical, fallback):
+        if not code:
+            return "Desconegut"
+        if canonical.get(code):
+            return canonical[code]
+        if fallback.get(code):
+            return fallback[code].most_common(1)[0][0]
+        return f"Codi {code}"
+
     territory_catalog = []
-    territory_lookup: dict[tuple[str, str, str, str], int] = {}
+    territory_lookup: dict[tuple[str, str, str], int] = {}
     rows = []
     for (scope, quarter), territories in sorted(
         territory_counts.items(),
@@ -453,17 +525,21 @@ def main() -> int:
         ),
     ):
         q_idx = quarter_index[quarter]
-        for territory, counts in territories.items():
-            key_t = (scope, *territory)
+        for (cb, cd), counts in territories.items():
+            key_t = (scope, cb, cd)
             if key_t not in territory_lookup:
                 territory_lookup[key_t] = len(territory_catalog)
                 territory_catalog.append(
                     {
                         "scope": scope,
-                        "codi_barri": territory[0],
-                        "nom_barri": territory[1],
-                        "codi_districte": territory[2],
-                        "nom_districte": territory[3],
+                        "codi_barri": cb,
+                        "nom_barri": resolve_name(
+                            cb, canonical_barri_names, fallback_barri_names
+                        ),
+                        "codi_districte": cd,
+                        "nom_districte": resolve_name(
+                            cd, canonical_district_names, fallback_district_names
+                        ),
                     }
                 )
             t_idx = territory_lookup[key_t]
@@ -476,7 +552,7 @@ def main() -> int:
             "scopes": {scope: SCOPE_LABELS[scope] for scope in SCOPES},
             "species_index": species_keys,
             "columns": ["territory_idx", "quarter_idx", "species_idx", "count"],
-            "note": "Territori pre-2021 derivat per herència de codi o spatial join; veure quality_report.json.",
+            "note": "Territori pre-2021 derivat per herència de codi o spatial join; noms oficials presos de la cartografia si està disponible; veure quality_report.json.",
         },
         "territories": territory_catalog,
         "rows": rows,
@@ -501,18 +577,53 @@ def main() -> int:
                 "ok": raw_count == species_sum == territory_sum,
             }
         )
+    provenance_totals: Counter = Counter()
+    files_by_schema: Counter = Counter()
+    scopes_summary = {}
+    for scope in SCOPES:
+        scope_quarters = [q for q in all_quarters if q in scope_available[scope]]
+        if not scope_quarters:
+            continue
+        totals = [scope_counts[(scope, q)] for q in scope_quarters]
+        scopes_summary[scope] = {
+            "label": SCOPE_LABELS[scope],
+            "quarters_available": len(scope_quarters),
+            "first_quarter": scope_quarters[0],
+            "last_quarter": scope_quarters[-1],
+            "latest_count": totals[-1],
+            "total_rows": sum(totals),
+        }
+    for item in quality_files:
+        files_by_schema[item["schema"]] += 1
+        for name, count in item["provenance"].items():
+            provenance_totals[name] += count
+
+    total_rows_all = sum(item["rows_read"] for item in quality_files)
+    unknown_species_total = sum(
+        count
+        for counts in species_counts.values()
+        for key, count in counts.items()
+        if key == "desconeguda"
+    )
+    unknown_species_ratio = (
+        unknown_species_total / total_rows_all if total_rows_all else 0.0
+    )
+    counts_valid = all(item["ok"] for item in validation)
+    species_coverage_ok = unknown_species_ratio <= 0.005
     quality_report = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "files": quality_files,
         "validation": validation,
-        "all_valid": all(item["ok"] for item in validation),
+        "counts_valid": counts_valid,
+        "species_coverage_ok": species_coverage_ok,
+        "all_valid": counts_valid and species_coverage_ok,
         "species_count": len(species_keys),
-        "unknown_species_total": sum(
-            count
-            for counts in species_counts.values()
-            for key, count in counts.items()
-            if key == "desconeguda"
-        ),
+        "unknown_species_total": unknown_species_total,
+        "unknown_species_ratio": round(unknown_species_ratio, 6),
+        "files_by_schema": dict(files_by_schema),
+        "scopes": scopes_summary,
+        "territories_count": len(territory_catalog),
+        "provenance_totals": dict(provenance_totals),
     }
 
     def write_json(name: str, payload: dict) -> None:
@@ -521,7 +632,8 @@ def main() -> int:
             json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n",
             encoding="utf-8",
         )
-        print(f"Wrote {path.relative_to(ROOT)} ({path.stat().st_size / 1024:.1f} KiB)")
+        shown = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+        print(f"Wrote {shown} ({path.stat().st_size / 1024:.1f} KiB)")
 
     write_json("scope_timeseries.json", scope_timeseries)
     write_json("species_timeseries.json", species_timeseries)
@@ -529,7 +641,18 @@ def main() -> int:
     write_json("quality_report.json", quality_report)
 
     if not quality_report["all_valid"]:
-        print("VALIDATION FAILED: see quality_report.json", file=sys.stderr)
+        if not counts_valid:
+            print(
+                "VALIDATION FAILED: totals mismatch between files, species and territories; "
+                "see quality_report.json",
+                file=sys.stderr,
+            )
+        if not species_coverage_ok:
+            print(
+                f"VALIDATION FAILED: {unknown_species_total:,} rows ({unknown_species_ratio:.2%}) "
+                "without a recognisable species; see quality_report.json",
+                file=sys.stderr,
+            )
         return 2
     print("Validation OK")
     return 0

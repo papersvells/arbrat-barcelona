@@ -1,0 +1,36 @@
+---
+import '../styles/tokens.css';
+import '../styles/base.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'Arbrat de Barcelona',
+  description = 'Web estàtica sobre l’evolució de l’arbrat de Barcelona (2018–2026) amb dades obertes de l’Ajuntament.',
+} = Astro.props;
+
+const fullTitle = title === 'Arbrat de Barcelona' ? title : `${title} | Arbrat de Barcelona`;
+---
+
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{fullTitle}</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#contingut">Salta al contingut</a>
+    <SiteHeader />
+    <main id="contingut" class="site-main">
+      <slot />
+    </main>
+    <SiteFooter />
+  </body>
+</html>

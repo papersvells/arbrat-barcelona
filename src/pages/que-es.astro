@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Què és?"
+  description="Explicació breu del projecte Arbrat de Barcelona i de les dades obertes que utilitza."
+>
+  <div class="container">
+    <div class="page-content">
+      <header class="page-content__header">
+        <h1 class="page-content__title">Què és?</h1>
+        <p>
+          Arbrat de Barcelona és una web estàtica que vol explicar i visualitzar l’evolució de
+          l’arbrat de la ciutat entre el 2018 i el 2026 a partir de dades obertes de l’Ajuntament.
+        </p>
+      </header>
+
+      <section class="page-section" aria-labelledby="estat-actual">
+        <h2 class="page-section__title" id="estat-actual">En quin estat és ara mateix</h2>
+        <p>
+          Aquesta és la primera versió de l’estructura de la web. El mapa, el cercador de carrers,
+          el botó d’ubicació, la fitxa d’arbre i els gràfics encara no són funcionals. Les dades
+          d’exemple que es mostren estan marcades com a tals.
+        </p>
+      </section>
+
+      <section class="page-section" aria-labelledby="dades">
+        <h2 class="page-section__title" id="dades">D’on surten les dades</h2>
+        <p>
+          Les dades provenen de l’inventari d’arbrat de Barcelona publicat a Open Data de
+          l’Ajuntament de Barcelona, amb els seus tres àmbits: viari, zona i parcs. La cobertura no
+          és igual als tres inventaris i el 23 de març de 2021 hi ha un tall metodològic.
+        </p>
+        <p>
+          No s’inventen dades ni posicions. Quan una dada no existeix, es mostrarà com a no
+          informada. Els crèdits i les atribucions són a la pàgina de <a href="/credits/">crèdits</a>.
+        </p>
+      </section>
+    </div>
+  </div>
+</Base>

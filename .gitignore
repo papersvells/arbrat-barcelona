@@ -4,6 +4,7 @@ __pycache__/
 .DS_Store
 node_modules/
 dist/
+.astro/
 
 # Dades brutes, caches grans i agregats generats (no versionar)
 data-raw/

@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import StreetSearch from '../components/StreetSearch.astro';
+import LocateButton from '../components/LocateButton.astro';
+import MapPlaceholder from '../components/MapPlaceholder.astro';
+import TreeSheet from '../components/TreeSheet.astro';
+import DataSection from '../components/DataSection.astro';
+---
+
+<Base>
+  <section class="map-stage" aria-labelledby="map-title">
+    <div class="container">
+      <header class="map-stage__header">
+        <h1 class="map-stage__title" id="map-title">L’arbrat de Barcelona, 2018–2026</h1>
+        <p class="map-stage__subtitle">
+          Mapa i evolució de l’arbrat viari, de zona i de parcs amb dades obertes de l’Ajuntament.
+        </p>
+      </header>
+
+      <div class="map-shell">
+        <div class="map-toolbar" role="group" aria-label="Controls del mapa">
+          <StreetSearch />
+          <LocateButton />
+        </div>
+
+        <MapPlaceholder />
+        <TreeSheet />
+      </div>
+    </div>
+  </section>
+
+  <DataSection />
+</Base>

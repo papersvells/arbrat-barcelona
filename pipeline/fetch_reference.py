@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import json
+import time
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,14 +23,22 @@ REF_DIR = ROOT / "dades"
 
 
 def package_resources(package_id: str, session: requests.Session) -> list[dict]:
-    response = session.get(
-        f"{CKAN_BASE}/package_show", params={"id": package_id}, timeout=60
-    )
-    response.raise_for_status()
-    payload = response.json()
-    if not payload.get("success"):
-        raise RuntimeError(f"CKAN error for {package_id}")
-    return payload["result"].get("resources", [])
+    last_error: Exception | None = None
+    for attempt in range(1, 4):
+        try:
+            response = session.get(
+                f"{CKAN_BASE}/package_show", params={"id": package_id}, timeout=60
+            )
+            response.raise_for_status()
+            payload = response.json()
+            if not payload.get("success"):
+                raise RuntimeError(f"CKAN error for {package_id}")
+            return payload["result"].get("resources", [])
+        except Exception as error:  # noqa: BLE001 - retried below
+            last_error = error
+            if attempt < 3:
+                time.sleep(2 * attempt)
+    raise RuntimeError(f"CKAN package_show failed for {package_id}: {last_error}")
 
 
 def find_resource(resources: list[dict], name: str) -> dict:
@@ -40,9 +49,17 @@ def find_resource(resources: list[dict], name: str) -> dict:
 
 
 def download_bytes(url: str, session: requests.Session) -> bytes:
-    response = session.get(url, timeout=180)
-    response.raise_for_status()
-    return response.content
+    last_error: Exception | None = None
+    for attempt in range(1, 4):
+        try:
+            response = session.get(url, timeout=180)
+            response.raise_for_status()
+            return response.content
+        except Exception as error:  # noqa: BLE001 - retried below
+            last_error = error
+            if attempt < 3:
+                time.sleep(2 * attempt)
+    raise RuntimeError(f"Failed to download {url}: {last_error}")
 
 
 def main() -> int:

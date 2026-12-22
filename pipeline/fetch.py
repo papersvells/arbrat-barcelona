@@ -30,21 +30,35 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data-raw"
 
 
+def package_show(package_id: str, session: requests.Session) -> dict:
+    """Consulta CKAN amb reintents (el portal retorna 503 esporàdicament)."""
+    last_error: Exception | None = None
+    for attempt in range(1, 4):
+        try:
+            response = session.get(
+                f"{CKAN_BASE}/package_show",
+                params={"id": package_id},
+                timeout=60,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            if not payload.get("success"):
+                raise RuntimeError(f"CKAN error for {package_id}")
+            return payload["result"]
+        except Exception as error:  # noqa: BLE001 - retried below
+            last_error = error
+            if attempt < 3:
+                time.sleep(2 * attempt)
+    raise RuntimeError(f"CKAN package_show failed for {package_id}: {last_error}")
+
+
 def discover_resources(dataset_key: str, session: requests.Session) -> list[dict]:
     package_id = DATASETS[dataset_key]["package"]
-    response = session.get(
-        f"{CKAN_BASE}/package_show",
-        params={"id": package_id},
-        timeout=60,
-    )
-    response.raise_for_status()
-    payload = response.json()
-    if not payload.get("success"):
-        raise RuntimeError(f"CKAN error for {package_id}")
+    package = package_show(package_id, session)
 
     resources = []
     seen_quarters: set[str] = set()
-    for resource in payload["result"].get("resources", []):
+    for resource in package.get("resources", []):
         name = resource.get("name") or ""
         match = QUARTER_RE.match(name)
         if not match:
