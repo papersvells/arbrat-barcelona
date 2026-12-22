@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.3"
+version: "1.10"
 created: 2026-12-17T21:06:00
-updated: 2026-12-22T13:15:00
+updated: 2026-12-22T23:11:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -782,9 +782,219 @@ Fase 1A completada i validada. El frontend (Fase 2) encara no s'ha iniciat.
 
 ---
 
+## 17. Estat real del frontend i proper pas (2026-12-22)
+
+> Secció afegida a la versió 1.4 seguint la convenció append-only. Actualitza l'estat operatiu després del commit `2891e62` i concreta el proper pas de la Fase 2.
+
+### 17.1 Què ja és funcional
+
+- **Stack real del frontend:** Astro 7 en mode estàtic + TypeScript + MapLibre GL JS 6 + PMTiles. No s'ha creat encara cap projecte Vite + Svelte + Observable Plot; l'esquelet inicial del repo ja era Astro i s'hi ha construït el mapa a sobre.
+- **Mapa real:** MapLibre GL JS sobre CARTO Positron (sense clau per defecte), amb els arbres de l'últim trimestre comú, **2026_3T**:
+  - viari: 145.034
+  - zona: 43.902
+  - parcs: 33.336
+  - **total: 222.272 exemplars** en 189 tessel·les PMTiles (zooms 10–15, 14,07 MB).
+- **Capes i interacció:**
+  - els arbres queden per sobre de vies i edificis i per sota dels rètols;
+  - el mínim de zoom és **z10**, el primer nivell amb arbres; a z9 i per sota no se'n veu cap;
+  - selecció determinista d'arbres reals a z10–z13 i tots els arbres a z14–z15;
+  - cada arbre visible és clicable i obre la fitxa;
+  - zoom limitat a l'àmbit municipal i navegació sense rotació.
+- **Fitxa de l'arbre:** mostra dades reals de l'inventari (codi, espècie, nom científic, àmbit, barri i districte, adreça, data de plantació, categoria, catalogació, espai verd, tipus de reg, tipus d'aigua i coordenades). Els camps buits, «No informat» o «Sense informar» no es mostren. No hi ha mesures (alçada, diàmetre, etc.) perquè l'esquema actual de 2026_3T no les porta.
+- **Altres funcions:** botó d'ubicació local (la posició no surt del dispositiu) i cercador de carrers via Nominatim, pensat per a escriptori.
+- **Neteja:** eliminats el placeholder de mapa i les restes d'arbres d'exemple de la fase anterior.
+- **Pendents al frontend:** els gràfics i les sèries de dades encara són un placeholder a `DataSection.astro`. No hi ha desplegament publicat encara.
+
+### 17.2 Esmena a la decisió d'stack de la secció 15.2
+
+La secció 15.2 preveia Vite + Svelte + Observable Plot. L'estat real és Astro + TypeScript + MapLibre, i el mapa ja funciona amb aquesta base. Per al timeline cal decidir entre:
+
+1. **Mantenir Astro + TypeScript + SVG propi** (proposta recomanada): menys dependències, coherent amb `map-app.ts` i suficient per a un gràfic de línies amb selector d'espècies, mètrica, àmbit, tooltip i taula accessible.
+2. **Introduir Svelte + Observable Plot** dins d'Astro o migrar a Vite, tal com deia la secció 15.2: més fidel al roadmap original, però afegeix bastiment i una migració que ara no és necessària.
+
+La decisió queda oberta fins que es confirmi; si s'adopta l'opció 1, caldrà afegir una esmena a la secció 15.2 en una propera versió.
+
+### 17.3 Proper pas proposat: nucli del timeline (Fase 2)
+
+Els agregats necessaris ja existeixen i estan validats a `public/data/`: `scope_timeseries.json` i `species_timeseries.json` (742 espècies amb valors per `viari`, `zona`, `parcs` i `total`). El tall del 23/03/2021 correspon al pas de `2020_4T` a `2021_1T`.
+
+Primera versió a implementar dins de la web actual, sense canviar el disseny gris:
+
+- substituir el placeholder de `DataSection.astro` per un gràfic de línies;
+- selector de mètrica: **nombres absoluts**, **quota (%)** i **índex 2018 = 100**;
+- selector d'àmbit: **Viari** per defecte, amb **Zona**, **Parcs** i **Tota la ciutat**;
+- cerca i selecció de fins a 5–6 espècies, amb unes quantes per defecte (Plàtan, Lledoner, Acàcia del Japó, Tipuana, Mèlia);
+- marca vertical del tall metodològic del 23/03/2021;
+- tooltip amb valor exacte i variació, llegenda clicable i taula accessible alternativa;
+- avís de cobertura quan es triï «Tota la ciutat» abans del 2021, perquè no hi ha dades de parcs;
+- respectar els valors buits de les sèries (no convertir-los en zero).
+
+Queden per a passes posteriors: filtre per districte/barri amb `territory_timeseries.json` (4 MB, càrrega sota demanda), rànquings, comparador de moments, reproducció temporal i desplegament a GitHub Pages.
+
+### 17.4 Resum d'estat
+
+- **Fase 1A:** completada i validada.
+- **Mapa i fitxa:** primera versió funcional amb dades reals.
+- **Fase 2 (MVP web):** iniciada; falta el timeline i el desplegament.
+- **Decisió oberta nova:** stack del timeline (Astro + TS + SVG vs. Svelte + Observable Plot).
+
+---
+
+## 18. Decisió d'stack i nucli del timeline implementat (2026-12-22)
+
+> Secció afegida a la versió 1.5. Tanca la decisió oberta de la secció 17.2 i registra la primera implementació del nucli de la Fase 2.
+
+### 18.1 Decisió d'stack
+
+S'adopta l'opció 1 de la secció 17.2: **Astro + TypeScript + SVG propi**, sense introduir Svelte ni Observable Plot. Es manté el patró del mapa (`src/scripts/map-app.ts`) i no s'afegeix cap dependència nova.
+
+Aquesta decisió esmena la secció 15.2 (que preveia Vite + Svelte + Observable Plot) perquè el frontend real ja és Astro i el mapa hi funciona.
+
+### 18.2 Nucli del timeline implementat
+
+- Substituït el placeholder de `DataSection.astro` per la secció **«Evolució de l'arbrat»**.
+- Nou script `src/scripts/timeline-app.ts` que carrega `public/data/species_timeseries.json` i `public/data/scope_timeseries.json` sota demanda.
+- Controls:
+  - mètrica: nombre d'exemplars, quota (%) i índex 2018 = 100 (base = primer trimestre disponible de cada sèrie);
+  - àmbit: viari (per defecte), zona, parcs i tota la ciutat;
+  - cerca i selecció de fins a 6 espècies per nom català, castellà o científic.
+- Espècies inicials: Plàtan, Lledoner, Acàcia del Japó, Tipuana i Mèlia.
+- Gràfic SVG de línies amb eixos, graella, llegenda/selecció, tooltip en passar el punter, línia vertical del tall metodològic del 23/03/2021, avisos de cobertura per àmbit i taula accessible alternativa dins d'un desplegable.
+- Els valors buits (`null`) es mantenen com a buits i no es converteixen en zero.
+- El disseny gris existent es manté amb els tokens de `tokens.css`.
+
+### 18.3 Abast i properes passes
+
+Aquest pas inclou només el nucli del timeline. Queden pendents, per a passes posteriors:
+
+- filtre per districte i barri amb `territory_timeseries.json` (4 MB, càrrega sota demanda);
+- rànquings i guanyadors/perdedors;
+- comparador de moments o territoris;
+- reproducció temporal;
+- enllaços compartibles (URL) i exportació;
+- desplegament a GitHub Pages.
+
+Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
+
+---
+
+## 19. Gràfic resum del total d'exemplars (2026-12-22)
+
+> Secció afegida a la versió 1.6. Registra el primer gràfic de la secció de dades, previ al filtre territorial.
+
+### 19.1 Objectiu i decisió
+
+- Objectiu: respondre la pregunta **«Hi ha més arbres o menys?»** amb una única línia total.
+- Es compta **tots els exemplars (arbres i palmeres)**, com fa el pipeline.
+- La línia és la **sèrie comparable viari + zona, 2018_2T–2026_3T**, perquè parcs només existeix des del 2021_1T i sumar-lo introduiria un salt de cobertura, no un augment real. Els parcs s'expliquen a la nota metodològica del gràfic.
+- Amb les dades actuals: 201.461 exemplars el 2018_2T → 188.936 el 2026_3T (−12.525, −6,2 %); màxim de 204.795 el 2020_1T. El total amb parcs el 2026_3T és de 222.272 exemplars.
+
+### 19.2 Implementació
+
+- Nou bloc `summary-card` a `DataSection.astro`, per sobre del timeline per espècie, amb títol, subtítol, frase resum generada, gràfic, taula accessible i nota metodològica.
+- Nou script `src/scripts/totals-app.ts`: llegeix `public/data/scope_timeseries.json` (1,8 KB), suma viari + zona, calcula la frase resum i dibuixa un SVG de línia amb tooltip (total i variació respecte del trimestre anterior), marca del tall del 23/03/2021 i taula alternativa.
+- Estils grisos afegits a `base.css` aprofitant els tokens existents; sense dependències noves ni canvis al pipeline.
+- Actualitzats `que-es.astro` i `README.md`.
+
+### 19.3 Proper pas
+
+- Es manté com a següent peça funcional el filtre territorial (districte/barri) al timeline per espècie, i després rànquings, reproducció temporal i desplegament.
+
+---
+
+## 20. Esmena del gràfic de total: tots els àmbits i explicació dels salts (2026-12-22)
+
+> Secció afegida a la versió 1.7. Esmena la secció 19: la línia única de viari + zona no responia prou bé «en total n'hi ha més o menys?».
+
+### 20.1 Què es corrigeix
+
+- El gràfic passa a mostrar el **total de tots els inventaris disponibles** a cada trimestre (viari + zona + parcs quan existeixen), no només viari + zona.
+- Els canvis de cobertura es dibuixen com a **talls de la línia**, no com a increments: el 2018_2T entra zona i el 2021_1T entren parcs (coincidint amb el tall metodològic del 23/03/2021).
+- El tooltip i la taula mostren el desglossament per àmbit, el total i la variació només quan la cobertura és la mateixa.
+- La targeta inclou una explicació generada amb les dades: per què el total de 2018 sembla més baix, què passa el 2021_1T i què diu la comparació a cobertura constant.
+
+### 20.2 Resposta amb les dades actuals
+
+- **Amb tots tres inventaris (2021_1T–2026_3T):** es baixa de 229.979 a 222.272 exemplars (−7.707, −3,4 %). El màxim és de 233.972 el 2023_1T. Per tant, **n'hi ha menys**.
+- **Cobertura constant viari + zona (2018_2T–2026_3T):** de 201.461 a 188.936 (−12.525, −6,2 %). També **n'hi ha menys**.
+- **Per què el total de 2018 és més baix:** el 2018_1T només existia viari (156.254); zona entra el 2018_2T (+45.208) i parcs el 2021_1T (+35.023).
+- **Per què salta el 2021_1T:** entren 35.023 exemplars de parcs, però al mateix trimestre el tall metodològic fa caure viari + zona en 8.558 (de 203.514 a 194.956). El salt del total (+26.465) és de cobertura, no de creixement.
+
+### 20.3 Peces tocades
+
+- `src/scripts/totals-app.ts`: suma tots els àmbits, segments per cobertura, tooltip amb desglossament, resum i explicació dinàmics, taula amb columnes per àmbit.
+- `src/components/DataSection.astro` i `src/styles/base.css`: llista d'explicacions i nota metodològica actualitzada.
+- `que-es.astro` i `README.md`: text actualitzat.
+
+---
+
+## 21. Gràfic resum centrat només en l'arbrat viari (2026-12-22)
+
+> Secció afegida a la versió 1.8. Esmena les seccions 19 i 20: el gràfic resum passa a mostrar només l'inventari viari.
+
+### 21.1 Decisió
+
+- El gràfic de la pregunta «n'hi ha més o menys?» mostra només l'**arbrat viari** (arbres i palmeres), que és l'únic inventari amb dades a tots els 35 trimestres (2018_1T–2026_3T) i permet una sola línia contínua sense talls de cobertura.
+- És el 65,3 % dels exemplars actuals (145.034 de 222.272 el 2026_3T). Zona i parcs queden fora del gràfic; la nota indica que també baixen des del seu primer trimestre.
+
+### 21.2 Xifres
+
+- 2018_1T: 156.254 exemplars viaris.
+- Màxim: 157.675 el 2020_3T.
+- Mínim: 145.034 el 2026_3T.
+- Variació: −11.220 (−7,2 %).
+- Tall del 2021_1T: de 157.547 a 154.323 (−3.224, −2,1 %).
+- Des del 2021_1T fins al 2026_3T: de 154.323 a 145.034 (−9.289, −6,0 %).
+
+### 21.3 Implementació
+
+- `src/scripts/totals-app.ts` simplificat: només viari, línia contínua, tooltip amb total i variació respecte del trimestre anterior, marca del tall del 2021 i taula.
+- `src/components/DataSection.astro`: títol «Arbrat viari: n'hi ha més o menys?», subtítol i nota metodològica actualitzats.
+- `que-es.astro` i `README.md` actualitzats.
+
+---
+
+## 22. Gràfic de distribució per espècies (2026-12-22)
+
+> Secció afegida a la versió 1.9. Registra el nou gràfic de circumferència (donut) situat entre el resum de total d'exemplars i el timeline per espècie.
+
+### 22.1 Decisió i contingut
+
+- Títol: **«Distribució per espècies»**.
+- Dades: darrer trimestre disponible (**2026_3T**), tots els àmbits (viari, zona i parcs), tots els exemplars (arbres i palmeres). Total: 222.272 exemplars.
+- Es mostren les espècies amb quota individual **≥ 2 %** (fins a un màxim de 10); la resta s'agrupa a **«Altres»**.
+- Amb les dades actuals: 10 espècies destacades (Plàtan 19,8 %, Lledoner 10,2 %, Tipuana 5,6 %, Acàcia del Japó 4,6 %, Pi pinyoner 3,7 %, Melia 3,4 %, Arbre ampolla 2,9 %, Troana 2,5 %, Xicranda 2,5 %, Pi blanc 2,2 %) i «Altres» amb la resta d'espècies.
+- Es manté la paleta grisa del disseny: tons alterns per distingir els formatges i gris clar per a «Altres».
+
+### 22.2 Implementació
+
+- Nou script `src/scripts/distribution-app.ts`: llegeix `public/data/species_timeseries.json`, calcula la distribució del darrer trimestre, dibuixa un donut SVG amb tooltip per formatge, llegenda amb valors absoluts i quota, i taula accessible.
+- `DataSection.astro`: nova targeta entre el resum total i el timeline; `base.css` amb estils del donut, llegenda i layout responsive.
+- Actualitzats `que-es.astro` i `README.md`.
+
+---
+
+## 23. Taula de distribució per espècies ampliada al top 20 (2026-12-22)
+
+> Secció afegida a la versió 1.10. Amplia la taula accessible del gràfic de distribució de la secció 22.
+
+- La taula desglossa ara les **20 espècies més freqüents** (abans 10), amb rank, exemplars i quota; la resta de les 498 espècies (478) s'agrupa a **«Altres»** amb 59.702 exemplars (26,9 %).
+- El top 20 suma 162.570 exemplars (73,1 % del total de 222.272).
+- El donut i la llegenda es mantenen amb les espècies destacades ≥ 2 % (fins a 10) perquè no es faci il·legible; la nota metodològica explica la diferència entre gràfic i taula.
+- Canvis a `src/scripts/distribution-app.ts` i `DataSection.astro`.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
 - **2026-12-17 22:53h:** Versió 1.1. Actualitzat el frontmatter (`version: "1.1"` i `updated: 2026-12-17T22:53:00`). Afegida la secció 14 amb la investigació de nous datasets creuables (IRIS, Atles de la Biodiversitat, confort tèrmic i refugis climàtics, ESM, bancs/fonts/patis, carrers pacificats, soroll per trams, desigualtat i turisme, i altres exploratoris) amb creuaments, històries, caveats i priorització.
 - **2026-12-17 23:04h:** Versió 1.2. Actualitzat el frontmatter (`version: "1.2"` i `updated: 2026-12-17T23:04:00`). Afegida la secció 15 amb esmenes (barris pre-2021, fitxers no presents, desduplicació d'arbres notables, duplicitats, append-only i checklists), decisions d'arquitectura (MapLibre + PMTiles, Explorador + Històries, artefactes compactes, població per any, llicències, geoespacial) i Fase 1 aprimada.
 - **2026-12-22 13:15h:** Versió 1.3. Actualitzat el frontmatter (`version: "1.3"` i `updated: 2026-12-22T13:15:00`). Afegida la secció 16 amb els resultats de la primera execució completa del pipeline: tres variants d'esquema (antic/intermedi/actual), correcció dels 3,45 M de registres sense espècie, normalització de noms de territori, esmena de la xifra del plàtan de 2018_1T (44.190) i estat de la Fase 1A.
+- **2026-12-22 21:44h:** Versió 1.4. Actualitzat el frontmatter (`version: "1.4"` i `updated: 2026-12-22T21:44:00`). Afegida la secció 17 amb l'estat real del frontend després del commit `2891e62` (Astro + MapLibre + PMTiles, mapa i fitxa funcionals), l'esmena a la decisió d'stack de la secció 15.2 i el proper pas proposat per al nucli del timeline de la Fase 2.
+- **2026-12-22 21:55h:** Versió 1.5. Actualitzat el frontmatter (`version: "1.5"` i `updated: 2026-12-22T21:55:00`). Afegida la secció 18 amb la decisió d'stack Astro + TypeScript + SVG i la implementació del nucli del timeline de la Fase 2 (mètriques, àmbits, selector d'espècies, tall del 2021, tooltip i taula accessible).
+- **2026-12-22 22:36h:** Versió 1.6. Actualitzat el frontmatter (`version: "1.6"` i `updated: 2026-12-22T22:36:00`). Afegida la secció 19 amb el gràfic resum de total d'exemplars viari + zona 2018_2T–2026_3T (201.461 → 188.936, −6,2 %), la decisió d'excloure parcs de la línia per cobertura i la seva implementació a `DataSection.astro` i `totals-app.ts`.
+- **2026-12-22 22:41h:** Versió 1.7. Actualitzat el frontmatter (`version: "1.7"` i `updated: 2026-12-22T22:41:00`). Afegida la secció 20 que esmena el gràfic de total de la secció 19: suma tots els àmbits disponibles, talla la línia als canvis de cobertura i explica per què el total de 2018 sembla més baix i per què salta el 2021_1T; la resposta a cobertura constant és que n'hi ha menys (−3,4 % amb tots tres inventaris des del 2021_1T; −6,2 % viari + zona des del 2018_2T).
+- **2026-12-22 22:45h:** Versió 1.8. Actualitzat el frontmatter (`version: "1.8"` i `updated: 2026-12-22T22:45:00`). Afegida la secció 21 que esmena les seccions 19 i 20: el gràfic resum passa a mostrar només l'arbrat viari (2018_1T–2026_3T, cobertura constant): 156.254 → 145.034 (−11.220, −7,2 %), amb el tall del 2021_1T marcat.
+- **2026-12-22 22:50h:** Versió 1.9. Actualitzat el frontmatter (`version: "1.9"` i `updated: 2026-12-22T22:50:00`). Afegida la secció 22 amb el gràfic de distribució per espècies del darrer trimestre (donut, espècies ≥ 2 % i «Altres») i la seva implementació a `distribution-app.ts`, `DataSection.astro` i `base.css`.
+- **2026-12-22 23:11h:** Versió 1.10. Actualitzat el frontmatter (`version: "1.10"` i `updated: 2026-12-22T23:11:00`). Afegida la secció 23: la taula de distribució desglossa el top 20 d'espècies i agrupa la resta a «Altres»; el gràfic manté les espècies ≥ 2 %.

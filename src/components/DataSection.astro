@@ -3,22 +3,151 @@
 
 <section class="data-section" aria-labelledby="data-title">
   <div class="container data-section__inner">
-    <h2 class="data-section__title" id="data-title">Dades i gràfics</h2>
-    <p class="data-section__intro">
-      Espai reservat per a les dades i els gràfics de l’evolució de l’arbrat.
-    </p>
+    <header class="data-section__header">
+      <h2 class="data-section__title" id="data-title">Evolució de l’arbrat</h2>
+      <p class="data-section__intro">
+        Quants exemplars hi ha i com evoluciona l’arbrat per espècie i àmbit a partir dels
+        inventaris trimestrals de l’Ajuntament.
+      </p>
+    </header>
 
-    <div class="placeholder-block">
-      <h3 class="placeholder-block__title">Contingut pendent</h3>
-      <p class="placeholder-block__text">
-        Encara no hi ha cap gràfic ni cap sèrie de dades publicada en aquesta pàgina. Aquí hi aniran
-        l’evolució per espècies, les dades per territori i la informació de qualitat.
+    <section class="summary-card" id="totals-summary" aria-labelledby="totals-title">
+      <div class="summary-card__header">
+        <h3 class="summary-card__title" id="totals-title">Arbrat viari: n’hi ha més o menys?</h3>
+        <p class="summary-card__intro">
+          Total d’exemplars (arbres i palmeres) de l’inventari viari per trimestre, 2018_1T–2026_3T:
+          35 trimestres seguits amb la mateixa cobertura.
+        </p>
+      </div>
+
+      <p class="summary-card__headline" id="totals-headline" role="status" aria-live="polite">
+        Carregant les dades…
+      </p>
+
+      <ul class="summary-card__notes" id="totals-explain"></ul>
+
+      <div class="timeline__chart" id="totals-chart" aria-live="polite"></div>
+
+      <p class="control-note" id="totals-status" role="status" aria-live="polite" hidden></p>
+
+      <details class="timeline__table-wrap">
+        <summary>Veure les dades en taula</summary>
+        <div id="totals-table"></div>
+      </details>
+
+      <p class="method-note">
+        Aquesta sèrie només inclou l’arbrat viari, l’únic inventari amb dades a tots els trimestres
+        des del 2018 (145.034 dels 222.272 exemplars actuals, el 65,3 %). Zona i parcs també baixen
+        des del seu primer trimestre, però comencen més tard i no es poden comparar amb tot el
+        període. El tall metodològic del 23/03/2021 es marca amb una línia vertical.
+      </p>
+    </section>
+
+    <section class="distribution-card" id="distribution" aria-labelledby="distribution-title">
+      <div class="summary-card__header">
+        <h3 class="summary-card__title" id="distribution-title">Distribució per espècies</h3>
+        <p class="summary-card__intro" id="distribution-subtitle">
+          Tots els àmbits, darrer trimestre disponible. Es mostren les espècies amb més pes i la
+          resta s’agrupa a «Altres».
+        </p>
+      </div>
+
+      <div class="donut-layout">
+        <div id="distribution-chart" class="distribution__chart" aria-live="polite"></div>
+        <div id="distribution-legend" class="distribution__legend"></div>
+      </div>
+
+      <p class="control-note" id="distribution-status" role="status" aria-live="polite">
+        Carregant les dades…
+      </p>
+
+      <details class="timeline__table-wrap">
+        <summary>Veure les dades en taula</summary>
+        <div id="distribution-table"></div>
+      </details>
+
+      <p class="method-note">
+        El gràfic inclou tots els exemplars (arbres i palmeres) dels tres àmbits. La quota es
+        calcula sobre el total de ciutat del darrer trimestre disponible. Al gràfic es destaquen
+        les espècies amb una quota individual ≥ 2 % i la resta s’agrupa a «Altres»; a la taula es
+        desglossen les 20 espècies principals i la resta també s’agrupa a «Altres».
+      </p>
+    </section>
+
+    <div class="timeline" id="timeline">
+      <h3 class="timeline__title">Evolució per espècie i àmbit</h3>
+      <div class="timeline__controls">
+        <div class="control-group">
+          <label class="timeline__label" for="timeline-metric">Mètrica</label>
+          <select class="form-control" id="timeline-metric">
+            <option value="absolute">Nombre d’exemplars</option>
+            <option value="share">Quota (%)</option>
+            <option value="index">Índex 2018 = 100</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label class="timeline__label" for="timeline-scope">Àmbit</label>
+          <select class="form-control" id="timeline-scope">
+            <option value="viari" selected>Viari</option>
+            <option value="zona">Zona</option>
+            <option value="parcs">Parcs</option>
+            <option value="total">Tota la ciutat</option>
+          </select>
+        </div>
+
+        <div class="control-group timeline__search-group">
+          <label class="timeline__label" for="timeline-species-input">Afegir espècie</label>
+          <div class="timeline__search-box">
+            <input
+              class="form-control"
+              id="timeline-species-input"
+              type="search"
+              autocomplete="off"
+              placeholder="Cerca per nom català o científic"
+              aria-describedby="timeline-species-note"
+            />
+            <ul
+              class="timeline__results"
+              id="timeline-species-results"
+              role="listbox"
+              aria-label="Espècies disponibles"
+              hidden
+            ></ul>
+          </div>
+          <p class="control-note" id="timeline-species-note" role="status" aria-live="polite">
+            Fins a 6 espècies simultànies.
+          </p>
+        </div>
+      </div>
+
+      <ul class="timeline__chips" id="timeline-selected" aria-label="Espècies seleccionades"></ul>
+
+      <p class="control-note" id="timeline-coverage" hidden></p>
+
+      <div class="timeline__chart" id="timeline-chart" aria-live="polite"></div>
+
+      <p class="control-note" id="timeline-status" role="status" aria-live="polite">
+        Carregant les dades…
+      </p>
+
+      <details class="timeline__table-wrap">
+        <summary>Veure les dades en taula</summary>
+        <div id="timeline-table"></div>
+      </details>
+
+      <p class="method-note">
+        Les sèries mostren només els trimestres amb dada; els buits no es converteixen en zero. El
+        tall metodològic del 23/03/2021 es marca amb una línia vertical. La cobertura és desigual:
+        zona comença el 2018_2T i parcs el 2021_1T. A la mètrica d’índex, 100 correspon al primer
+        trimestre disponible de cada sèrie (2018_1T per a viari).
       </p>
     </div>
-
-    <p class="method-note">
-      Quan es mostrin sèries, s’indicarà el tall metodològic del 23 de març de 2021 i la cobertura
-      desigual dels tres inventaris: viari, zona i parcs. Aquesta pàgina encara no mostra cap sèrie.
-    </p>
   </div>
 </section>
+
+<script>
+  import '../scripts/totals-app';
+  import '../scripts/distribution-app';
+  import '../scripts/timeline-app';
+</script>
