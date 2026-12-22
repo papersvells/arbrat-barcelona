@@ -130,6 +130,8 @@ def canonical_fields(row: dict) -> dict:
         "categoria": pick(row, "categoria_arbrat", "CATEGORIA_ARBRAT"),
         "data_plantacio": pick(row, "data_plantacio", "DATA_PLANTACIO"),
         "catalogacio": pick(row, "catalogacio", "CATALOGACIO"),
+        "tipus_reg": pick(row, "tipus_reg", "TIPUS_REG"),
+        "tipus_aigua": pick(row, "tipus_aigua", "TIPUS_AIGUA"),
         "x": pick(row, "x_etrs89", "X_ETRS89"),
         "y": pick(row, "y_etrs89", "Y_ETRS89"),
         "lat": pick(row, "latitud", "LATITUD_WGS84"),

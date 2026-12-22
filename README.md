@@ -9,7 +9,7 @@ Web estàtica interactiva sobre l'evolució de l'arbrat de Barcelona (2018–202
 
 Fase 1A completada: el pipeline descarrega els tres inventaris, normalitza les dades i genera els agregats a `public/data/` amb validació automàtica.
 
-Esquelet inicial del frontend en Astro (estàtic, en català i en gris): pàgines `Mapa`, `Què és?` i `Crèdits`, amb el mapa, el cercador, el botó d'ubicació i la fitxa d'arbre com a estructura encara no funcional.
+Mapa real amb MapLibre GL JS sobre CARTO Positron i arbres en PMTiles generats a partir de l'inventari real (últim trimestre comú, 2026_3T: 222.272 arbres). El mapa té límits de zoom i de límit municipal, arbres clicables amb fitxa, botó d'ubicació local (la posició no surt del dispositiu) i cercador de carrers per a escriptori.
 
 ## Frontend
 
@@ -44,9 +44,20 @@ python3 -m venv .venv
 
 # Genera els agregats JSON a public/data/ i valida totals i cobertura d'espècies
 .venv/bin/python pipeline/build.py
+
+# Genera les tessel·les PMTiles dels arbres per al mapa (requereix Node.js al PATH i `npm install`)
+.venv/bin/python pipeline/build_tiles.py
+# Si `node` no és al PATH:
+# NODE_BIN=/ruta/al/node .venv/bin/python pipeline/build_tiles.py
 ```
 
+`build_tiles.py` llegeix els ZIP reals de `data-raw/` (per defecte l'últim trimestre comú), valida el recompte contra `scope_timeseries.json` i escriu `public/data/trees.pmtiles` (zooms 10–15). També es pot executar `--quarter 2026_3T`. Les tessel·les de zoom baix fan una selecció determinista de punts reals per mantenir-les lleugeres; a partir del zoom 14 hi són tots els arbres.
+
 Els fitxers descarregats es guarden a `data-raw/` (amb `manifest.json`) i les dades de referència a `dades/`; tots dos directoris són ignorats per Git. Els agregats es generen a `public/data/`, també ignorat per Git.
+
+### Configuració del mapa i clau de CARTO
+
+L'única URL de l'estil del mapa base és `basemapStyleUrl` a `src/config/map.ts`. Per defecte usa l'estil públic de CARTO Positron (`https://basemaps.cartocdn.com/gl/positron-gl-style/style.json`), que funciona sense clau. Si CARTO et demana una clau, no l'escriguis en cap fitxer versionat: copia `.env.example` a `.env` (ignorat per Git) i posa la URL completa amb la clau a `PUBLIC_MAP_STYLE_URL`; en publicar, configura-la com a variable d'entorn del servei i restringeix la clau al domini des de CARTO.
 
 ### Sortides de `build.py`
 

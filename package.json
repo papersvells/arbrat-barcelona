@@ -9,6 +9,12 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "astro": "^7.5.3"
+    "astro": "^7.5.3",
+    "maplibre-gl": "^6.23.1",
+    "pmtiles": "^4.5.0"
+  },
+  "devDependencies": {
+    "geojson-vt": "^5.0.4",
+    "vt-pbf": "^3.1.3"
   }
 }

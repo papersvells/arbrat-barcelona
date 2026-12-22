@@ -2,43 +2,71 @@
 ---
 
 <aside class="tree-sheet" aria-labelledby="tree-sheet-title">
-  <p class="tree-sheet__eyebrow">Estructura · encara no funcional</p>
+  <p class="tree-sheet__eyebrow" id="tree-sheet-eyebrow">Cap arbre seleccionat</p>
   <h2 class="tree-sheet__title" id="tree-sheet-title">Fitxa de l’arbre</h2>
-  <p class="tree-sheet__intro">
-    Quan el mapa sigui real, en seleccionar un arbre apareixeran aquí les seves dades. Encara no hi
-    ha cap arbre seleccionat.
+  <p class="tree-sheet__intro" id="tree-sheet-empty">
+    Toca un arbre al mapa per veure’n les dades de l’inventari.
   </p>
 
-  <section class="example-data" aria-labelledby="example-data-title">
-    <h3 class="example-data__title" id="example-data-title">Dades d’exemple</h3>
-    <p class="example-data__note">
-      Els valors següents són d’exemple i no provenen de cap arbre real ni de l’inventari municipal.
-    </p>
+  <div class="tree-details" id="tree-details" hidden>
     <dl class="fact-list">
       <div class="fact-list__row">
         <dt class="fact-list__term">Codi</dt>
-        <dd>EXEMPLE</dd>
+        <dd id="tree-field-codi">No informat</dd>
       </div>
       <div class="fact-list__row">
         <dt class="fact-list__term">Espècie</dt>
-        <dd>Dada d’exemple</dd>
+        <dd id="tree-field-especie">No informat</dd>
+      </div>
+      <div class="fact-list__row">
+        <dt class="fact-list__term">Nom científic</dt>
+        <dd id="tree-field-cientific">No informat</dd>
       </div>
       <div class="fact-list__row">
         <dt class="fact-list__term">Àmbit</dt>
-        <dd>Dada d’exemple</dd>
+        <dd id="tree-field-ambit">No informat</dd>
       </div>
       <div class="fact-list__row">
         <dt class="fact-list__term">Barri i districte</dt>
-        <dd>Dada d’exemple</dd>
+        <dd id="tree-field-territori">No informat</dd>
       </div>
       <div class="fact-list__row">
         <dt class="fact-list__term">Adreça</dt>
-        <dd>Dada d’exemple</dd>
+        <dd id="tree-field-adreca">No informat</dd>
       </div>
       <div class="fact-list__row">
         <dt class="fact-list__term">Data de plantació</dt>
-        <dd>No informat (exemple)</dd>
+        <dd id="tree-field-plantacio">No informat</dd>
+      </div>
+      <div class="fact-list__row">
+        <dt class="fact-list__term">Categoria</dt>
+        <dd id="tree-field-categoria">No informat</dd>
+      </div>
+      <div class="fact-list__row">
+        <dt class="fact-list__term">Catalogació</dt>
+        <dd id="tree-field-catalogacio">No informat</dd>
+      </div>
+      <div class="fact-list__row">
+        <dt class="fact-list__term">Espai verd</dt>
+        <dd id="tree-field-espai">No informat</dd>
+      </div>
+      <div class="fact-list__row">
+        <dt class="fact-list__term">Tipus de reg</dt>
+        <dd id="tree-field-tipus-reg">No informat</dd>
+      </div>
+      <div class="fact-list__row">
+        <dt class="fact-list__term">Tipus d’aigua</dt>
+        <dd id="tree-field-tipus-aigua">No informat</dd>
+      </div>
+      <div class="fact-list__row">
+        <dt class="fact-list__term">Coordenades</dt>
+        <dd id="tree-field-coordenades">No informat</dd>
       </div>
     </dl>
-  </section>
+  </div>
+
+  <p class="control-note">
+    Dades de l’inventari obert de l’Ajuntament de Barcelona. Els camps buits es mostren com a
+    «No informat».
+  </p>
 </aside>

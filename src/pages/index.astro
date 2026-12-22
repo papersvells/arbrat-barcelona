@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import StreetSearch from '../components/StreetSearch.astro';
 import LocateButton from '../components/LocateButton.astro';
-import MapPlaceholder from '../components/MapPlaceholder.astro';
+import MapView from '../components/MapView.astro';
 import TreeSheet from '../components/TreeSheet.astro';
 import DataSection from '../components/DataSection.astro';
 ---
@@ -23,7 +23,7 @@ import DataSection from '../components/DataSection.astro';
           <LocateButton />
         </div>
 
-        <MapPlaceholder />
+        <MapView />
         <TreeSheet />
       </div>
     </div>
@@ -31,3 +31,7 @@ import DataSection from '../components/DataSection.astro';
 
   <DataSection />
 </Base>
+
+<script>
+  import '../scripts/map-app';
+</script>

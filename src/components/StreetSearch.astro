@@ -1,8 +1,14 @@
 ---
 ---
 
-<div class="control-group">
-  <form class="street-search" role="search" aria-label="Cercador de carrers" aria-describedby="street-search-note">
+<div class="control-group street-search-group">
+  <form
+    class="street-search"
+    id="street-search-form"
+    role="search"
+    aria-label="Cercador de carrers"
+    aria-describedby="street-search-note"
+  >
     <label class="visually-hidden" for="street-search-input">Cerca un carrer</label>
     <input
       class="form-control"
@@ -11,10 +17,18 @@
       type="search"
       placeholder="Cerca un carrer"
       autocomplete="off"
-      disabled
       aria-describedby="street-search-note"
     />
-    <button class="button" type="submit" disabled aria-describedby="street-search-note">Cerca</button>
+    <button class="button" id="street-search-submit" type="submit">Cerca</button>
   </form>
-  <p class="control-note" id="street-search-note">Estructura del cercador de carrers · encara no funciona</p>
+  <ul
+    class="search-results"
+    id="street-search-results"
+    role="listbox"
+    aria-label="Resultats de la cerca"
+    hidden
+  ></ul>
+  <p class="control-note" id="street-search-note" role="status" aria-live="polite">
+    Cerca carrers de Barcelona
+  </p>
 </div>

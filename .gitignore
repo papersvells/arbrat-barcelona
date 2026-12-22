@@ -12,3 +12,8 @@ dades/
 public/data/
 *.duckdb
 *.duckdb.wal
+
+# Configuració local i claus (no versionar)
+.env
+.env.*
+!.env.example
