@@ -38,19 +38,34 @@ function hashString(value) {
   return hash >>> 0;
 }
 
+const lines = fs.readFileSync(input, 'utf8').split('\n').filter(Boolean);
+const features = new Array(lines.length);
+const speciesCounts = new Map();
+for (let i = 0; i < lines.length; i++) {
+  features[i] = JSON.parse(lines[i]);
+  const species = String(features[i].properties?.cientific || '').trim().toLowerCase();
+  if (species) speciesCounts.set(species, (speciesCounts.get(species) || 0) + 1);
+}
+// Les espècies rares (≤100 exemplars al trimestre) no es poden perdre amb
+// l'alleujament per hash: si algú les filtra al mapa, han de ser-hi a tots els zooms.
+const RARE_SPECIES_MAX = 100;
+const rareSpecies = new Set(
+  [...speciesCounts.entries()].filter(([, count]) => count <= RARE_SPECIES_MAX).map(([name]) => name),
+);
+
 function shouldKeep(feature, z) {
   const divisor = thinning[z] || 1;
   if (divisor === 1) return true;
+  const species = String(feature.tags?.cientific || '').trim().toLowerCase();
+  if (rareSpecies.has(species)) return true;
   const key = String(feature.tags?.codi || feature.id || '');
   return hashString(key) % divisor === 0;
 }
 
-const lines = fs.readFileSync(input, 'utf8').split('\n').filter(Boolean);
-const features = new Array(lines.length);
-for (let i = 0; i < lines.length; i++) {
-  features[i] = JSON.parse(lines[i]);
-}
-console.log(`Encoding ${features.length.toLocaleString('en-US')} real trees...`);
+console.log(
+  `Encoding ${features.length.toLocaleString('en-US')} real trees ` +
+    `(${rareSpecies.size} rare species kept at all zooms)...`,
+);
 
 const index = new GeoJSONVT(
   { type: 'FeatureCollection', features },

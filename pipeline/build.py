@@ -564,6 +564,12 @@ def main() -> int:
         "species": species_payload,
     }
 
+    import build_origin
+
+    species_origin, species_origin_summary = build_origin.build_origin_payload(
+        species_payload, all_quarters
+    )
+
     # territory_timeseries.json (compact rows)
     def resolve_name(code, canonical, fallback):
         if not code:
@@ -726,6 +732,7 @@ def main() -> int:
             ),
             "latest_total": latest_total_city,
         },
+        "species_origin": species_origin_summary,
     }
 
     def write_json(name: str, payload: dict) -> None:
@@ -740,6 +747,7 @@ def main() -> int:
     write_json("scope_timeseries.json", scope_timeseries)
     write_json("species_timeseries.json", species_timeseries)
     write_json("species_planting.json", species_planting)
+    write_json("species_origin.json", species_origin)
     write_json("territory_timeseries.json", territory_timeseries)
     write_json("territories.json", territories_catalog)
     write_json("quality_report.json", quality_report)

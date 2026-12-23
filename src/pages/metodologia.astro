@@ -117,7 +117,7 @@ import { withBase } from '../config/paths';
             castellà.
           </li>
           <li>
-            Amb les dades actuals hi ha <strong>742 espècies</strong>; els registres sense espècie
+            Amb les dades actuals hi ha <strong>724 espècies</strong>; els registres sense espècie
             reconeixible es comptabilitzen a <code>quality_report.json</code>.
           </li>
         </ul>
@@ -255,6 +255,25 @@ import { withBase } from '../config/paths';
         </p>
       </section>
 
+      <section class="page-section" aria-labelledby="origen-espècies">
+        <h2 class="page-section__title" id="origen-espècies">Origen de les espècies</h2>
+        <p>
+          La classificació d’origen és una curadoria manual definida a
+          <code>pipeline/species_origin.json</code> i exposada a la pàgina
+          <a href={withBase('origen/')}>Origen</a>. <strong>Autòctona</strong> vol dir que l’espècie
+          té àrea natural dins de la conca mediterrània (sense Macaronèsia); <strong>exòtica</strong>,
+          que prové de fora; i <strong>híbrida</strong>, que és un híbrid o cultivar d’origen no
+          assignable a un sol àmbit. Les fonts principals són Euro+Med PlantBase i POWO.
+        </p>
+        <p>
+          La condició d’<strong>invasora</strong> és un camp independent, basat en el Catàleg espanyol
+          d’espècies exòtiques invasores (RD 630/2013). No totes les espècies exòtiques són
+          invasores. Les espècies no revisades queden com a desconegudes i no s’infereixen; amb les
+          dades actuals hi ha 224 espècies classificades de 724, que representen el 98,4 % dels
+          exemplars del darrer trimestre.
+        </p>
+      </section>
+
       <section class="page-section" aria-labelledby="limitacions">
         <h2 class="page-section__title" id="limitacions">Limitacions conegudes</h2>
         <ul>
@@ -262,6 +281,7 @@ import { withBase } from '../config/paths';
           <li>L’esquema actual no inclou mesures com alçada o diàmetre.</li>
           <li>No s’ha integrat població històrica per calcular ràtios de trimestres anteriors.</li>
           <li>Les dates de plantació són incompletes i algunes poden ser imprecises.</li>
+          <li>La classificació per origen cobreix les espècies més abundants; la resta queda com a desconeguda.</li>
           <li>No s’interpolen dades ni es converteixen els buits en zero.</li>
         </ul>
       </section>
@@ -278,6 +298,7 @@ import { withBase } from '../config/paths';
           <li><code>pipeline/fetch.py</code>: descàrrega dels inventaris trimestrals.</li>
           <li><code>pipeline/fetch_reference.py</code>: cartografia, padró i arbres d’interès local.</li>
           <li><code>pipeline/build.py</code>: agregats, normalització i validació.</li>
+          <li><code>pipeline/build_origin.py</code>: classificació per origen a partir de la curadoria.</li>
           <li><code>pipeline/build_tiles.py</code>: PMTiles del mapa.</li>
           <li><code>pipeline/build_territory_metrics.py</code>: ràtios i cartografia web.</li>
           <li>

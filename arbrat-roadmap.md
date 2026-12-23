@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.23"
+version: "1.27"
 created: 2026-12-17T21:06:00
-updated: 2026-12-23T23:18:00
+updated: 2026-12-24T00:27:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -417,7 +417,7 @@ AGENTS.md           # instruccions breus per a agents
 - [x] Confirmar abast inicial (MVP viari + model dels tres àmbits).
 - [x] Confirmar stack frontend i llibreria de mapa (Leaflet vs MapLibre).
 - [x] Confirmar hostatge (GitHub Pages `papersvells`).
-- [ ] Revisar i resoldre les decisions obertes de la secció 11. *(Tancades totes menys la 8: classificació autòctona/exòtica.)*
+- [x] Revisar i resoldre les decisions obertes de la secció 11.
 
 ### Fase 1 — Pipeline i model de dades
 
@@ -434,22 +434,22 @@ AGENTS.md           # instruccions breus per a agents
 
 - [x] Configurar Vite + Svelte + Observable Plot. *(Esmenat: Astro + TypeScript + SVG, secció 18.1.)*
 - [x] Implementar timeline amb mètrica absoluta/quota/índex.
-- [ ] Afegir selector d'espècies, filtre de districte/barri i reproducció temporal. *(Fets selector d'espècies i filtre territorial; falta reproducció temporal.)*
+- [-] Afegir selector d'espècies, filtre de districte/barri i reproducció temporal. *(Fets selector d'espècies i filtre territorial; reproducció temporal fora d'objectiu, secció 37.)*
 - [x] Marcar el tall de 2021 i afegir pàgina de metodologia.
 - [x] Desplegar una primera versió estàtica.
 
 ### Fase 3 — Exploració, comparació i fitxes
 
 - [x] Rànquing i guanyadors/perdedors amb bump chart i scatter. *(Bump chart retirat expressament, secció 29; rànquing i scatter fets.)*
-- [ ] Comparador de dos moments/territoris.
+- [-] Comparador de dos moments/territoris. *(Fora d'objectiu, secció 37.)*
 - [x] Cercador i fitxa d'espècie.
-- [ ] Permalinks, exportació PNG i descàrrega CSV. *(Permalinks fets; falten exportació PNG i descàrrega CSV.)*
+- [-] Permalinks, exportació PNG i descàrrega CSV. *(Permalinks fets; exportació PNG i descàrrega CSV fora d'objectiu, secció 37.)*
 - [x] Selector d'àmbit amb zona i parcs.
 
 ### Fase 4 — Mapes, territori i arbres notables
 
-- [ ] Precalcular agregats per barri/graella i punts per espècie. *(Fets barri/districte i punts per espècie; falta graella.)*
-- [ ] Implementar mapa amb selector temporal, d'espècie i d'àmbit. *(Fet filtre per espècie; falten selector temporal i d'àmbit.)*
+- [-] Precalcular agregats per barri/graella i punts per espècie. *(Fets barri/districte i punts per espècie; agregats per graella fora d'objectiu, secció 37.)*
+- [-] Implementar mapa amb selector temporal, d'espècie i d'àmbit. *(Fet filtre per espècie; selector temporal i filtre d'àmbit fora d'objectiu, secció 37.)*
 - [x] Integrar cartografia de barris/districtes i mètriques per habitant/km².
 - [x] Implementar llistat, fitxes i capa de mapa d'arbres notables/emblemàtics amb fotos i atribució.
 - [x] Optimitzar càrrega i rendiment per a mòbils. *(Fases 1 i 2 fetes, seccions 31 i 36.)*
@@ -468,7 +468,7 @@ AGENTS.md           # instruccions breus per a agents
 - [ ] Prioritzar els creuaments de la secció 7.2 i començar pels acordats.
 - [ ] Incorporar els datasets creuats amb clau de barri/districte i validar les agregacions.
 - [ ] Implementar les narratives i les visualitzacions associades.
-- [ ] Afegir classificació autòctona/exòtica si es decideix.
+- [x] Afegir classificació autòctona/exòtica si es decideix. *(Implementada a `/origen/`, secció 38.)*
 - [ ] Continuar la recerca de datasets segons el mandat permanent.
 
 ### Fase 7 — Poliment i llançament
@@ -1190,6 +1190,51 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 37. Abast tancat de les fases 2, 3 i 4 (2026-12-23)
+
+> Secció afegida a la versió 1.24. Marca com a fora d'objectiu els elements pendents de les fases 2, 3 i 4. Convenció de caselles: `[x]` fet, `[-]` fora d'objectiu, `[ ]` pendent.
+
+- **Fase 2:** es descarta la **reproducció temporal** del timeline. La resta de la fase ja estava feta.
+- **Fase 3:** es descarten el **comparador de dos moments/territoris** i l'**exportació PNG i descàrrega CSV**. Els permalinks, el cercador, la fitxa d'espècie i el selector d'àmbit ja estan fets.
+- **Fase 4:** es descarten els **agregats per graella**, el **selector temporal al mapa** i el **filtre d'àmbit al mapa**. Els agregats per barri/districte, els punts per espècie, el filtre per espècie, la cartografia, les mètriques, els arbres notables i l'optimització mòbil ja estan fets.
+- Aquests elements no formen part de l'objectiu del projecte i no es tornaran a proposar com a pendents.
+
+---
+
+## 38. Classificació per origen de les espècies (2026-12-23)
+
+> Secció afegida a la versió 1.25. Tanca la decisió oberta 8 i implementa la classificació autòctona/exòtica com a pàgina separada.
+
+- **Criteri:** autòctona = àrea natural dins de la conca mediterrània (sense Macaronèsia); exòtica = fora; híbrida = híbrid o cultivar d'origen no assignable a un sol àmbit. La condició d'invasora és un camp independent segons el Catàleg espanyol d'espècies exòtiques invasores (RD 630/2013).
+- **Curadoria:** `pipeline/species_origin.json` amb 133 entrades base que cobreixen 231 espècies de 742 (98,4 % dels exemplars de 2026_3T); les no revisades queden com a desconegudes. Fonts: Euro+Med PlantBase, POWO i RD 630/2013.
+- **Pipeline:** nou `pipeline/build_origin.py` que genera `public/data/species_origin.json` (classificació per clau d'espècie) i un bloc `species_origin` a `quality_report.json`; `build.py` el crida automàticament.
+- **Web:** nova pàgina `/origen/` amb resum per origen, gràfic d'evolució apilat amb tall del 2021, taula filtrable d'espècies (cerca, origen i només invasores), enllaç a la fitxa d'espècie i nota metodològica. Enllaçada al menú principal i a `/metodologia/`.
+- **Resultats 2026_3T:** 30,9 % autòctones (68.649), 44,6 % exòtiques (99.169), 22,9 % híbrides o cultivars (50.896) i 1,6 % desconegudes (3.558); 21 espècies invasores amb 8.530 exemplars (3,8 %).
+
+---
+
+## 39. Retocs de la pàgina d'origen i normalització de duplicats (2026-12-24)
+
+> Secció afegida a la versió 1.26. Completa la secció 38 amb la revisió de duplicats i el redisseny wireframe/mòbil de `/origen/`.
+
+- **Només darrer trimestre:** la llista d'espècies de `/origen/` només mostra les que tenen exemplars a 2026_3T; les variants desaparegudes (com les quatre invasores amb 0) ja no surten.
+- **Duplicats de format i errata unificats:** afegides 18 equivalències a `pipeline/species_synonyms.json` (com `robinia pseudoacacia 'besoniana'` → `'bessoniana'`, `citrus aurantium` → `citrus x aurantium`, variants de cometes/`®`/ordre de cultivar com `ombrella`, `vallis clausa platanor`, `royal burgundy`, `resista 'new horizon'`, `green vase 'flekova'`, i errates com `masjoani`, `galissonnière`, `evereste`). El pipeline passa de 742 a 724 espècies. Els casos dubtosos (subespècies, formes, colors de flor) es mantenen separats.
+- **Wireframe:** pàgina sense colors; insígnies amb vora i text, gràfic en tons de gris i llegenda monocroma.
+- **Mòbil:** la taula passa a llista de targetes apilades sense scroll horitzontal, filtres a amplada completa, `min-width: 0` als fills i tooltip limitat a l'amplada del gràfic.
+- **Cobertura després de la normalització:** 224 espècies classificades de 724 (98,4 % dels exemplars de 2026_3T); 20 espècies invasores amb 8.530 exemplars.
+
+---
+
+## 40. Espècies rares visibles al mapa a tots els zooms (2026-12-24)
+
+> Secció afegida a la versió 1.27. Corregeix que les espècies amb molt pocs exemplars poguessin desaparèixer en filtrar-les al mapa.
+
+- **Causa:** `pipeline/encode_trees.mjs` alleugereix les tessel·les z10–z13 amb un mostreig determinista per hash del `codi` (1/16 a z10, 1/8 a z11, 1/4 a z12, 1/2 a z13). Amb un sol exemplar, com `Tamarix ramosissima 'Pink Cascade'` (zona), el punt podia no caure a la mostra fins a z14.
+- **Solució:** les espècies amb ≤100 exemplars al trimestre (377 espècies, 6.129 arbres) es mantenen senceres a tots els zooms; la resta continua amb el mostreig per hash. PMTiles regenerat (14,47 MB, 189 tessel·les) i validat contra `scope_timeseries.json`.
+- **Resultat:** en filtrar una espècie rara al mapa, el punt apareix des del zoom inicial sense haver d'ampliar fins a z14.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1216,3 +1261,7 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-23 16:30h:** Versió 1.21. Actualitzat el frontmatter (`version: "1.21"` i `updated: 2026-12-23T16:30:00`). Afegida la secció 34: substitucions per ubicació a l'inventari viari (3 m, 2 trimestres, tall 2021 exclòs), pipeline `build_replacements.py`, pàgina `/substitucions/`, validació d'una mostra de 60 casos i tancament de la tasca a la Fase 5.
 - **2026-12-23 23:14h:** Versió 1.22. Actualitzat el frontmatter (`version: "1.22"` i `updated: 2026-12-23T23:14:00`). Afegida la secció 35: reconciliació de les caselles de la secció 9 i de la Fase 1A amb l'estat real documentat a les seccions 16–34, amb notes als punts parcials.
 - **2026-12-23 23:18h:** Versió 1.23. Actualitzat el frontmatter (`version: "1.23"` i `updated: 2026-12-23T23:18:00`). Afegida la secció 36: segona fase d'optimització mòbil (opcions de rendiment de MapLibre, càrrega diferida d'arbres notables al mapa, import dinàmic de MapLibre i mapa sota demanda a `/substitucions/`, plantació sota demanda a `/especies/`, `content-visibility` a les targetes notables); Fase 4 marcada com a completada.
+- **2026-12-23 23:44h:** Versió 1.24. Actualitzat el frontmatter (`version: "1.24"` i `updated: 2026-12-23T23:44:00`). Afegida la secció 37: elements pendents de les fases 2, 3 i 4 marcats com a fora d'objectiu (`[-]`): reproducció temporal, comparador de moments/territoris, exportació PNG/CSV, agregats per graella, selector temporal i filtre d'àmbit al mapa.
+- **2026-12-23 23:54h:** Versió 1.25. Actualitzat el frontmatter (`version: "1.25"` i `updated: 2026-12-23T23:54:00`). Afegida la secció 38: classificació per origen (autòctona mediterrània, exòtica, híbrida, invasora) amb curadoria `pipeline/species_origin.json`, `pipeline/build_origin.py`, agregat `species_origin.json` i pàgina `/origen/`; tancada la decisió oberta 8.
+- **2026-12-24 00:17h:** Versió 1.26. Actualitzat el frontmatter (`version: "1.26"` i `updated: 2026-12-24T00:17:00`). Afegida la secció 39: `/origen/` només amb espècies presents a 2026_3T, 18 duplicats de format/errata unificats a `species_synonyms.json`, pàgina en wireframe sense colors i llista responsive sense scroll horitzontal.
+- **2026-12-24 00:27h:** Versió 1.27. Actualitzat el frontmatter (`version: "1.27"` i `updated: 2026-12-24T00:27:00`). Afegida la secció 40: les espècies amb ≤100 exemplars es conserven a tots els zooms de les tessel·les PMTiles; regenerades i validades.

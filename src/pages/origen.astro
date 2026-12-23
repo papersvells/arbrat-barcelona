@@ -1,0 +1,139 @@
+---
+import Base from '../layouts/Base.astro';
+import { withBase } from '../config/paths';
+---
+
+<Base
+  title="Origen de les espècies"
+  description="Classificació de les espècies de l’arbrat de Barcelona segons si són autòctones de la conca mediterrània, exòtiques, híbrides o exòtiques invasores."
+>
+  <div class="container origin-page">
+    <header class="page-content__header">
+      <h1 class="page-content__title">Origen de les espècies</h1>
+      <p>
+        Classificació de les espècies de l’arbrat de Barcelona segons l’àrea natural. Segons el
+        criteri d’aquesta web, <strong>autòctona</strong> vol dir que l’espècie és originària de la
+        conca mediterrània (sense Macaronèsia); <strong>exòtica</strong>, que prové de fora;
+        <strong>híbrida</strong>, que és un híbrid o cultivar d’origen no assignable a un sol àmbit.
+        La condició d’<strong>invasora</strong> és un camp independent, segons el catàleg oficial
+        d’espècies exòtiques invasores.
+      </p>
+      <p class="control-note">
+        La classificació és una curadoria manual de les espècies més abundants. Les espècies no
+        revisades queden com a «desconegudes» i no s’infereixen. Consulta també la
+        <a href={withBase('metodologia/')}>metodologia</a> i el <a href={withBase('especies/')}>cercador d’espècies</a>.
+      </p>
+    </header>
+
+    <section class="summary-card" aria-labelledby="origin-summary-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="origin-summary-title">Resum per origen</h2>
+        <p class="summary-card__intro" id="origin-subtitle">Carregant les dades…</p>
+      </div>
+      <p class="summary-card__headline" id="origin-headline" role="status" aria-live="polite">
+        Carregant les dades…
+      </p>
+      <ul class="species-stats" id="origin-stats" aria-label="Resum d’origen de les espècies"></ul>
+      <p class="control-note" id="origin-area-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="origin-chart-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="origin-chart-title">Evolució per origen</h2>
+        <p class="summary-card__intro">
+          Exemplars de tots els àmbits disponibles a cada trimestre, agrupats per origen de l’espècie.
+          El tall metodològic del 23/03/2021 es marca amb una línia vertical.
+        </p>
+      </div>
+      <ul class="origin-legend" id="origin-legend" aria-label="Llegenda del gràfic"></ul>
+      <div class="timeline__chart" id="origin-chart" aria-live="polite"></div>
+      <p class="control-note" id="origin-chart-status" role="status" aria-live="polite" hidden></p>
+      <details class="timeline__table-wrap">
+        <summary>Veure les dades en taula</summary>
+        <div id="origin-chart-table"></div>
+      </details>
+      <p class="method-note">
+        Els valors inclouen els tres àmbits (viari, zona i parcs) quan són disponibles. Abans de
+        2021_1T no hi ha dades de parcs, de manera que el total és inferior per cobertura i no per
+        una davallada real. Les espècies «desconegudes» són les que encara no s’han revisat.
+      </p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="origin-list-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="origin-list-title">Espècies per origen</h2>
+        <p class="summary-card__intro">
+          Només les espècies amb exemplars a l’últim trimestre (2026_3T), ordenades per nombre
+          d’exemplars. Pots cercar per nom català o científic i filtrar per origen o per espècies
+          invasores.
+        </p>
+      </div>
+      <div class="origin-filters ranking__controls">
+        <div class="control-group">
+          <label class="timeline__label" for="origin-search">Cerca</label>
+          <input
+            class="form-control"
+            id="origin-search"
+            type="search"
+            placeholder="Nom català o científic"
+            autocomplete="off"
+          />
+        </div>
+        <div class="control-group">
+          <label class="timeline__label" for="origin-filter">Origen</label>
+          <select class="form-control" id="origin-filter">
+            <option value="">Tots els orígens</option>
+            <option value="autoctona">Autòctones</option>
+            <option value="exotica">Exòtiques</option>
+            <option value="hibrida">Híbrides</option>
+            <option value="desconeguda">Desconegudes</option>
+          </select>
+        </div>
+        <div class="control-group origin-filters__check">
+          <label for="origin-invasive">
+            <input id="origin-invasive" type="checkbox" />
+            Només espècies invasores
+          </label>
+        </div>
+      </div>
+      <p class="control-note" id="origin-table-status" role="status" aria-live="polite"></p>
+      <div id="origin-table"></div>
+      <p>
+        <button class="button" id="origin-more" type="button" hidden>Mostra’n més</button>
+      </p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="origin-method-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="origin-method-title">Com es classifica</h2>
+      </div>
+      <ul class="summary-card__notes">
+        <li>
+          <strong>Autòctona:</strong> àrea natural dins de la conca mediterrània (sud d’Europa, nord
+          d’Àfrica i oest d’Àsia), sense incloure la Macaronèsia.
+        </li>
+        <li>
+          <strong>Exòtica:</strong> àrea natural fora de la conca mediterrània, incloses les espècies
+          naturalitzades fa segles o conreades habitualment.
+        </li>
+        <li>
+          <strong>Híbrida:</strong> híbrids i cultivars d’origen no assignable a un sol àmbit, com ara
+          <em>Platanus × acerifolia</em>, <em>Citrus × aurantium</em> o <em>Tilia × euchlora</em>.
+        </li>
+        <li>
+          <strong>Invasora:</strong> camp independent basat en el Catàleg espanyol d’espècies
+          exòtiques invasores (RD 630/2013). No totes les espècies exòtiques són invasores.
+        </li>
+        <li>
+          <strong>Desconeguda:</strong> espècie encara no revisada o amb origen dubtós. No
+          s’assigna cap categoria per defecte.
+        </li>
+      </ul>
+      <p class="method-note" id="origin-sources"></p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/origin-app';
+</script>

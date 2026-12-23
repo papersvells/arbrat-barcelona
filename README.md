@@ -13,6 +13,8 @@ Mapa real amb MapLibre GL JS sobre CARTO Positron i arbres en PMTiles generats a
 
 La pàgina `/especies/` ofereix un cercador d'espècies i una fitxa amb evolució, quota, rànquing, àmbits, districtes i barris on és més abundant, any de plantació declarat i edat estimada, amb URL compartible i enllaç directe al mapa filtrat.
 
+La pàgina `/origen/` classifica les espècies per origen (autòctones de la conca mediterrània, exòtiques, híbrides o cultivars) i marca les espècies exòtiques invasores segons el catàleg estatal, amb gràfic d'evolució i taula filtrable.
+
 La pàgina `/arbres-notables/` recull el llistat i les fitxes dels arbres notables, emblemàtics i monumentals (dataset municipal d’interès local, llista de la Viquipèdia, curadoria pròpia i inventari viari), amb fotos remotes i atribució per imatge i una capa pròpia commutables al mapa.
 
 La pàgina `/metodologia/` recull les fonts, la normalització, el tall del 2021, les definicions dels càlculs, les limitacions i la reproducibilitat del pipeline.
