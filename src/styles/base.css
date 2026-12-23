@@ -1319,3 +1319,90 @@ a {
     height: var(--map-min-height-desktop);
   }
 }
+
+/* Substitucions per ubicació */
+.replacements-page {
+  display: grid;
+  gap: var(--space-5);
+  padding-block: var(--space-5);
+}
+
+.replacements__matrix-wrap {
+  overflow-x: auto;
+}
+
+.replacements__matrix {
+  border-collapse: collapse;
+  font-size: var(--font-size-xs, 0.78rem);
+}
+
+.replacements__matrix th,
+.replacements__matrix td {
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.replacements__matrix thead th {
+  max-width: 5.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.replacements__matrix tbody th {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-weight: 600;
+}
+
+.replacements__cell {
+  min-width: 2.2rem;
+  color: var(--color-text, #111);
+}
+
+.replacements__cell.is-clickable {
+  cursor: pointer;
+}
+
+.replacements__cell.is-clickable:hover {
+  outline: 2px solid var(--color-text, #111);
+}
+
+.replacements__flows svg {
+  width: 100%;
+  height: auto;
+  max-height: 30rem;
+}
+
+.replacements__flow-label {
+  font-size: 11px;
+  fill: var(--color-text, #111);
+}
+
+.replacements__map-wrap {
+  position: relative;
+  min-height: 28rem;
+}
+
+.replacements__map-wrap .map-canvas {
+  height: 28rem;
+}
+
+.replacements__table td,
+.replacements__table th {
+  text-align: left;
+  white-space: normal;
+}
+
+.replacements__pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}

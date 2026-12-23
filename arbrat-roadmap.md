@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.20"
+version: "1.21"
 created: 2026-12-17T21:06:00
-updated: 2026-12-23T15:27:00
+updated: 2026-12-23T16:30:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -426,7 +426,7 @@ AGENTS.md           # instruccions breus per a agents
 - [ ] Integrar viari, zona i parcs amb columna `ambit`.
 - [ ] Incorporar cartografia de barris/districtes i padró 2026.
 - [ ] Generar agregats JSON i validar totals contra els fitxers originals.
-- [ ] Detectar substitucions per ubicació entre trimestres i calcular-ne la confiança.
+- [x] Detectar substitucions per ubicació entre trimestres i calcular-ne la confiança.
 - [ ] Extreure candidats a arbres emblemàtics/notables i preparar la integració de fotos amb llicència.
 - [ ] Documentar decisions de normalització i informe de qualitat.
 
@@ -457,7 +457,7 @@ AGENTS.md           # instruccions breus per a agents
 ### Fase 5 — Anàlisi avançada
 
 - [ ] Altes i baixes per `codi` amb validació prèvia d'estabilitat.
-- [ ] Substitucions per ubicació: matriu de transicions, fluxos, mapa i validació d'una mostra.
+- [x] Substitucions per ubicació: matriu de transicions, fluxos, mapa i validació d'una mostra.
 - [ ] Diversitat (Shannon/Simpson) i concentració per territori.
 - [ ] Arbres vs palmeres, categories i catalogació.
 - [ ] Plantacions i edat declarada amb els tres nivells d'edat.
@@ -1151,6 +1151,19 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 34. Substitucions per ubicació a l'inventari viari (2026-12-23)
+
+> Secció afegida a la versió 1.21. Implementa la secció 6.7 i tanca la tasca de substitucions de la Fase 5 (només viari, 3 m i 2 trimestres).
+
+- **Criteri:** un `codi` que desapareix definitivament i un codi nou que no havia existit abans i apareix a ≤3 m en un o dos trimestres, dins del mateix barri quan hi és informat. El pas 2020_4T→2021_1T (tall del 23/03/2021) no s'emparella mai. Els canvis d'espècie amb el mateix `codi` no es compten com a substitucions.
+- **Pipeline:** `pipeline/build_replacements.py` (també cridat des de `build.py`) llegeix els ZIP reals de `viari`, calcula l'estabilitat de codis, emparellaments un-a-u amb confiança alta/mitjana/baixa (distància, retard, adreça, barri i `data_plantacio`) i genera `replacements.json`, `replacement_cases.json` i `replacement_sample.json`, i anota els resultats a `quality_report.json`.
+- **Resultats:** 284 substitucions inferides sobre 24.477 retirades elegibles (1,2 %), 14,4 % replantades amb la mateixa espècie, retard mitjà 1,06 trimestres; confiança alta 85, mitjana 55 i baixa 144. Els grups de canvis simultanis en una mateixa via es marquen com a possibles re-codificacions.
+- **Validació:** mostra estratificada de 60 casos revisada documentalment (`pipeline/replacement_validation.json`): 15 substitucions clares, 41 dubtes i 4 errors d'inventari; precisió del 25 %. No és inspecció de camp ni ortofoto.
+- **Web:** nova pàgina `/substitucions/` amb resum, filtres, matriu de transicions clicable, fluxos SVG, mapa MapLibre de casos, taula paginada i resultats de la validació; enllaç al menú i secció nova a `/metodologia/`.
+- **Limitacions:** el percentatge de retirades amb substitució propera és conservador perquè el denominador inclou qualsevol codi que desapareix i no torna, incloses possibles re-codificacions o errors d'inventari; la causa de la retirada no consta a les dades.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1174,3 +1187,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-23 15:06h:** Versió 1.18. Actualitzat el frontmatter (`version: "1.18"` i `updated: 2026-12-23T15:06:00`). Afegida la secció 31: caché de dades compartida, inicialització diferida per visibilitat, catàleg `territories.json`, dades territorials sota demanda a `/especies/` i càrrega del GeoJSON actiu al mapa temàtic.
 - **2026-12-23 15:10h:** Versió 1.19. Actualitzat el frontmatter (`version: "1.19"` i `updated: 2026-12-23T15:10:00`). Afegida la secció 32: pàgina `/metodologia/` amb fonts, normalització, tall del 2021, definicions dels càlculs, limitacions i reproducibilitat.
 - **2026-12-23 15:27h:** Versió 1.20. Actualitzat el frontmatter (`version: "1.20"` i `updated: 2026-12-23T15:27:00`). Afegida la secció 33: arbres notables amb pipeline de quatre fonts desduplicades, pàgina `/arbres-notables/`, fitxes amb fotos i atribució i capa commutable al mapa.
+- **2026-12-23 16:30h:** Versió 1.21. Actualitzat el frontmatter (`version: "1.21"` i `updated: 2026-12-23T16:30:00`). Afegida la secció 34: substitucions per ubicació a l'inventari viari (3 m, 2 trimestres, tall 2021 exclòs), pipeline `build_replacements.py`, pàgina `/substitucions/`, validació d'una mostra de 60 casos i tancament de la tasca a la Fase 5.

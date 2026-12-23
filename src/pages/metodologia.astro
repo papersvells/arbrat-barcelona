@@ -230,6 +230,31 @@ import { withBase } from '../config/paths';
         </ul>
       </section>
 
+      <section class="page-section" aria-labelledby="substitucions">
+        <h2 class="page-section__title" id="substitucions">Substitucions per ubicació</h2>
+        <p>
+          A la pàgina <a href={withBase('substitucions/')}>Substitucions</a> s’infereixen
+          reemplaçaments a l’inventari viari: un <code>codi</code> que desapareix definitivament i un
+          codi nou que no havia existit abans i que apareix a ≤3 m en un o dos trimestres, dins del
+          mateix barri quan el barri és informat. No s’emparella mai el pas 2020_4T→2021_1T (tall del
+          23/03/2021), perquè els canvis de format i codificació es confondrien amb substitucions.
+        </p>
+        <p>
+          La causa de la retirada no consta a les dades: pot ser mort, tala, obres o un error
+          d’inventari. Per això cada cas té un nivell de confiança (alta, mitjana o baixa) que combina
+          distància, temps, coincidència d’adreça, barri i la data de plantació declarada del nou
+          arbre. Els grups de canvis simultanis en una mateixa via es marquen perquè poden ser
+          re-codificacions. La mostra de 60 casos es revisa documentalment (adreça, número,
+          distància, dates i espècie), sense inspecció de camp ni ortofoto.
+        </p>
+        <p>
+          El percentatge de retirades amb substitució propera és baix perquè el denominador inclou
+          tots els codis que desapareixen i no tornen, molts dels quals poden ser re-codificacions o
+          errors d’inventari. Els resultats són una aproximació conservadora, no un recompte tancat
+          de plantacions.
+        </p>
+      </section>
+
       <section class="page-section" aria-labelledby="limitacions">
         <h2 class="page-section__title" id="limitacions">Limitacions conegudes</h2>
         <ul>
@@ -255,6 +280,10 @@ import { withBase } from '../config/paths';
           <li><code>pipeline/build.py</code>: agregats, normalització i validació.</li>
           <li><code>pipeline/build_tiles.py</code>: PMTiles del mapa.</li>
           <li><code>pipeline/build_territory_metrics.py</code>: ràtios i cartografia web.</li>
+          <li>
+            <code>pipeline/build_replacements.py</code>: substitucions inferides per ubicació i
+            validació de la mostra (<code>pipeline/replacement_validation.json</code>).
+          </li>
         </ul>
         <p>
           Les validacions (totals, cobertura d’espècies, territoris i dates de plantació) es desen a

@@ -1,0 +1,170 @@
+---
+import Base from '../layouts/Base.astro';
+import { withBase } from '../config/paths';
+import 'maplibre-gl/dist/maplibre-gl.css';
+---
+
+<Base
+  title="Substitucions"
+  description="Substitucions inferides per ubicació a l’arbrat viari de Barcelona: matriu de transicions, fluxos, mapa i validació d’una mostra."
+>
+  <div class="container replacements-page">
+    <header class="page-content__header">
+      <h1 class="page-content__title">Substitucions per ubicació</h1>
+      <p>
+        Quan un arbre desapareix de l’inventari viari i un codi nou apareix molt a prop en un o dos
+        trimestres, ho interpretem com una possible substitució. És una <strong>inferència</strong>:
+        la causa de la retirada (mort, tala, obres o error d’inventari) no consta a les dades. Consulta
+        la <a href={withBase('metodologia/')}>metodologia</a> i els criteris.
+      </p>
+    </header>
+
+    <section class="summary-card" aria-labelledby="repl-summary-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="repl-summary-title">Què es planta on es retira un arbre?</h2>
+        <p class="summary-card__intro" id="repl-summary-intro">
+          Inventari viari (2018_1T–2026_3T), tolerància de 3 m i finestra de 2 trimestres. El tall
+          del 2020_4T→2021_1T queda exclòs de l’emparellament.
+        </p>
+      </div>
+      <p class="summary-card__headline" id="repl-headline" role="status" aria-live="polite">
+        Carregant les dades…
+      </p>
+      <ul class="species-stats" id="repl-stats" aria-label="Resum de substitucions"></ul>
+      <p class="control-note" id="repl-status" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="repl-controls-title">
+      <h2 class="summary-card__title" id="repl-controls-title">Filtres</h2>
+      <div class="ranking__controls" id="repl-controls">
+        <div class="control-group">
+          <label class="timeline__label" for="repl-period">Període</label>
+          <select class="form-control" id="repl-period"></select>
+        </div>
+        <div class="control-group">
+          <label class="timeline__label" for="repl-confidence">Confiança</label>
+          <select class="form-control" id="repl-confidence">
+            <option value="">Totes</option>
+            <option value="alta">Alta</option>
+            <option value="mitjana">Mitjana</option>
+            <option value="baixa">Baixa</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label class="timeline__label" for="repl-old-species">Espècie retirada</label>
+          <select class="form-control" id="repl-old-species"></select>
+        </div>
+        <div class="control-group">
+          <label class="timeline__label" for="repl-new-species">Espècie nova</label>
+          <select class="form-control" id="repl-new-species"></select>
+        </div>
+      </div>
+      <p class="control-note" id="repl-filter-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="repl-matrix-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="repl-matrix-title">Matriu de transicions</h2>
+        <p class="summary-card__intro">
+          Files: espècie retirada. Columnes: espècie nova. Els valors són nombre de casos; les
+          espècies amb menys pes s’agrupen a «Altres». Fes clic en una cel·la per filtrar els casos.
+        </p>
+      </div>
+      <div class="replacements__matrix-wrap" id="repl-matrix" aria-live="polite"></div>
+      <p class="control-note" id="repl-matrix-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="repl-flows-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="repl-flows-title">Fluxos principals</h2>
+        <p class="summary-card__intro">
+          De l’espècie retirada (esquerra) a l’espècie nova (dreta), segons els casos filtrats.
+        </p>
+      </div>
+      <div id="repl-flows" class="replacements__flows" aria-live="polite"></div>
+      <details class="timeline__table-wrap">
+        <summary>Veure les dades en taula</summary>
+        <div id="repl-flows-table"></div>
+      </details>
+    </section>
+
+    <section class="summary-card" aria-labelledby="repl-map-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="repl-map-title">Mapa de substitucions</h2>
+        <p class="summary-card__intro">
+          Cada punt és el cas inferit (posició del nou arbre). El color indica el nivell de confiança.
+          Fes clic en un punt per veure’n la fitxa.
+        </p>
+      </div>
+      <div class="replacements__map-wrap">
+        <div
+          id="repl-map"
+          class="map-canvas"
+          role="application"
+          aria-label="Mapa de substitucions inferides"
+        ></div>
+        <p class="map-status" id="repl-map-status" role="status" aria-live="polite">Carregant el mapa…</p>
+      </div>
+    </section>
+
+    <section class="summary-card" aria-labelledby="repl-table-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="repl-table-title">Casos</h2>
+        <p class="summary-card__intro" id="repl-table-intro">Casos que compleixen els filtres.</p>
+      </div>
+      <div class="timeline__table-wrap">
+        <div id="repl-table"></div>
+      </div>
+      <div class="replacements__pager">
+        <button class="button" id="repl-prev" type="button">Anterior</button>
+        <span id="repl-page-info" class="control-note" role="status" aria-live="polite"></span>
+        <button class="button" id="repl-next" type="button">Següent</button>
+      </div>
+    </section>
+
+    <section class="summary-card" aria-labelledby="repl-validation-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="repl-validation-title">Validació d’una mostra</h2>
+        <p class="summary-card__intro">
+          Mostra aleatòria i estratificada de 60 casos (llavor fixa) revisada documentalment.
+        </p>
+      </div>
+      <div id="repl-validation" aria-live="polite"></div>
+      <p class="method-note" id="repl-validation-method"></p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="repl-method-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="repl-method-title">Com es calcula i quins límits té</h2>
+      </div>
+      <ul class="summary-card__notes">
+        <li>
+          Només s’inclou l’<strong>inventari viari</strong>, l’únic amb dades de tots els trimestres des
+          del 2018.
+        </li>
+        <li>
+          Un codi retirat ha de desaparèixer definitivament i un codi nou no pot haver existit abans.
+          El nou arbre ha de ser a ≤3 m i aparèixer en un o dos trimestres, dins del mateix barri quan
+          el barri és informat.
+        </li>
+        <li>
+          El pas <strong>2020_4T→2021_1T</strong> (tall metodològic del 23/03/2021) no s’emparella mai;
+          els canvis de forma i de codificació d’aquell moment no es poden distingir d’una substitució.
+        </li>
+        <li>
+          La confiança combina distància, temps, coincidència d’adreça, barri i la data de plantació
+          declarada del nou arbre. Els grups de canvis simultanis en una mateixa via es marquen i es
+          tracten amb cautela perquè poden ser re-codificacions d’inventari.
+        </li>
+        <li>
+          La validació de la mostra és documental (adreça, número, distància, dates i espècie), no una
+          inspecció de camp ni una comprovació amb ortofoto.
+        </li>
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/replacements-app';
+</script>

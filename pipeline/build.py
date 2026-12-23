@@ -762,6 +762,15 @@ def main() -> int:
             "`dades/pad_mdbas_2026.csv`"
         )
 
+    replacements_script = ROOT / "pipeline" / "build_replacements.py"
+    viari_raw = raw_dir / "viari"
+    if replacements_script.exists() and viari_raw.exists() and any(viari_raw.glob("*.zip")):
+        import build_replacements
+
+        build_replacements.main(["--raw-dir", str(raw_dir), "--out-dir", str(out_dir)])
+    else:
+        print("Skipping replacements: calen els ZIP de `data-raw/viari/`")
+
     if not quality_report["all_valid"]:
         if not counts_valid:
             print(
