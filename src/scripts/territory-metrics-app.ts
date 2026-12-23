@@ -1,6 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { MAP_CONFIG } from '../config/map';
+import { removePlaceLayers } from '../config/basemap';
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
@@ -298,17 +299,24 @@ async function initTerritoryMetrics() {
   metricSelect.addEventListener('change', renderMapData);
 
   try {
-    const [metricsResponse, barrisResponse, districtesResponse] = await Promise.all([
+    const [metricsResponse, barrisResponse, districtesResponse, styleResponse] = await Promise.all([
       fetch(new URL('/data/territory_metrics.json', document.baseURI)),
       fetch(new URL('/data/territoris_barris.geojson', document.baseURI)),
       fetch(new URL('/data/territoris_districtes.geojson', document.baseURI)),
+      fetch(MAP_CONFIG.basemapStyleUrl, { headers: { Accept: 'application/json' } }),
     ]);
-    if (!metricsResponse.ok || !barrisResponse.ok || !districtesResponse.ok) {
+    if (
+      !metricsResponse.ok ||
+      !barrisResponse.ok ||
+      !districtesResponse.ok ||
+      !styleResponse.ok
+    ) {
       throw new Error('No s’han pogut carregar les dades territorials');
     }
     metrics = (await metricsResponse.json()) as MetricsData;
     const barris = (await barrisResponse.json()) as FeatureCollectionLike;
     const districtes = (await districtesResponse.json()) as FeatureCollectionLike;
+    const basemapStyle = removePlaceLayers(await styleResponse.json());
     const mergeMetrics = (collection: FeatureCollectionLike, rows: Record<string, MetricRow>) => {
       for (const feature of collection.features) {
         const code = String(feature.properties.codi ?? '');
@@ -324,7 +332,7 @@ async function initTerritoryMetrics() {
 
     map = new maplibregl.Map({
       container: mapContainer,
-      style: MAP_CONFIG.basemapStyleUrl,
+      style: basemapStyle,
       center: MAP_CONFIG.center,
       zoom: 11.5,
       minZoom: 10,

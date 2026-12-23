@@ -1,0 +1,77 @@
+---
+---
+
+<section class="summary-card ranking-card" id="ranking" aria-labelledby="ranking-title">
+  <div class="summary-card__header">
+    <h3 class="summary-card__title" id="ranking-title">Guanyadors i perdedors</h3>
+    <p class="summary-card__intro" id="ranking-subtitle">
+      Les espècies que més creixen i que més baixen entre dos moments de la sèrie.
+    </p>
+  </div>
+
+  <div class="ranking__controls">
+    <div class="control-group">
+      <label class="timeline__label" for="ranking-period">Període de comparació</label>
+      <select class="form-control" id="ranking-period">
+        <option value="quarter">Darrer trimestre</option>
+        <option value="year" selected>Darrer any</option>
+        <option value="threeyears">Darrers 3 anys</option>
+        <option value="since2018">Des del 2018</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label class="timeline__label" for="ranking-scope">Àmbit</label>
+      <select class="form-control" id="ranking-scope">
+        <option value="total" selected>Tota la ciutat</option>
+        <option value="viari">Viari</option>
+        <option value="zona">Zona</option>
+        <option value="parcs">Parcs</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label class="timeline__label" for="ranking-criterion">Criteri del rànquing</label>
+      <select class="form-control" id="ranking-criterion">
+        <option value="absolute" selected>Variació absoluta</option>
+        <option value="relative">Variació percentual</option>
+      </select>
+    </div>
+  </div>
+
+  <p class="summary-card__headline" id="ranking-headline" role="status" aria-live="polite">
+    Carregant les dades…
+  </p>
+
+  <p class="control-note" id="ranking-coverage" hidden></p>
+
+  <div class="ranking__tables">
+    <div class="ranking__table-block">
+      <h4 class="ranking__chart-title">Guanyadors</h4>
+      <div id="ranking-winners"></div>
+    </div>
+    <div class="ranking__table-block">
+      <h4 class="ranking__chart-title">Perdedors</h4>
+      <div id="ranking-losers"></div>
+    </div>
+  </div>
+
+  <p class="control-note" id="ranking-status" role="status" aria-live="polite" hidden></p>
+
+  <div class="ranking__chart-block">
+    <h4 class="ranking__chart-title">Mida vs canvi</h4>
+    <div class="timeline__chart" id="ranking-scatter"></div>
+    <p class="control-note" id="ranking-scatter-note"></p>
+  </div>
+
+  <details class="timeline__table-wrap">
+    <summary>Veure les dades en taula</summary>
+    <div id="ranking-table-full"></div>
+  </details>
+
+  <p class="method-note">
+    El rànquing compara el darrer trimestre disponible amb el període triat. En variació percentual
+    s’exclouen les espècies amb menys de 20 exemplars a l’inici; les que comencen a 0 es mostren com
+    a «nou». El scatter fa servir escala logarítmica a l’eix X (exemplars al final) i només inclou
+    espècies amb 20 exemplars o més a l’inici. Amb el filtre territorial actiu, les dades són del
+    territori triat.
+  </p>
+</section>

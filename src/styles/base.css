@@ -760,6 +760,35 @@ a {
   border-top: var(--border-width) solid var(--color-border);
 }
 
+.ranking__controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ranking__tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: var(--space-4);
+}
+
+.ranking__table-block,
+.ranking__chart-block {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  min-width: 0;
+}
+
+.ranking__chart-title {
+  font-size: var(--font-size-md);
+}
+
+.ranking-scatter__point {
+  cursor: pointer;
+}
+
 .territory-metrics-card {
   display: grid;
   gap: var(--space-4);

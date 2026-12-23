@@ -2,6 +2,7 @@ import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Protocol } from 'pmtiles';
 import { MAP_CONFIG } from '../config/map';
+import { removePlaceLayers } from '../config/basemap';
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
@@ -17,7 +18,7 @@ function text(value: unknown): string {
 }
 
 function sanitizeBasemapStyle(rawStyle: any, treesUrl: string): any {
-  const style = structuredClone(rawStyle);
+  const style = removePlaceLayers(structuredClone(rawStyle));
   const nonSymbolLayers: any[] = [];
   const symbolLayers: any[] = [];
 

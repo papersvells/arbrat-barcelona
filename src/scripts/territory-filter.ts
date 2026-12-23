@@ -5,7 +5,7 @@ import {
   type TerritoryData,
 } from './territory-store';
 
-const DEFAULT_NOTE = 'Filtre territorial per a la distribució, les tendències i el timeline';
+const DEFAULT_NOTE = 'Filtre territorial per a la distribució, les tendències, el rànquing i el timeline';
 
 async function initTerritoryFilter() {
   const root = document.getElementById('territory-filter');

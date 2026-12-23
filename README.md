@@ -15,7 +15,7 @@ La pàgina `/especies/` ofereix un cercador d'espècies i una fitxa amb evoluci�
 
 La secció de dades també inclou un mapa coroplètic de barris i districtes amb arbres per 1.000 habitants i arbres per km², creuant l'arbrat del darrer trimestre amb el padró 2026 i l'àrea oficial de la cartografia.
 
-La secció de dades inclou un filtre territorial per districte i barri que afecta la distribució, les tendències i el timeline; un gràfic resum del total d'exemplars de l'arbrat viari (2018–2026), un gràfic de distribució per espècies del darrer trimestre (amb les espècies minoritàries agrupades a «Altres»), un gràfic de tendència amb les tres espècies que més han crescut els darrers tres anys (excloent possibles reclassificacions) i el nucli del timeline d'evolució per espècie i àmbit (nombre d'exemplars, quota i índex 2018 = 100), amb el tall metodològic del 23/03/2021 marcat.
+La secció de dades inclou un filtre territorial per districte i barri que afecta la distribució, les tendències, el rànquing i el timeline; un gràfic resum del total d'exemplars de l'arbrat viari (2018–2026), un gràfic de distribució per espècies del darrer trimestre (amb les espècies minoritàries agrupades a «Altres»), un gràfic de tendència amb les tres espècies que més han crescut els darrers tres anys (excloent possibles reclassificacions), una targeta de guanyadors i perdedors amb rànquing i scatter «mida vs canvi», i el nucli del timeline d'evolució per espècie i àmbit (nombre d'exemplars, quota i índex 2018 = 100), amb el tall metodològic del 23/03/2021 marcat.
 
 ## Frontend
 

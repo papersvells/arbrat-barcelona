@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.14"
+version: "1.16"
 created: 2026-12-17T21:06:00
-updated: 2026-12-23T13:46:00
+updated: 2026-12-23T14:45:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -1079,6 +1079,32 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 28. Guanyadors i perdedors: rànquing, bump chart i scatter (2026-12-23)
+
+> Secció afegida a la versió 1.15. Implementa la secció 6.3 del roadmap (Fase 3).
+
+### 28.1 Contingut
+
+- Nova targeta `RankingSection.astro` i script `ranking-app.ts` dins `DataSection.astro`.
+- Controls de període (darrer trimestre, darrer any, darrers 3 anys o des del 2018), àmbit (tota la ciutat per defecte, viari, zona, parcs) i criteri (variació absoluta o percentual).
+- Respecta el filtre territorial compartit (barri/districte).
+- Titular dinàmic amb el guanyador i el perdedor principals.
+- Taules de guanyadors i perdedors (top 10) amb exemplars inicials, finals, variació absoluta i percentual; en criteri percentual s'exclouen les espècies amb menys de 20 exemplars a l'inici i les que comencen a 0 es mostren com a «nou».
+- Bump chart de les 10 espècies més abundants al final del període durant els últims 12 trimestres, amb tooltip i taula accessible.
+- Scatter «mida vs canvi» amb escala logarítmica a l'eix X, variació percentual a l'eix Y, punts destacats per als 5 majors guanyadors i perdedors absoluts, tooltip i taula accessible.
+- Nota metodològica i avisos de cobertura de l'àmbit i del territori.
+
+---
+
+## 29. Retirat el bump chart de guanyadors i perdedors (2026-12-23)
+
+> Secció afegida a la versió 1.16. Esmena la secció 28: s'elimina el gràfic de canvis de posició perquè no aportava informació útil (pràcticament només canviava una posició).
+
+- Es manté la resta de la targeta de guanyadors i perdedors: controls de període, àmbit i criteri, titular dinàmic, taules top 10 i scatter «mida vs canvi».
+- S'eliminen el bump chart, la seva taula associada, els estils i els textos que l'esmentaven a `README.md` i `que-es.astro`.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1096,3 +1122,5 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-23 12:55h:** Versió 1.12. Actualitzat el frontmatter (`version: "1.12"` i `updated: 2026-12-23T12:55:00`). Afegida la secció 25: pàgina `/especies/` amb cercador i fitxa (evolució, quota, rànquing, àmbits, districtes/barris, plantació i edat), nou agregat `species_planting.json` al pipeline, permalink `?especie=` i connexió amb el filtre del mapa.
 - **2026-12-23 13:05h:** Versió 1.13. Actualitzat el frontmatter (`version: "1.13"` i `updated: 2026-12-23T13:05:00`). Afegida la secció 26: tanca les seccions 24 i 25 (filtre per espècie, filtre territorial, pàgina d'espècies i pipeline de plantació) i registra la retirada del castellà de la cerca i dels resultats a tota la interfície.
 - **2026-12-23 13:46h:** Versió 1.14. Actualitzat el frontmatter (`version: "1.14"` i `updated: 2026-12-23T13:46:00`). Afegida la secció 27: descàrrega del padró 2026, generació de `territory_metrics.json` i GeoJSON de barris/districtes, i nova targeta amb mapa coroplètic d'arbres per 1.000 habitants i per km².
+- **2026-12-23 14:39h:** Versió 1.15. Actualitzat el frontmatter (`version: "1.15"` i `updated: 2026-12-23T14:39:00`). Afegida la secció 28: targeta de guanyadors i perdedors amb rànquing per període i criteri, bump chart de top 10 i scatter mida vs canvi, respectant el filtre territorial.
+- **2026-12-23 14:45h:** Versió 1.16. Actualitzat el frontmatter (`version: "1.16"` i `updated: 2026-12-23T14:45:00`). Afegida la secció 29: retirat el bump chart de guanyadors i perdedors; es mantenen rànquing, titular dinàmic i scatter mida vs canvi.

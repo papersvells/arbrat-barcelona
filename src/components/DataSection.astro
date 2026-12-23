@@ -1,6 +1,7 @@
 ---
 import TerritoryFilter from './TerritoryFilter.astro';
 import TerritoryMetrics from './TerritoryMetrics.astro';
+import RankingSection from './RankingSection.astro';
 ---
 
 <section class="data-section" aria-labelledby="data-title">
@@ -113,6 +114,8 @@ import TerritoryMetrics from './TerritoryMetrics.astro';
       </p>
     </section>
 
+    <RankingSection />
+
     <TerritoryMetrics />
 
     <div class="timeline" id="timeline">
@@ -194,6 +197,7 @@ import TerritoryMetrics from './TerritoryMetrics.astro';
   import '../scripts/territory-filter';
   import '../scripts/distribution-app';
   import '../scripts/trend-app';
+  import '../scripts/ranking-app';
   import '../scripts/territory-metrics-app';
   import '../scripts/timeline-app';
 </script>
