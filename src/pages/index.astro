@@ -23,6 +23,20 @@ import DataSection from '../components/DataSection.astro';
           <StreetSearch />
           <SpeciesFilter />
           <LocateButton />
+          <div class="control-group">
+            <button
+              class="button"
+              id="notables-toggle"
+              type="button"
+              aria-pressed="true"
+              aria-describedby="notables-toggle-note"
+            >
+              Arbres notables
+            </button>
+            <p class="control-note" id="notables-toggle-note" role="status" aria-live="polite">
+              Capa de punts notables activada
+            </p>
+          </div>
         </div>
 
         <MapView />

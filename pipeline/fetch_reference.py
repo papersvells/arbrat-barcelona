@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import time
 import zipfile
 from datetime import datetime, timezone
@@ -60,6 +61,109 @@ def download_bytes(url: str, session: requests.Session) -> bytes:
             if attempt < 3:
                 time.sleep(2 * attempt)
     raise RuntimeError(f"Failed to download {url}: {last_error}")
+
+
+WIKI_API = "https://ca.wikipedia.org/w/api.php"
+WIKI_TITLE = "Llista d'arbres monumentals de Catalunya"
+WIKI_SECTION = "Barcelonès"
+
+
+def clean_wiki_markup(value: str) -> str:
+    value = value.strip()
+    value = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", r"\1", value)
+    value = re.sub(r"<br\s*/?>", " ", value, flags=re.I)
+    value = value.replace("'''", "").replace("''", "")
+    value = re.sub(r"<[^>]+>", " ", value)
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def parse_wiki_templates(section: str) -> list[dict]:
+    trees = []
+    pattern = re.compile(r"\{\{\s*Filera patrimoni natural\b(.*?)\n\}\}", re.S)
+    for match in pattern.finditer(section):
+        body = match.group(1)
+        params: dict[str, str] = {}
+        last_key: str | None = None
+        for line in body.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            if line.startswith("|"):
+                if "=" in line:
+                    key, value = line[1:].split("=", 1)
+                    last_key = key.strip()
+                    params[last_key] = value.strip()
+                elif last_key:
+                    params[last_key] += " " + line
+            elif last_key:
+                params[last_key] += " " + line
+        lat = params.get("lat", "").strip()
+        lon = params.get("lon", "").strip()
+        try:
+            lat_f, lon_f = float(lat), float(lon)
+        except ValueError:
+            continue
+        image = clean_wiki_markup(params.get("imatge", ""))
+        trees.append(
+            {
+                "nom": clean_wiki_markup(params.get("nom", "")),
+                "especie": clean_wiki_markup(params.get("tipus", "").split("<br")[0]),
+                "proteccio": clean_wiki_markup(params.get("protecció", "")),
+                "lloc": clean_wiki_markup(params.get("lloc", "")),
+                "municipi": clean_wiki_markup(params.get("municipi", "")),
+                "lat": lat_f,
+                "lon": lon_f,
+                "codi": clean_wiki_markup(params.get("codi", "")),
+                "fitxa": clean_wiki_markup(params.get("fitxa", "")),
+                "imatge": image,
+                "commons": clean_wiki_markup(params.get("commonscat", "")),
+            }
+        )
+    return trees
+
+
+def fetch_wiki_barcelones(session: requests.Session) -> dict:
+    response = session.get(
+        WIKI_API,
+        params={
+            "action": "query",
+            "prop": "revisions",
+            "titles": WIKI_TITLE,
+            "rvslots": "main",
+            "rvprop": "content",
+            "format": "json",
+            "formatversion": "2",
+        },
+        timeout=60,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    pages = payload.get("query", {}).get("pages", [])
+    if not pages or "revisions" not in pages[0]:
+        raise RuntimeError(f"Wikipedia page not found: {WIKI_TITLE}")
+    content = pages[0]["revisions"][0]["slots"]["main"]["content"]
+    section_match = re.search(
+        rf"^==\s*{re.escape(WIKI_SECTION)}\s*==\s*$(.*?)(?=^==\s|\Z)",
+        content,
+        flags=re.M | re.S,
+    )
+    if not section_match:
+        raise RuntimeError(f"Section not found in Wikipedia page: {WIKI_SECTION}")
+    trees = parse_wiki_templates(section_match.group(1))
+    if not trees:
+        raise RuntimeError(f"No trees parsed from Wikipedia section: {WIKI_SECTION}")
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return {
+        "meta": {
+            "fetched_at": now,
+            "title": WIKI_TITLE,
+            "section": WIKI_SECTION,
+            "page_url": f"https://ca.wikipedia.org/wiki/{WIKI_TITLE.replace(' ', '_')}",
+            "license": "CC BY-SA 4.0 (text i imatges segons cada fitxa de Wikimedia Commons)",
+            "note": "Llista extreta de la Viquipèdia; les fitxes oficials de la Generalitat no són descarregables.",
+        },
+        "trees": trees,
+    }
 
 
 def main() -> int:
@@ -117,6 +221,24 @@ def main() -> int:
         "size": population_path.stat().st_size,
     }
     print(f"Saved {population_path.relative_to(ROOT)} ({population_path.stat().st_size} bytes)")
+
+    # 4. Monumental trees in the Barcelonès from the Catalan Wikipedia list.
+    #    There is no official downloadable dataset from the Generalitat; the
+    #    Wikipedia list is the most complete structured source (CC BY-SA).
+    wiki = fetch_wiki_barcelones(session)
+    wiki_path = REF_DIR / "barcelones.wiki.json"
+    wiki_path.write_text(
+        json.dumps(wiki, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    manifest["files"]["barcelones.wiki.json"] = {
+        "source": wiki["meta"]["page_url"],
+        "resource_name": wiki["meta"]["title"],
+        "size": wiki_path.stat().st_size,
+    }
+    print(
+        f"Saved {wiki_path.relative_to(ROOT)} ({wiki_path.stat().st_size} bytes, "
+        f"{len(wiki['trees'])} trees)"
+    )
 
     manifest_path = REF_DIR / "manifest.json"
     manifest_path.write_text(

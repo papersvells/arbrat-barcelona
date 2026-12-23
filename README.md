@@ -13,6 +13,10 @@ Mapa real amb MapLibre GL JS sobre CARTO Positron i arbres en PMTiles generats a
 
 La pàgina `/especies/` ofereix un cercador d'espècies i una fitxa amb evolució, quota, rànquing, àmbits, districtes i barris on és més abundant, any de plantació declarat i edat estimada, amb URL compartible i enllaç directe al mapa filtrat.
 
+La pàgina `/arbres-notables/` recull el llistat i les fitxes dels arbres notables, emblemàtics i monumentals (dataset municipal d’interès local, llista de la Viquipèdia, curadoria pròpia i inventari viari), amb fotos remotes i atribució per imatge i una capa pròpia commutables al mapa.
+
+La pàgina `/metodologia/` recull les fonts, la normalització, el tall del 2021, les definicions dels càlculs, les limitacions i la reproducibilitat del pipeline.
+
 La secció de dades també inclou un mapa coroplètic de barris i districtes amb arbres per 1.000 habitants i arbres per km², creuant l'arbrat del darrer trimestre amb el padró 2026 i l'àrea oficial de la cartografia.
 
 La secció de dades inclou un filtre territorial per districte i barri que afecta la distribució, les tendències, el rànquing i el timeline; un gràfic resum del total d'exemplars de l'arbrat viari (2018–2026), un gràfic de distribució per espècies del darrer trimestre (amb les espècies minoritàries agrupades a «Altres»), un gràfic de tendència amb les tres espècies que més han crescut els darrers tres anys (excloent possibles reclassificacions), una targeta de guanyadors i perdedors amb rànquing i scatter «mida vs canvi», i el nucli del timeline d'evolució per espècie i àmbit (nombre d'exemplars, quota i índex 2018 = 100), amb el tall metodològic del 23/03/2021 marcat.
@@ -71,11 +75,26 @@ L'única URL de l'estil del mapa base és `basemapStyleUrl` a `src/config/map.ts
 - `species_timeseries.json`: evolució per espècie (`viari`, `zona`, `parcs` i `total`).
 - `species_planting.json`: recompte per espècie i any de plantació declarat a l'últim trimestre, amb informats i no informats.
 - `territory_timeseries.json`: files compactes per àmbit, barri/districte, trimestre i espècie.
+- `territories.json`: catàleg lleuger de barris i districtes per als selectors territorials.
 - `territory_metrics.json`: població, àrea, exemplars i ràtios per barri i districte (padró 2026).
 - `territoris_barris.geojson` i `territoris_districtes.geojson`: cartografia web dels dos nivells.
 - `quality_report.json`: validació, esquemes detectats, cobertura d'espècies, dates de plantació i procedència del territori.
+- `notable_trees.json`: arbres notables/emblemàtics/monumentals amb fonts, fotos i atribució (es genera amb `pipeline/build_notables.py`, que també crida `build.py`).
 
 Opcions útils: `--datasets viari,zona,parcs`, `--quarters 2018_1T,2026_3T`, `--raw-dir`, `--out-dir`, `--no-spatial-join`.
+
+## Publicació a GitHub Pages
+
+La web publicada és a https://papersvells.github.io/arbrat-barcelona/ i es serveix des de la branca `gh-pages`.
+
+Per actualitzar-la cal tenir els agregats generats a `public/data/` i executar:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+npm run deploy
+```
+
+`npm run deploy` compila amb `BASE_PATH=/arbrat-barcelona/` (perquè tots els enllaços i `fetch` respectin la ruta del projecte), inclou `.nojekyll` i puja el contingut de `dist/` a `gh-pages` mitjançant `scripts/deploy-pages.mjs`.
 
 ### Esquemes dels fitxers d'origen
 

@@ -1,0 +1,413 @@
+import { loadJson } from './data-store';
+import { withBase } from '../config/paths';
+
+interface Photo {
+  url: string;
+  thumb?: string;
+  autor?: string;
+  llicencia?: string;
+  origen?: string;
+  origen_detall?: string | null;
+  url_origen?: string;
+}
+
+interface Source {
+  nom: string;
+  url?: string | null;
+  llicencia?: string | null;
+}
+
+interface NotableTree {
+  id: string;
+  nom: string;
+  cientific: string;
+  catala: string;
+  lat: number;
+  lon: number;
+  adreca: string;
+  barri: string;
+  districte: string;
+  tipus: string;
+  unitats: number | null;
+  any_estimat: number | null;
+  any_font: string;
+  proteccio: string;
+  descripcio: string;
+  fotos: Photo[];
+  fonts: Source[];
+  codi_inventari: string;
+  catalog_number: string | null;
+  catalog_year: number | null;
+  dimensions: Record<string, number> | null;
+  codi_proteccio?: string | null;
+  inventari?: {
+    catalogacio?: string | null;
+    categoria?: string | null;
+    data_plantacio?: string | null;
+    tipus_reg?: string | null;
+    tipus_aigua?: string | null;
+  };
+  font_principal: string;
+}
+
+interface NotableData {
+  meta: {
+    counts: Record<string, unknown>;
+    note: string;
+  };
+  trees: NotableTree[];
+}
+
+const PAGE_SIZE = 48;
+const SOURCE_LABELS: Record<string, string> = {
+  municipal: 'Fitxa municipal',
+  wiki: 'Viquipèdia',
+  curadoria: 'Curadoria',
+  inventari: 'Inventari viari',
+};
+
+function text(value: unknown): string {
+  return value == null ? '' : String(value).trim();
+}
+
+function normalize(value: unknown): string {
+  return text(value)
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
+
+function speciesLine(tree: NotableTree): string {
+  const parts = [tree.catala, tree.cientific].filter(Boolean);
+  if (parts.length === 2 && normalize(parts[0]) === normalize(parts[1])) return parts[0];
+  return parts.join(' · ');
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  content?: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+
+function link(href: string, label: string, className?: string): HTMLAnchorElement {
+  const anchor = el('a', className, label);
+  anchor.href = href;
+  anchor.target = '_blank';
+  anchor.rel = 'noreferrer';
+  return anchor;
+}
+
+async function initNotablesPage() {
+  const list = document.getElementById('notables-list');
+  const status = document.getElementById('notables-status');
+  const detail = document.getElementById('notable-detail');
+  const searchInput = document.getElementById('notables-search') as HTMLInputElement | null;
+  const districtSelect = document.getElementById('notables-district') as HTMLSelectElement | null;
+  const protectionSelect = document.getElementById('notables-protection') as HTMLSelectElement | null;
+  const sourceSelect = document.getElementById('notables-source') as HTMLSelectElement | null;
+  const resetButton = document.getElementById('notables-reset');
+  const moreButton = document.getElementById('notables-more') as HTMLButtonElement | null;
+  if (!list || !status) return;
+
+  let trees: NotableTree[] = [];
+  let filtered: NotableTree[] = [];
+  let shown = 0;
+  let activeId = '';
+
+  const setStatus = (message: string) => {
+    status.textContent = message;
+  };
+
+  const photoNode = (photo: Photo, alt: string): HTMLImageElement | null => {
+    const source = text(photo.thumb) || text(photo.url);
+    if (!source) return null;
+    const img = document.createElement('img');
+    img.src = source;
+    img.alt = alt;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.addEventListener('error', () => {
+      img.hidden = true;
+    });
+    return img;
+  };
+
+  const renderCard = (tree: NotableTree): HTMLLIElement => {
+    const item = el('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'notable-card';
+    button.dataset.id = tree.id;
+    if (tree.id === activeId) button.classList.add('is-active');
+
+    const photo = tree.fotos?.[0];
+    const img = photo ? photoNode(photo, tree.nom) : null;
+    if (img) {
+      img.className = 'notable-card__photo';
+      button.appendChild(img);
+    } else {
+      const placeholder = el('span', 'notable-card__placeholder', 'Sense foto');
+      placeholder.setAttribute('aria-hidden', 'true');
+      button.appendChild(placeholder);
+    }
+
+    const body = el('span', 'notable-card__body');
+    body.appendChild(el('span', 'notable-card__name', tree.nom));
+    const species = speciesLine(tree);
+    if (species) body.appendChild(el('span', 'notable-card__species', species));
+    const metaParts = [tree.barri, tree.districte].filter(Boolean);
+    if (metaParts.length) body.appendChild(el('span', 'notable-card__meta', metaParts.join(' · ')));
+    const tags = el('span', 'notable-card__tags');
+    for (const label of [tree.proteccio, SOURCE_LABELS[tree.font_principal] || tree.font_principal]) {
+      if (label) tags.appendChild(el('span', 'notable-tag', label));
+    }
+    body.appendChild(tags);
+    button.appendChild(body);
+
+    button.addEventListener('click', () => openDetail(tree.id, true));
+    item.appendChild(button);
+    return item;
+  };
+
+  const renderList = (reset = false) => {
+    if (reset) {
+      list.replaceChildren();
+      shown = 0;
+    }
+    const slice = filtered.slice(shown, shown + PAGE_SIZE);
+    for (const tree of slice) list.appendChild(renderCard(tree));
+    shown += slice.length;
+    if (moreButton) {
+      moreButton.hidden = shown >= filtered.length;
+      moreButton.textContent = `Mostra’n més (${filtered.length - shown})`;
+    }
+    if (!filtered.length) {
+      setStatus('Cap arbre notable coincideix amb els filtres.');
+    } else if (shown >= filtered.length) {
+      setStatus(
+        `${filtered.length} ${filtered.length === 1 ? 'arbre notable' : 'arbres notables'} ${filtered.length === 1 ? 'mostrat' : 'mostrats'} de ${trees.length}.`,
+      );
+    } else {
+      setStatus(
+        `Es mostren ${shown} de ${filtered.length} resultats (${trees.length} en total).`,
+      );
+    }
+  };
+
+  const addFact = (dl: HTMLDListElement, term: string, value: string) => {
+    if (!value) return;
+    const row = el('div', 'fact-list__row');
+    row.appendChild(el('dt', 'fact-list__term', term));
+    row.appendChild(el('dd', undefined, value));
+    dl.appendChild(row);
+  };
+
+  const renderDetail = (tree: NotableTree) => {
+    if (!detail) return;
+    detail.replaceChildren();
+    detail.hidden = false;
+
+    const header = el('header', 'notable-detail__header');
+    const close = el('button', 'button notable-detail__close', 'Tanca');
+    close.type = 'button';
+    close.addEventListener('click', () => {
+      detail.hidden = true;
+      activeId = '';
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      list.querySelectorAll('.notable-card.is-active').forEach((node) =>
+        node.classList.remove('is-active'),
+      );
+    });
+    header.appendChild(close);
+    header.appendChild(el('p', 'section-label', 'Fitxa d’arbre notable'));
+    header.appendChild(el('h2', 'notable-detail__name', tree.nom));
+    const species = speciesLine(tree);
+    if (species) header.appendChild(el('p', 'notable-detail__species', species));
+    detail.appendChild(header);
+
+    const heroPhoto = tree.fotos?.[0];
+    if (heroPhoto) {
+      const figure = el('figure', 'notable-figure');
+      const img = photoNode(heroPhoto, tree.nom);
+      if (img) figure.appendChild(img);
+      const caption = el('figcaption', 'notable-figure__caption');
+      const attribution = [heroPhoto.autor, heroPhoto.llicencia].filter(Boolean).join(' · ');
+      if (attribution) caption.appendChild(document.createTextNode(attribution + ' '));
+      if (heroPhoto.url_origen) {
+        caption.appendChild(link(heroPhoto.url_origen, `Veure la imatge a ${heroPhoto.origen || 'la font'}`));
+      }
+      figure.appendChild(caption);
+      detail.appendChild(figure);
+    }
+
+    if (tree.descripcio) {
+      const description = el('div', 'notable-detail__description');
+      for (const paragraph of tree.descripcio.split(/\n\s*\n/)) {
+        if (paragraph.trim()) description.appendChild(el('p', undefined, paragraph.trim()));
+      }
+      detail.appendChild(description);
+    }
+
+    const facts = el('dl', 'fact-list notable-facts');
+    addFact(facts, 'Adreça', [tree.adreca, tree.barri, tree.districte].filter(Boolean).join(' · '));
+    if (tree.any_estimat) {
+      addFact(facts, 'Any estimat de naixement', `${tree.any_estimat} (${tree.any_font || 'font no indicada'})`);
+    } else if (tree.any_font) {
+      addFact(facts, 'Any de naixement', tree.any_font);
+    }
+    addFact(facts, 'Protecció', tree.proteccio);
+    if (tree.codi_proteccio) addFact(facts, 'Codi de protecció', tree.codi_proteccio);
+    if (tree.unitats && tree.unitats > 1) addFact(facts, 'Unitats', String(tree.unitats));
+    if (tree.dimensions) {
+      const labels: Record<string, string> = {
+        alcada: 'alçària',
+        volta_cano: 'volta de canó',
+        capcada: 'capçada',
+      };
+      const dims = Object.entries(tree.dimensions)
+        .filter(([, value]) => Number.isFinite(value))
+        .map(([key, value]) => `${labels[key] || key} ${value} m`);
+      if (dims.length) addFact(facts, 'Dimensions', dims.join(' · '));
+    }
+    if (tree.codi_inventari) addFact(facts, 'Codi a l’inventari viari', tree.codi_inventari);
+    if (tree.catalog_number) addFact(facts, 'Número de catàleg', tree.catalog_number);
+    if (tree.catalog_year) addFact(facts, 'Any de catalogació', String(tree.catalog_year));
+    const inv = tree.inventari;
+    if (inv?.categoria) addFact(facts, 'Categoria a l’inventari', inv.categoria);
+    if (inv?.data_plantacio) addFact(facts, 'Data de plantació declarada', inv.data_plantacio);
+    addFact(facts, 'Coordenades', `${tree.lat.toFixed(6)}, ${tree.lon.toFixed(6)}`);
+    detail.appendChild(facts);
+
+    if (tree.fotos?.length > 1) {
+      const gallery = el('div', 'notable-gallery');
+      for (const photo of tree.fotos.slice(1)) {
+        const img = photoNode(photo, `${tree.nom} (foto)`);
+        if (img) gallery.appendChild(img);
+      }
+      if (gallery.childElementCount) detail.appendChild(gallery);
+    }
+
+    if (tree.fonts?.length) {
+      const sourcesBlock = el('div', 'notable-sources');
+      sourcesBlock.appendChild(el('h3', 'notable-sources__title', 'Fonts'));
+      const sourceList = el('ul');
+      for (const source of tree.fonts) {
+        const li = el('li');
+        if (source.url) {
+          li.appendChild(link(source.url, source.nom));
+        } else {
+          li.appendChild(document.createTextNode(source.nom));
+        }
+        if (source.llicencia) li.appendChild(document.createTextNode(` (${source.llicencia})`));
+        sourceList.appendChild(li);
+      }
+      sourcesBlock.appendChild(sourceList);
+      detail.appendChild(sourcesBlock);
+    }
+
+    const actions = el('p', 'notable-detail__actions');
+    const mapLink = el('a', 'button', 'Veure al mapa');
+    mapLink.href = `${withBase('')}?notable=${encodeURIComponent(tree.id)}#mapa`;
+    actions.appendChild(mapLink);
+    detail.appendChild(actions);
+  };
+
+  const openDetail = (id: string, scroll: boolean) => {
+    const tree = trees.find((item) => item.id === id);
+    if (!tree || !detail) return;
+    activeId = id;
+    renderDetail(tree);
+    history.replaceState(null, '', `#${encodeURIComponent(id)}`);
+    list.querySelectorAll<HTMLButtonElement>('.notable-card').forEach((card) => {
+      card.classList.toggle('is-active', card.dataset.id === id);
+    });
+    if (scroll) {
+      const isNarrow = window.matchMedia('(max-width: 63.999rem)').matches;
+      detail.scrollIntoView({ behavior: 'smooth', block: isNarrow ? 'start' : 'nearest' });
+    }
+  };
+
+  const applyFilters = () => {
+    const query = normalize(searchInput?.value || '');
+    const district = districtSelect?.value || '';
+    const protection = protectionSelect?.value || '';
+    const source = sourceSelect?.value || '';
+    const tokens = query.split(/\s+/).filter(Boolean);
+    filtered = trees.filter((tree) => {
+      if (district && tree.districte !== district) return false;
+      if (protection && tree.proteccio !== protection) return false;
+      if (source && tree.font_principal !== source) return false;
+      if (!tokens.length) return true;
+      const haystack = normalize(
+        [tree.nom, tree.cientific, tree.catala, tree.adreca, tree.barri, tree.districte].join(' '),
+      );
+      return tokens.every((token) => haystack.includes(token));
+    });
+    renderList(true);
+  };
+
+  const fillSelect = (select: HTMLSelectElement | null, values: string[]) => {
+    if (!select) return;
+    for (const value of values) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = value;
+      select.appendChild(option);
+    }
+  };
+
+  searchInput?.addEventListener('input', applyFilters);
+  districtSelect?.addEventListener('change', applyFilters);
+  protectionSelect?.addEventListener('change', applyFilters);
+  sourceSelect?.addEventListener('change', applyFilters);
+  resetButton?.addEventListener('click', () => {
+    if (searchInput) searchInput.value = '';
+    if (districtSelect) districtSelect.value = '';
+    if (protectionSelect) protectionSelect.value = '';
+    if (sourceSelect) sourceSelect.value = '';
+    applyFilters();
+  });
+  moreButton?.addEventListener('click', () => renderList(false));
+
+  window.addEventListener('hashchange', () => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) openDetail(id, false);
+  });
+
+  try {
+    const data = await loadJson<NotableData>('notable_trees.json');
+    trees = data.trees || [];
+    const districts = [...new Set(trees.map((tree) => tree.districte).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, 'ca'),
+    );
+    const protections = [...new Set(trees.map((tree) => tree.proteccio).filter(Boolean))].sort(
+      (a, b) => a.localeCompare(b, 'ca'),
+    );
+    fillSelect(districtSelect, districts);
+    fillSelect(protectionSelect, protections);
+    filtered = trees;
+    const requestedSpecies = new URLSearchParams(window.location.search).get('especie');
+    if (requestedSpecies && searchInput) {
+      searchInput.value = requestedSpecies;
+      applyFilters();
+    } else {
+      renderList(true);
+    }
+    const initialId = decodeURIComponent(window.location.hash.slice(1));
+    if (initialId) openDetail(initialId, false);
+  } catch (error) {
+    console.error(error);
+    setStatus('No s’han pogut carregar els arbres notables. Torna-ho a provar més tard.');
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => void initNotablesPage());
+} else {
+  void initNotablesPage();
+}

@@ -618,6 +618,37 @@ def main() -> int:
         "rows": rows,
     }
 
+    # territories.json (catàleg lleuger per als selectors)
+    territory_barris: dict[str, dict] = {}
+    territory_districtes: dict[str, str] = {}
+    for item in territory_catalog:
+        district_code = item["codi_districte"]
+        barri_code = item["codi_barri"]
+        if not re.fullmatch(r"\d{2}", district_code or ""):
+            continue
+        if item["nom_districte"] and item["nom_districte"].lower() not in ("none", "desconegut"):
+            territory_districtes.setdefault(district_code, item["nom_districte"])
+        if not re.fullmatch(r"\d{2}", barri_code or ""):
+            continue
+        if (item["nom_barri"] or "").lower() in ("none", "desconegut", ""):
+            continue
+        territory_barris.setdefault(
+            barri_code,
+            {
+                "codi": barri_code,
+                "nom": item["nom_barri"],
+                "codi_districte": district_code,
+                "nom_districte": item["nom_districte"],
+            },
+        )
+    territories_catalog = {
+        "districtes": [
+            {"codi": code, "nom": territory_districtes[code]}
+            for code in sorted(territory_districtes)
+        ],
+        "barris": [territory_barris[code] for code in sorted(territory_barris)],
+    }
+
     # quality_report.json
     validation = []
     for (scope, quarter), raw_count in sorted(
@@ -710,7 +741,14 @@ def main() -> int:
     write_json("species_timeseries.json", species_timeseries)
     write_json("species_planting.json", species_planting)
     write_json("territory_timeseries.json", territory_timeseries)
+    write_json("territories.json", territories_catalog)
     write_json("quality_report.json", quality_report)
+
+    notables_script = ROOT / "pipeline" / "build_notables.py"
+    if notables_script.exists():
+        import build_notables
+
+        build_notables.main()
 
     metrics_script = ROOT / "pipeline" / "build_territory_metrics.py"
     population_ref = ROOT / "dades" / "pad_mdbas_2026.csv"

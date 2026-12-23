@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.16"
+version: "1.20"
 created: 2026-12-17T21:06:00
-updated: 2026-12-23T14:45:00
+updated: 2026-12-23T15:27:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -1105,6 +1105,52 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 30. Publicació a GitHub Pages (2026-12-23)
+
+> Secció afegida a la versió 1.17. Tanca el desplegament pendent de la Fase 2.
+
+- Web publicada a https://papersvells.github.io/arbrat-barcelona/ servida des de la branca `gh-pages`.
+- Astro configura `base` amb la variable `BASE_PATH` (per defecte `/`); el desplegament compila amb `BASE_PATH=/arbrat-barcelona/`.
+- Nou helper `src/config/paths.ts` (`BASE_URL`, `withBase`, `dataUrl`) perquè enllaços i `fetch` de dades respectin la ruta base; actualitzats tots els scripts i components.
+- Nou script `scripts/deploy-pages.mjs` i ordre `npm run deploy`: compila, inclou `.nojekyll` i puja `dist/` (amb `public/data/` generat) a `gh-pages`.
+- GitHub Pages ja està actiu amb origen `gh-pages`; comprovat que la pàgina, els GeoJSON i els PMTiles retornen 200.
+
+---
+
+## 31. Optimització de càrrega per a mòbils (Fase 1) (2026-12-23)
+
+> Secció afegida a la versió 1.18. Implementa la primera fase de l'optimització de càrrega i rendiment per a mòbils.
+
+- Nou `src/scripts/data-store.ts` amb caché de promeses perquè `species_timeseries.json` i `scope_timeseries.json` es demanin una sola vegada entre tots els scripts.
+- Nou `src/scripts/lazy.ts` (`whenNearViewport`) per inicialitzar distribució, tendències, rànquing, timeline, mapa temàtic i filtre territorial només quan són a 300 px de la vista.
+- Nou `public/data/territories.json` (7 KB) generat pel pipeline per omplir els selectors de districte/barri; `territory_timeseries.json` (4 MB) només es carrega en triar un territori.
+- La pàgina `/especies/` només demana les dades territorials en obrir una fitxa.
+- El mapa temàtic només carrega el GeoJSON del nivell actiu (barris o districtes); l'altre es demana sota demanda i queda en caché.
+
+---
+
+## 32. Pàgina de metodologia (2026-12-23)
+
+> Secció afegida a la versió 1.19. Tanca la pàgina de metodologia pendent de la Fase 2.
+
+- Nova pàgina `/metodologia/` enllaçada al menú principal, a `que-es.astro` i a la pàgina d'espècies.
+- Contingut: objectiu i abast, fonts de dades, cobertura dels tres àmbits, tall del 23/03/2021, normalització d'espècies, territori pre-2021, definicions dels càlculs, arbres per habitant/km², any de plantació i edat, mapa i filtres, limitacions, reproducibilitat i enllaç a crèdits.
+
+---
+
+## 33. Arbres notables: llistat, fitxes, fotos i capa al mapa (2026-12-23)
+
+> Secció afegida a la versió 1.20. Implementa la secció 4 i la tasca de la Fase 4 d'arbres notables/emblemàtics.
+
+- **Fonts integrades i desduplicació:** dataset municipal d'arbres d'interès local (208), llista d'arbres monumentals de Catalunya secció Barcelonès via Viquipèdia (4, integrats als municipals corresponents per espècie i proximitat), curadoria pròpia (`pipeline/notables_curated.json`, alzina de Mossèn Cinto) i inventari viari amb `catalogacio = INTERÈS LOCAL` (682 files, 603 fusionades amb les fitxes existents i 79 afegides com a complement sense descripció ni foto).
+- **Pipeline:** `pipeline/fetch_reference.py` descarrega el wikitext de la Viquipèdia i en desa la secció Barcelonès a `dades/barcelones.wiki.json`; nou `pipeline/build_notables.py` genera `public/data/notable_trees.json` (288 registres; 160 amb foto, 209 amb descripció i 141 amb any estimat) i anota els recomptes a `quality_report.json`; `pipeline/build.py` el crida automàticament.
+- **Fitxa:** espècie, adreça, barri/districte, coordenades, any estimat amb font, protecció/codi, dimensions, codi d'inventari, descripció, fotos amb autoria/llicència i enllaços a les fonts.
+- **Fotos i llicències:** enllaços remots a Open Data BCN (llicència indicada per imatge; les fitxes municipals porten camps buits) i a Wikimedia Commons (CC BY-SA 4.0); cada foto mostra la seva atribució i enllaç a l'origen.
+- **Web:** nova pàgina `/arbres-notables/` amb llistat de targetes, cerca, filtres per districte/protecció/font, fitxa amb URL compartible `#id` i enllaç creuat des de la fitxa d'espècie (`/arbres-notables/?especie=`). Nova capa commutable «Arbres notables» al mapa general, clicable, amb fitxa resumida dins del panell i suport a `?notable=id`.
+- **Limitacions:** el dataset municipal són llocs/equipaments i de vegades arbredes o grups, no sempre un exemplar individual; la desduplicació de l'inventari és aproximada per proximitat i espècie; les imatges municipals no porten llicència explícita al camp corresponent.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1124,3 +1170,7 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-23 13:46h:** Versió 1.14. Actualitzat el frontmatter (`version: "1.14"` i `updated: 2026-12-23T13:46:00`). Afegida la secció 27: descàrrega del padró 2026, generació de `territory_metrics.json` i GeoJSON de barris/districtes, i nova targeta amb mapa coroplètic d'arbres per 1.000 habitants i per km².
 - **2026-12-23 14:39h:** Versió 1.15. Actualitzat el frontmatter (`version: "1.15"` i `updated: 2026-12-23T14:39:00`). Afegida la secció 28: targeta de guanyadors i perdedors amb rànquing per període i criteri, bump chart de top 10 i scatter mida vs canvi, respectant el filtre territorial.
 - **2026-12-23 14:45h:** Versió 1.16. Actualitzat el frontmatter (`version: "1.16"` i `updated: 2026-12-23T14:45:00`). Afegida la secció 29: retirat el bump chart de guanyadors i perdedors; es mantenen rànquing, titular dinàmic i scatter mida vs canvi.
+- **2026-12-23 14:49h:** Versió 1.17. Actualitzat el frontmatter (`version: "1.17"` i `updated: 2026-12-23T14:49:00`). Afegida la secció 30: publicació a GitHub Pages a https://papersvells.github.io/arbrat-barcelona/ amb ruta base configurable, helper de paths i `npm run deploy` cap a la branca `gh-pages`.
+- **2026-12-23 15:06h:** Versió 1.18. Actualitzat el frontmatter (`version: "1.18"` i `updated: 2026-12-23T15:06:00`). Afegida la secció 31: caché de dades compartida, inicialització diferida per visibilitat, catàleg `territories.json`, dades territorials sota demanda a `/especies/` i càrrega del GeoJSON actiu al mapa temàtic.
+- **2026-12-23 15:10h:** Versió 1.19. Actualitzat el frontmatter (`version: "1.19"` i `updated: 2026-12-23T15:10:00`). Afegida la secció 32: pàgina `/metodologia/` amb fonts, normalització, tall del 2021, definicions dels càlculs, limitacions i reproducibilitat.
+- **2026-12-23 15:27h:** Versió 1.20. Actualitzat el frontmatter (`version: "1.20"` i `updated: 2026-12-23T15:27:00`). Afegida la secció 33: arbres notables amb pipeline de quatre fonts desduplicades, pàgina `/arbres-notables/`, fitxes amb fotos i atribució i capa commutable al mapa.

@@ -1,0 +1,267 @@
+---
+import Base from '../layouts/Base.astro';
+import { withBase } from '../config/paths';
+---
+
+<Base
+  title="Metodologia"
+  description="Com es construeixen les dades, els càlculs i els gràfics de la web Arbrat de Barcelona."
+>
+  <div class="container">
+    <article class="page-content">
+      <header class="page-content__header">
+        <h1 class="page-content__title">Metodologia</h1>
+        <p>
+          Aquesta pàgina explica d’on surten les dades, com es normalitzen i com es calculen els
+          indicadors i els gràfics de la web. Les dades són obertes de l’Ajuntament de Barcelona i
+          no s’interpolen valors ni s’inventen posicions.
+        </p>
+      </header>
+
+      <section class="page-section" aria-labelledby="objectiu">
+        <h2 class="page-section__title" id="objectiu">Objectiu i abast</h2>
+        <p>
+          La web vol visualitzar l’evolució de l’arbrat de Barcelona entre el 2018 i el 2026 i
+          respondre preguntes sobre el total, la composició per espècies, la distribució territorial
+          i les tendències recents.
+        </p>
+        <p>
+          S’inclouen els tres inventaris municipals: <strong>viari</strong>, <strong>zona</strong> i
+          <strong>parcs</strong>, amb arbres i palmeres. El mapa i les ràtios territorials fan servir
+          el darrer trimestre comú disponible, <strong>2026_3T</strong>.
+        </p>
+      </section>
+
+      <section class="page-section" aria-labelledby="fonts">
+        <h2 class="page-section__title" id="fonts">Fonts de dades</h2>
+        <ul>
+          <li>
+            <strong>Inventaris trimestrals de l’arbrat</strong> d’Open Data BCN (viari, zona i
+            parcs), amb llicència CC BY 4.0 i atribució a l’Ajuntament de Barcelona.
+          </li>
+          <li>
+            <strong>Cartografia oficial d’unitats administratives</strong> (districtes i barris),
+            amb codis, noms i àrea oficial.
+          </li>
+          <li>
+            <strong>Padró municipal 2026</strong> per barris i seccions censals: 1.729.963 habitants
+            amb referència 2026-01-01.
+          </li>
+          <li>
+            <strong>Arbres d’interès local</strong> i altres dades de referència del repositori que
+            encara no s’utilitzen en aquesta versió de la web.
+          </li>
+        </ul>
+      </section>
+
+      <section class="page-section" aria-labelledby="ambits">
+        <h2 class="page-section__title" id="ambits">Els tres àmbits i la cobertura</h2>
+        <div class="timeline-table-wrap">
+          <table class="timeline-table">
+            <caption class="visually-hidden">Cobertura dels tres inventaris al darrer trimestre</caption>
+            <thead>
+              <tr>
+                <th scope="col">Àmbit</th>
+                <th scope="col">Primer trimestre</th>
+                <th scope="col">Exemplars 2026_3T</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Viari</th><td>2018_1T</td><td>145.034</td></tr>
+              <tr><th scope="row">Zona</th><td>2018_2T</td><td>43.902</td></tr>
+              <tr><th scope="row">Parcs</th><td>2021_1T</td><td>33.336</td></tr>
+              <tr><th scope="row">Total</th><td>—</td><td>222.272</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          La cobertura és desigual. Per això el gràfic resum del total es fa només amb l’arbrat
+          viari, l’únic inventari present als 35 trimestres (2018_1T–2026_3T). Quan es mostren tots
+          els àmbits, els trimestres sense dades d’un àmbit es tracten com a buits i no com a zero, i
+          els gràfics avisen quan la cobertura canvia.
+        </p>
+      </section>
+
+      <section class="page-section" aria-labelledby="tall">
+        <h2 class="page-section__title" id="tall">El tall metodològic del 23/03/2021</h2>
+        <p>
+          El 23 de març de 2021 hi ha un canvi metodològic en els inventaris municipals. A la sèrie
+          viari, el pas de 2020_4T a 2021_1T fa caure el recompte de 157.547 a 154.323 exemplars
+          (−3.224, −2,1 %). Per això els gràfics marquen aquest tall amb una línia vertical i les
+          comparacions que el travessen s’han de llegir amb cautela.
+        </p>
+      </section>
+
+      <section class="page-section" aria-labelledby="normalitzacio">
+        <h2 class="page-section__title" id="normalitzacio">Normalització d’espècies i noms</h2>
+        <p>
+          Els fitxers trimestrals han canviat d’esquema al llarg del temps: l’antic (2018–2020) fa
+          servir camps en majúscules, l’intermedi (2021_1T–2024_3T) camps en minúscules i l’actual
+          (2024_4T endavant) el prefix <code>cat_nom_*</code>. El pipeline els unifica tots.
+        </p>
+        <ul>
+          <li>
+            L’espècie s’identifica amb una clau basada en el <strong>nom científic normalitzat</strong>
+            (minúscules, espais normalitzats i <code>×</code> convertit en <code>x</code>).
+          </li>
+          <li>
+            S’apliquen sinònims coneguts, com ara les variants de <em>Platanus</em> i
+            <em>Melia azedarach</em>, per evitar duplicats.
+          </li>
+          <li>
+            Els noms buits, «None» o «-» es netegen; si no hi ha nom científic es fa servir el nom
+            català com a alternativa.
+          </li>
+          <li>
+            La interfície mostra el nom català o, si no n’hi ha, el científic. No es mostra el nom
+            castellà.
+          </li>
+          <li>
+            Amb les dades actuals hi ha <strong>742 espècies</strong>; els registres sense espècie
+            reconeixible es comptabilitzen a <code>quality_report.json</code>.
+          </li>
+        </ul>
+      </section>
+
+      <section class="page-section" aria-labelledby="territori">
+        <h2 class="page-section__title" id="territori">Territori: barris i districtes</h2>
+        <p>
+          Els codis de barri i districte de l’inventari coincideixen amb els de la cartografia
+          oficial i el padró. Els fitxers anteriors al 2021 no porten aquests codis; el pipeline els
+          deriva per herència del <code>codi</code> de l’arbre o amb un <em>spatial join</em> amb els
+          polígons oficials, i en desa la procedència al <code>quality_report.json</code>.
+        </p>
+        <p>
+          Els registres sense barri o districte conegut queden exclosos dels rànquings i de les
+          ràtios territorials (al darrer trimestre són 9 exemplars). Els districtes es calculen
+          sumant els seus barris.
+        </p>
+      </section>
+
+      <section class="page-section" aria-labelledby="calculs">
+        <h2 class="page-section__title" id="calculs">Definicions dels càlculs</h2>
+        <ul>
+          <li>
+            <strong>Exemplars:</strong> recompte de registres de l’inventari; no és una estimació.
+          </li>
+          <li>
+            <strong>Quota (%):</strong> percentatge de l’espècie sobre el total de la ciutat o, amb
+            el filtre territorial actiu, sobre el total del territori i àmbit seleccionats.
+          </li>
+          <li>
+            <strong>Índex:</strong> base 100 al primer trimestre disponible de cada sèrie (per al
+            viari, 2018_1T).
+          </li>
+          <li>
+            <strong>Períodes de comparació:</strong> darrer trimestre, darrer any, darrers 3 anys o
+            des del 2018.
+          </li>
+          <li>
+            <strong>Tendències:</strong> es comparen el darrer trimestre i el de fa tres anys i
+            s’exclouen les espècies que comencen a 0 o amb algun salt trimestral superior al 25 %,
+            per evitar que reclassificacions (com les <em>Washingtonia</em>) es confonguin amb
+            plantacions noves.
+          </li>
+          <li>
+            <strong>Guanyadors i perdedors:</strong> es pot ordenar per variació absoluta o
+            percentual; en percentual s’exclouen les espècies amb menys de 20 exemplars a l’inici i
+            les que comencen a 0 es mostren com a «nou».
+          </li>
+          <li>
+            <strong>Scatter:</strong> l’eix X (exemplars al final) és logarítmic i només inclou
+            espècies amb 20 exemplars o més a l’inici.
+          </li>
+        </ul>
+      </section>
+
+      <section class="page-section" aria-labelledby="ratios">
+        <h2 class="page-section__title" id="ratios">Arbres per habitant i per km²</h2>
+        <p>
+          Les ràtios creuen els exemplars de tots els àmbits disponibles al darrer trimestre amb el
+          padró 2026 i l’àrea oficial de la cartografia. El padró de 2026 s’aplica només a aquest
+          darrer trimestre i no retrospectivament a tota la sèrie.
+        </p>
+        <ul>
+          <li><strong>Arbres per 1.000 habitants</strong> = exemplars / població × 1.000.</li>
+          <li><strong>Arbres per km²</strong> = exemplars / àrea en km².</li>
+          <li>
+            Totals de ciutat: 222.272 exemplars, 1.729.963 habitants i 101,7 km², que donen 128,48
+            arbres per 1.000 habitants i 2.185,5 arbres/km².
+          </li>
+          <li>
+            Són ràtios orientatives: la cobertura dels tres inventaris no és igual a tots els barris.
+          </li>
+        </ul>
+      </section>
+
+      <section class="page-section" aria-labelledby="plantacio">
+        <h2 class="page-section__title" id="plantacio">Any de plantació i edat estimada</h2>
+        <p>
+          El camp <code>data_plantacio</code> es llegeix de l’últim trimestre comú. S’accepten dates
+          ISO (<code>2022-02-28</code>) i el format antic (<code>09/05/2017</code>). Les dates
+          buides, invàlides o fora de rang es compten com a no informades.
+        </p>
+        <p>
+          Amb les dades actuals hi ha 39.246 exemplars amb data declarada (17,7 %) i 183.026 sense.
+          L’edat estimada es calcula com l’any de referència menys l’any de plantació; és una
+          aproximació i no una edat oficial.
+        </p>
+      </section>
+
+      <section class="page-section" aria-labelledby="mapa">
+        <h2 class="page-section__title" id="mapa">Mapa i filtres</h2>
+        <ul>
+          <li>El mapa mostra només l’últim trimestre comú (2026_3T).</li>
+          <li>
+            Els punts es serveixen en tessel·les PMTiles: a z14 i superiors hi són tots els arbres;
+            a z10–z13 es fa un mostreig determinístic (1/16, 1/8, 1/4 i 1/2) per reduir el pes.
+          </li>
+          <li>
+            El filtre per espècie compara el camp científic normalitzat i té en compte els sinònims.
+          </li>
+          <li>
+            La cerca d’adreces consulta Nominatim (OpenStreetMap); la ubicació es calcula al
+            dispositiu i no s’envia enlloc.
+          </li>
+          <li>
+            El filtre territorial afecta la distribució, les tendències, el rànquing i el timeline;
+            el gràfic de total viari sempre mostra tota la ciutat.
+          </li>
+        </ul>
+      </section>
+
+      <section class="page-section" aria-labelledby="limitacions">
+        <h2 class="page-section__title" id="limitacions">Limitacions conegudes</h2>
+        <ul>
+          <li>Cobertura desigual dels inventaris i canvis d’etiquetatge o reclassificacions.</li>
+          <li>L’esquema actual no inclou mesures com alçada o diàmetre.</li>
+          <li>No s’ha integrat població històrica per calcular ràtios de trimestres anteriors.</li>
+          <li>Les dates de plantació són incompletes i algunes poden ser imprecises.</li>
+          <li>No s’interpolen dades ni es converteixen els buits en zero.</li>
+        </ul>
+      </section>
+
+      <section class="page-section" aria-labelledby="reproducibilitat">
+        <h2 class="page-section__title" id="reproducibilitat">Reproducibilitat i qualitat</h2>
+        <p>
+          El codi és obert al repositori
+          <a href="https://github.com/papersvells/arbrat-barcelona" rel="noreferrer">papersvells/arbrat-barcelona</a>.
+          El pipeline descarrega les dades, les normalitza i genera els agregats amb validació
+          automàtica:
+        </p>
+        <ul>
+          <li><code>pipeline/fetch.py</code>: descàrrega dels inventaris trimestrals.</li>
+          <li><code>pipeline/fetch_reference.py</code>: cartografia, padró i arbres d’interès local.</li>
+          <li><code>pipeline/build.py</code>: agregats, normalització i validació.</li>
+          <li><code>pipeline/build_tiles.py</code>: PMTiles del mapa.</li>
+          <li><code>pipeline/build_territory_metrics.py</code>: ràtios i cartografia web.</li>
+        </ul>
+        <p>
+          Les validacions (totals, cobertura d’espècies, territoris i dates de plantació) es desen a
+          <code>public/data/quality_report.json</code>. Les atribucions i llicències són a
+          <a href={withBase('credits/')}>crèdits</a>.
+        </p>
+      </section>
+    </article>
+  </div>
+</Base>

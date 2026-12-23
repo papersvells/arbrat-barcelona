@@ -1,3 +1,5 @@
+import { loadSpeciesData } from './data-store';
+import { whenNearViewport } from './lazy';
 import {
   getTerritoryData,
   getTerritorySelection,
@@ -282,9 +284,8 @@ async function initDistribution() {
   });
 
   try {
-    const response = await fetch(new URL('/data/species_timeseries.json', document.baseURI));
-    if (!response.ok) throw new Error('No s’han pogut carregar les espècies');
-    speciesData = (await response.json()) as SpeciesData;
+    speciesData = await loadSpeciesData<SpeciesData>();
+    if (getTerritorySelection()) await loadTerritoryData();
     render();
   } catch (error) {
     console.error(error);
@@ -295,8 +296,10 @@ async function initDistribution() {
   }
 }
 
+const start = () =>
+  whenNearViewport(document.getElementById('distribution'), () => void initDistribution());
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => void initDistribution());
+  document.addEventListener('DOMContentLoaded', start);
 } else {
-  void initDistribution();
+  start();
 }

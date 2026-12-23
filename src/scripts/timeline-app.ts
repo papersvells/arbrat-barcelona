@@ -1,3 +1,5 @@
+import { loadScopeData, loadSpeciesData } from './data-store';
+import { whenNearViewport } from './lazy';
 import {
   getTerritoryData,
   getTerritorySelection,
@@ -542,15 +544,11 @@ async function initTimeline() {
   });
 
   try {
-    const [speciesResponse, scopeResponse] = await Promise.all([
-      fetch(new URL('/data/species_timeseries.json', document.baseURI)),
-      fetch(new URL('/data/scope_timeseries.json', document.baseURI)),
+    [speciesData, scopeData] = await Promise.all([
+      loadSpeciesData<SpeciesData>(),
+      loadScopeData<ScopeData>(),
     ]);
-    if (!speciesResponse.ok || !scopeResponse.ok) {
-      throw new Error('No s’han pogut carregar les sèries de dades');
-    }
-    speciesData = (await speciesResponse.json()) as SpeciesData;
-    scopeData = (await scopeResponse.json()) as ScopeData;
+    if (getTerritorySelection()) await loadTerritoryData();
     selected = DEFAULT_SPECIES.filter((key) => key in speciesData!.species).slice(0, MAX_SPECIES);
     setStatus('');
     renderSelected();
@@ -562,8 +560,10 @@ async function initTimeline() {
   }
 }
 
+const start = () =>
+  whenNearViewport(document.getElementById('timeline'), () => void initTimeline());
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => void initTimeline());
+  document.addEventListener('DOMContentLoaded', start);
 } else {
-  void initTimeline();
+  start();
 }

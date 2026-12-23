@@ -1,3 +1,5 @@
+import { dataUrl } from '../config/paths';
+
 export type TerritoryScope = 'viari' | 'zona' | 'parcs' | 'total';
 export type Value = number | null;
 
@@ -346,7 +348,7 @@ let selection: TerritorySelection | null = null;
 export function loadTerritoryData(): Promise<TerritoryData> {
   if (data) return Promise.resolve(data);
   if (!loadPromise) {
-    loadPromise = fetch(new URL('/data/territory_timeseries.json', document.baseURI))
+    loadPromise = fetch(dataUrl('territory_timeseries.json'))
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json();

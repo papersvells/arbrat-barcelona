@@ -1,3 +1,5 @@
+import { loadSpeciesData } from './data-store';
+import { whenNearViewport } from './lazy';
 import {
   getTerritoryData,
   getTerritorySelection,
@@ -378,9 +380,8 @@ async function initTrends() {
   });
 
   try {
-    const response = await fetch(new URL('/data/species_timeseries.json', document.baseURI));
-    if (!response.ok) throw new Error('No s’han pogut carregar les sèries d’espècies');
-    speciesData = (await response.json()) as SpeciesData;
+    speciesData = await loadSpeciesData<SpeciesData>();
+    if (getTerritorySelection()) await loadTerritoryData();
     updateSeries();
     updateMethodNote();
     setStatus('');
@@ -394,8 +395,10 @@ async function initTrends() {
   }
 }
 
+const start = () =>
+  whenNearViewport(document.getElementById('trends'), () => void initTrends());
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => void initTrends());
+  document.addEventListener('DOMContentLoaded', start);
 } else {
-  void initTrends();
+  start();
 }

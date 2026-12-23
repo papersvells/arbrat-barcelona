@@ -1,3 +1,5 @@
+import { BASE_URL } from '../config/paths';
+import { loadJson } from './data-store';
 import { getTerritoryData, loadTerritoryData, type TerritoryData } from './territory-store';
 
 type Value = number | null;
@@ -117,6 +119,7 @@ async function initSpeciesPage() {
   const profile = document.getElementById('species-profile');
   const profileName = document.getElementById('species-profile-name');
   const profileNames = document.getElementById('species-profile-names');
+  const notablesLink = document.getElementById('species-notables-link') as HTMLAnchorElement | null;
   const profileStatus = document.getElementById('species-profile-status');
   const stats = document.getElementById('species-stats');
   const chartContainer = document.getElementById('species-chart');
@@ -154,6 +157,7 @@ async function initSpeciesPage() {
   let activeIndex = -1;
   let activeKey: string | null = null;
   let cityTotal = 0;
+  let territoryRequested = false;
 
   const setNote = (message: string) => {
     if (note) note.textContent = message;
@@ -397,6 +401,14 @@ async function initSpeciesPage() {
       scientific ? `Científic: ${scientific}` : '',
     ].filter(Boolean);
     profileNames.textContent = aliasParts.join(' · ');
+    if (notablesLink) {
+      if (scientific) {
+        notablesLink.href = `${BASE_URL}arbres-notables/?especie=${encodeURIComponent(scientific)}`;
+        notablesLink.hidden = false;
+      } else {
+        notablesLink.hidden = true;
+      }
+    }
 
     const sortedByTotal = [...entries].sort((a, b) => b.total - a.total);
     const rankIndex = sortedByTotal.findIndex((item) => item.key === key);
@@ -466,6 +478,22 @@ async function initSpeciesPage() {
     } else {
       districtsContainer.innerHTML = '<p class="control-note">Carregant dades territorials…</p>';
       barrisContainer.innerHTML = '<p class="control-note">Carregant dades territorials…</p>';
+      if (!territoryRequested) {
+        territoryRequested = true;
+        loadTerritoryData()
+          .then((data) => {
+            territoryData = data;
+            if (activeKey) renderProfile(activeKey);
+          })
+          .catch((error) => {
+            console.error(error);
+            territoryRequested = false;
+            districtsContainer.innerHTML =
+              '<p class="control-note">No s’han pogut carregar les dades territorials.</p>';
+            barrisContainer.innerHTML =
+              '<p class="control-note">No s’han pogut carregar les dades territorials.</p>';
+          });
+      }
     }
 
     if (plantingData) {
@@ -524,7 +552,7 @@ async function initSpeciesPage() {
     }
 
     if (mapLink) {
-      mapLink.href = `/?especie=${encodeURIComponent(key)}#mapa`;
+      mapLink.href = `${BASE_URL}?especie=${encodeURIComponent(key)}#mapa`;
     }
 
     const rows = quarters
@@ -611,15 +639,10 @@ async function initSpeciesPage() {
   });
 
   try {
-    const [speciesResponse, plantingResponse] = await Promise.all([
-      fetch(new URL('/data/species_timeseries.json', document.baseURI)),
-      fetch(new URL('/data/species_planting.json', document.baseURI)),
+    [speciesData, plantingData] = await Promise.all([
+      loadJson<SpeciesData>('species_timeseries.json'),
+      loadJson<SpeciesPlanting>('species_planting.json'),
     ]);
-    if (!speciesResponse.ok || !plantingResponse.ok) {
-      throw new Error('No s’han pogut carregar les dades de les espècies');
-    }
-    speciesData = (await speciesResponse.json()) as SpeciesData;
-    plantingData = (await plantingResponse.json()) as SpeciesPlanting;
     const lastIndex = speciesData.quarters.length - 1;
     cityTotal = Object.values(speciesData.species).reduce((sum, entry) => {
       const value = entry.values.total?.[lastIndex];
@@ -653,19 +676,6 @@ async function initSpeciesPage() {
     }
 
     setNote(activeKey ? '' : DEFAULT_NOTE);
-
-    loadTerritoryData()
-      .then((territory) => {
-        territoryData = territory;
-        if (activeKey) renderProfile(activeKey);
-      })
-      .catch((error) => {
-        console.error(error);
-        districtsContainer.innerHTML =
-          '<p class="control-note">No s’han pogut carregar les dades territorials.</p>';
-        barrisContainer.innerHTML =
-          '<p class="control-note">No s’han pogut carregar les dades territorials.</p>';
-      });
   } catch (error) {
     console.error(error);
     setNote('No s’han pogut carregar les dades de les espècies. Torna-ho a provar més tard.');

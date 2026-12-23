@@ -1,3 +1,5 @@
+import { loadJson } from './data-store';
+import { whenNearViewport } from './lazy';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { MAP_CONFIG } from '../config/map';
@@ -122,12 +124,35 @@ async function initTerritoryMetrics() {
   };
 
   let metrics: MetricsData | null = null;
-  let datasets: Record<Level, FeatureCollectionLike> | null = null;
+  let datasets: Partial<Record<Level, FeatureCollectionLike>> = {};
   let map: maplibregl.Map | null = null;
   let mapReady = false;
 
+  const GEO_FILES: Record<Level, string> = {
+    barris: 'territoris_barris.geojson',
+    districtes: 'territoris_districtes.geojson',
+  };
+
   const currentLevel = () => levelSelect.value as Level;
   const currentMetric = () => metricSelect.value as MetricKey;
+
+  const mergeCollection = (collection: FeatureCollectionLike, level: Level) => {
+    if (!metrics) return collection;
+    const rows = metrics[level];
+    for (const feature of collection.features) {
+      const code = String(feature.properties.codi ?? '');
+      const row = rows[code];
+      if (row) Object.assign(feature.properties, row);
+    }
+    return collection;
+  };
+
+  const ensureLevelData = async (level: Level) => {
+    if (!metrics) return;
+    if (datasets[level]) return;
+    const collection = await loadJson<FeatureCollectionLike>(GEO_FILES[level]);
+    datasets[level] = mergeCollection(collection, level);
+  };
 
   const renderLegend = (rows: MetricRow[], metric: MetricKey) => {
     const values = rows
@@ -186,8 +211,10 @@ async function initTerritoryMetrics() {
   };
 
   const renderMapData = () => {
-    if (!metrics || !datasets || !map || !mapReady) return;
+    if (!metrics || !map || !mapReady) return;
     const level = currentLevel();
+    const collection = datasets[level];
+    if (!collection) return;
     const metric = currentMetric();
     const rows = Object.values(metrics[level]);
     const values = rows
@@ -200,7 +227,7 @@ async function initTerritoryMetrics() {
       expression.push(value, colors[index + 1] ?? colors[colors.length - 1]);
     });
     const source = map.getSource('territory-metrics') as maplibregl.GeoJSONSource | undefined;
-    if (source) source.setData(datasets[level] as any);
+    if (source) source.setData(collection as any);
     if (map.getLayer('territory-metrics-fill')) {
       map.setPaintProperty('territory-metrics-fill', 'fill-color', expression as any);
     }
@@ -295,40 +322,38 @@ async function initTerritoryMetrics() {
     renderMapData();
   };
 
-  levelSelect.addEventListener('change', renderMapData);
+  levelSelect.addEventListener('change', async () => {
+    const level = currentLevel();
+    if (!datasets[level]) {
+      setStatus('Carregant cartografia…');
+      try {
+        await ensureLevelData(level);
+      } catch (error) {
+        console.error(error);
+        setStatus('No s’ha pogut carregar la cartografia. Torna-ho a provar més tard.');
+        return;
+      }
+      setStatus('');
+    }
+    renderMapData();
+  });
   metricSelect.addEventListener('change', renderMapData);
 
   try {
-    const [metricsResponse, barrisResponse, districtesResponse, styleResponse] = await Promise.all([
-      fetch(new URL('/data/territory_metrics.json', document.baseURI)),
-      fetch(new URL('/data/territoris_barris.geojson', document.baseURI)),
-      fetch(new URL('/data/territoris_districtes.geojson', document.baseURI)),
+    const activeLevel = currentLevel();
+    const [metricsData, styleResponse, activeCollection] = await Promise.all([
+      loadJson<MetricsData>('territory_metrics.json'),
       fetch(MAP_CONFIG.basemapStyleUrl, { headers: { Accept: 'application/json' } }),
+      loadJson<FeatureCollectionLike>(GEO_FILES[activeLevel]),
     ]);
-    if (
-      !metricsResponse.ok ||
-      !barrisResponse.ok ||
-      !districtesResponse.ok ||
-      !styleResponse.ok
-    ) {
-      throw new Error('No s’han pogut carregar les dades territorials');
+    if (!styleResponse.ok) {
+      throw new Error('No s’ha pogut carregar l’estil del mapa');
     }
-    metrics = (await metricsResponse.json()) as MetricsData;
-    const barris = (await barrisResponse.json()) as FeatureCollectionLike;
-    const districtes = (await districtesResponse.json()) as FeatureCollectionLike;
-    const basemapStyle = removePlaceLayers(await styleResponse.json());
-    const mergeMetrics = (collection: FeatureCollectionLike, rows: Record<string, MetricRow>) => {
-      for (const feature of collection.features) {
-        const code = String(feature.properties.codi ?? '');
-        const row = rows[code];
-        if (row) Object.assign(feature.properties, row);
-      }
-      return collection;
-    };
+    metrics = metricsData;
     datasets = {
-      barris: mergeMetrics(barris, metrics.barris),
-      districtes: mergeMetrics(districtes, metrics.districtes),
+      [activeLevel]: mergeCollection(activeCollection, activeLevel),
     };
+    const basemapStyle = removePlaceLayers(await styleResponse.json());
 
     map = new maplibregl.Map({
       container: mapContainer,
@@ -355,16 +380,16 @@ async function initTerritoryMetrics() {
     window.addEventListener('resize', () => map?.resize());
 
     setStatus('');
-    renderLegend(Object.values(metrics.barris), 'trees_per_1000_inhabitants');
-    renderTable(Object.values(metrics.barris), 'barris', 'trees_per_1000_inhabitants');
   } catch (error) {
     console.error(error);
     setStatus('No s’han pogut carregar el mapa temàtic. Torna-ho a provar més tard.');
   }
 }
 
+const start = () =>
+  whenNearViewport(document.getElementById('territory-metrics'), () => void initTerritoryMetrics());
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => void initTerritoryMetrics());
+  document.addEventListener('DOMContentLoaded', start);
 } else {
-  void initTerritoryMetrics();
+  start();
 }

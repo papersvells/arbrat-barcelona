@@ -1,3 +1,6 @@
+import { loadScopeData } from './data-store';
+import { whenNearViewport } from './lazy';
+
 type Value = number | null;
 
 interface ScopeData {
@@ -251,9 +254,7 @@ async function initTotals() {
   };
 
   try {
-    const response = await fetch(new URL('/data/scope_timeseries.json', document.baseURI));
-    if (!response.ok) throw new Error('No s’han pogut carregar les dades dels àmbits');
-    const data = (await response.json()) as ScopeData;
+    const data = await loadScopeData<ScopeData>();
     const points = buildPoints(data);
     renderSummary(points);
     renderChart(points);
@@ -273,8 +274,10 @@ async function initTotals() {
   }
 }
 
+const start = () =>
+  whenNearViewport(document.getElementById('totals-summary'), () => void initTotals());
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => void initTotals());
+  document.addEventListener('DOMContentLoaded', start);
 } else {
-  void initTotals();
+  start();
 }

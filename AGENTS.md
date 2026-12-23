@@ -24,6 +24,9 @@ Projecte: web estàtica interactiva sobre l'evolució de l'arbrat de Barcelona
   per aturar-lo: `astro preview stop` (o `npm run preview -- stop`).
 - Sempre que es compili o es reiniciï el preview, donar a l'usuari les URL de
   `http://localhost:4321/`, la de xarxa local i la de Tailscale que apareguin a la sortida.
+- Publicació a GitHub Pages: `export PATH="$HOME/.local/bin:$PATH"; npm run deploy`
+  (compila amb `BASE_PATH=/arbrat-barcelona/` i puja `dist/` a la branca `gh-pages`).
+  URL pública: https://papersvells.github.io/arbrat-barcelona/
 
 ## Datasets
 

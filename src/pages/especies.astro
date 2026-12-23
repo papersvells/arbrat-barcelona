@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { withBase } from '../config/paths';
 ---
 
 <Base
@@ -11,7 +12,8 @@ import Base from '../layouts/Base.astro';
       <h1 class="page-content__title">Espècies</h1>
       <p>
         Cerca una espècie per nom català o científic i consulta’n l’evolució, la quota, el rànquing,
-        on és més abundant i l’edat estimada a partir de l’any de plantació declarat.
+        on és més abundant i l’edat estimada a partir de l’any de plantació declarat. També pots
+        consultar la <a href={withBase('metodologia/')}>metodologia</a> de les dades i els càlculs.
       </p>
     </header>
 
@@ -53,6 +55,11 @@ import Base from '../layouts/Base.astro';
         <p class="species-profile__eyebrow">Fitxa d’espècie</p>
         <h2 class="species-profile__name" id="species-profile-name"></h2>
         <p class="species-profile__names" id="species-profile-names"></p>
+        <p>
+          <a class="button" id="species-notables-link" href="#" hidden>
+            Arbres notables d’aquesta espècie
+          </a>
+        </p>
       </header>
 
       <p class="control-note" id="species-profile-status" role="status" aria-live="polite" hidden></p>
@@ -86,7 +93,7 @@ import Base from '../layouts/Base.astro';
         </div>
 
         <p>
-          <a class="button" id="species-map-link" href="/#mapa">Veure aquesta espècie al mapa</a>
+          <a class="button" id="species-map-link" href={withBase('#mapa')}>Veure aquesta espècie al mapa</a>
         </p>
 
         <details class="timeline__table-wrap">

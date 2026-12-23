@@ -1,3 +1,5 @@
+import { loadScopeData, loadSpeciesData } from './data-store';
+import { whenNearViewport } from './lazy';
 import {
   getTerritoryData,
   getTerritorySelection,
@@ -505,15 +507,10 @@ async function initRanking() {
   });
 
   try {
-    const [speciesResponse, scopeResponse] = await Promise.all([
-      fetch(new URL('/data/species_timeseries.json', document.baseURI)),
-      fetch(new URL('/data/scope_timeseries.json', document.baseURI)),
+    [speciesData, scopeData] = await Promise.all([
+      loadSpeciesData<SpeciesData>(),
+      loadScopeData<ScopeData>(),
     ]);
-    if (!speciesResponse.ok || !scopeResponse.ok) {
-      throw new Error('No s’han pogut carregar les sèries');
-    }
-    speciesData = (await speciesResponse.json()) as SpeciesData;
-    scopeData = (await scopeResponse.json()) as ScopeData;
     if (getTerritorySelection()) {
       await loadTerritoryData();
     }
@@ -530,8 +527,10 @@ async function initRanking() {
   }
 }
 
+const start = () =>
+  whenNearViewport(document.getElementById('ranking'), () => void initRanking());
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => void initRanking());
+  document.addEventListener('DOMContentLoaded', start);
 } else {
-  void initRanking();
+  start();
 }

@@ -4,6 +4,8 @@
 // Si CARTO demana una clau, no l'escriguis en cap fitxer versionat: posa la
 // URL completa amb la clau a `.env` (ignorat per Git) com a
 // `PUBLIC_MAP_STYLE_URL`, o com a variable d'entorn del servei de publicació.
+import { dataUrl } from './paths';
+
 const DEFAULT_BASEMAP_STYLE_URL =
   'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
 
@@ -12,7 +14,7 @@ export const MAP_CONFIG = {
     (import.meta.env.PUBLIC_MAP_STYLE_URL as string | undefined) ||
     DEFAULT_BASEMAP_STYLE_URL,
 
-  treesPmtilesUrl: '/data/trees.pmtiles',
+  treesPmtilesUrl: dataUrl('trees.pmtiles'),
   treesSourceLayer: 'trees',
 
   // Límit de la ciutat (bretxa dels polígons oficials de Barcelona).

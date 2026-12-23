@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { withBase } from '../config/paths';
 ---
 
 <Base
@@ -43,7 +44,7 @@ import Base from '../layouts/Base.astro';
         </p>
         <p>
           No s’inventen dades ni posicions. Quan una dada no existeix, es mostrarà com a no
-          informada. Els crèdits i les atribucions són a la pàgina de <a href="/credits/">crèdits</a>.
+          informada. Els crèdits i les atribucions són a la pàgina de <a href={withBase('credits/')}>crèdits</a> i els detalls dels càlculs a <a href={withBase('metodologia/')}>metodologia</a>.
         </p>
       </section>
     </div>

@@ -1,9 +1,22 @@
-import {
-  getTerritoryData,
-  loadTerritoryData,
-  setTerritorySelection,
-  type TerritoryData,
-} from './territory-store';
+import { loadJson } from './data-store';
+import { setTerritorySelection } from './territory-store';
+
+interface DistrictOption {
+  codi: string;
+  nom: string;
+}
+
+interface BarriOption {
+  codi: string;
+  nom: string;
+  codi_districte: string;
+  nom_districte: string;
+}
+
+interface TerritoryCatalog {
+  districtes: DistrictOption[];
+  barris: BarriOption[];
+}
 
 const DEFAULT_NOTE = 'Filtre territorial per a la distribució, les tendències, el rànquing i el timeline';
 
@@ -15,40 +28,46 @@ async function initTerritoryFilter() {
   const note = document.getElementById('territory-note');
   if (!root || !districtSelect || !barriSelect) return;
 
-  let territoryData: TerritoryData | null = getTerritoryData();
+  let catalog: TerritoryCatalog | null = null;
   let loading = false;
-  let loaded = Boolean(territoryData);
+  let loaded = false;
 
   const setNote = (message: string) => {
     if (note) note.textContent = message;
   };
 
+  const barriByCode = () => new Map((catalog?.barris ?? []).map((item) => [item.codi, item]));
+  const districtByCode = () =>
+    new Map((catalog?.districtes ?? []).map((item) => [item.codi, item]));
+
   const updateNote = () => {
     const districtCode = districtSelect.value;
     const barriCode = barriSelect.value;
-    if (!territoryData || (!districtCode && !barriCode)) {
+    if (!catalog || (!districtCode && !barriCode)) {
       setNote(DEFAULT_NOTE);
       if (resetButton) resetButton.hidden = true;
       return;
     }
     if (barriCode) {
-      const barri = territoryData.getBarri(barriCode);
+      const barri = barriByCode().get(barriCode);
       if (barri) {
-        setNote(`Territori: ${barri.name} (${barri.districtName})`);
+        setNote(`Territori: ${barri.nom} (${barri.nom_districte})`);
         if (resetButton) resetButton.hidden = false;
         return;
       }
     }
-    const district = territoryData.listDistricts().find((item) => item.code === districtCode);
-    setNote(district ? `Districte: ${district.name}` : DEFAULT_NOTE);
+    const district = districtByCode().get(districtCode);
+    setNote(district ? `Districte: ${district.nom}` : DEFAULT_NOTE);
     if (resetButton) resetButton.hidden = !district;
   };
 
   const populateBarris = () => {
-    if (!territoryData) return;
+    if (!catalog) return;
     const districtCode = districtSelect.value;
     const currentBarri = barriSelect.value;
-    const barris = territoryData.listBarris(districtCode || undefined);
+    const barris = districtCode
+      ? catalog.barris.filter((item) => item.codi_districte === districtCode)
+      : catalog.barris;
     barriSelect.replaceChildren();
     const all = document.createElement('option');
     all.value = '';
@@ -57,27 +76,27 @@ async function initTerritoryFilter() {
     if (districtCode) {
       for (const barri of barris) {
         const option = document.createElement('option');
-        option.value = barri.code;
-        option.textContent = barri.name;
+        option.value = barri.codi;
+        option.textContent = barri.nom;
         barriSelect.appendChild(option);
       }
     } else {
       const groups = new Map<string, HTMLOptGroupElement>();
       for (const barri of barris) {
-        let group = groups.get(barri.districtCode);
+        let group = groups.get(barri.codi_districte);
         if (!group) {
           group = document.createElement('optgroup');
-          group.label = barri.districtName;
-          groups.set(barri.districtCode, group);
+          group.label = barri.nom_districte;
+          groups.set(barri.codi_districte, group);
         }
         const option = document.createElement('option');
-        option.value = barri.code;
-        option.textContent = barri.name;
+        option.value = barri.codi;
+        option.textContent = barri.nom;
         group.appendChild(option);
       }
       for (const group of groups.values()) barriSelect.appendChild(group);
     }
-    if (currentBarri && barris.some((barri) => barri.code === currentBarri)) {
+    if (currentBarri && barris.some((item) => item.codi === currentBarri)) {
       barriSelect.value = currentBarri;
     } else if (districtCode && currentBarri) {
       barriSelect.value = '';
@@ -85,20 +104,20 @@ async function initTerritoryFilter() {
   };
 
   const populateDistricts = () => {
-    if (!territoryData) return;
+    if (!catalog) return;
     const current = districtSelect.value;
     districtSelect.replaceChildren();
     const all = document.createElement('option');
     all.value = '';
     all.textContent = 'Tots els districtes';
     districtSelect.appendChild(all);
-    for (const district of territoryData.listDistricts()) {
+    for (const district of catalog.districtes) {
       const option = document.createElement('option');
-      option.value = district.code;
-      option.textContent = district.name;
+      option.value = district.codi;
+      option.textContent = district.nom;
       districtSelect.appendChild(option);
     }
-    if (territoryData.listDistricts().some((district) => district.code === current)) {
+    if (catalog.districtes.some((item) => item.codi === current)) {
       districtSelect.value = current;
     }
     populateBarris();
@@ -107,15 +126,15 @@ async function initTerritoryFilter() {
   const ensureLoaded = async () => {
     if (loaded || loading) return;
     loading = true;
-    setNote('Carregant dades territorials…');
+    setNote('Carregant territoris…');
     try {
-      territoryData = await loadTerritoryData();
+      catalog = await loadJson<TerritoryCatalog>('territories.json');
       loaded = true;
       populateDistricts();
       updateNote();
     } catch (error) {
       console.error(error);
-      setNote('No s’han pogut carregar les dades territorials. Torna-ho a provar més tard.');
+      setNote('No s’han pogut carregar els territoris. Torna-ho a provar més tard.');
     } finally {
       loading = false;
     }
@@ -138,19 +157,19 @@ async function initTerritoryFilter() {
     applySelection();
   });
   barriSelect.addEventListener('change', () => {
-    if (barriSelect.value && territoryData) {
-      const barri = territoryData.getBarri(barriSelect.value);
-      if (barri && districtSelect.value !== barri.districtCode) {
-        districtSelect.value = barri.districtCode;
+    if (barriSelect.value && catalog) {
+      const barri = barriByCode().get(barriSelect.value);
+      if (barri && districtSelect.value !== barri.codi_districte) {
+        districtSelect.value = barri.codi_districte;
         populateBarris();
-        barriSelect.value = barri.code;
+        barriSelect.value = barri.codi;
       }
     }
     applySelection();
   });
   resetButton?.addEventListener('click', () => {
     districtSelect.value = '';
-    if (territoryData) populateBarris();
+    if (catalog) populateBarris();
     barriSelect.value = '';
     applySelection();
   });
@@ -163,7 +182,7 @@ async function initTerritoryFilter() {
           void ensureLoaded();
         }
       },
-      { rootMargin: '200px' },
+      { rootMargin: '300px 0px' },
     );
     observer.observe(root);
   } else {

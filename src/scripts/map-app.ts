@@ -1,3 +1,5 @@
+import { loadSpeciesData } from './data-store';
+import { BASE_URL, dataUrl } from '../config/paths';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Protocol } from 'pmtiles';
@@ -94,6 +96,28 @@ function sanitizeBasemapStyle(rawStyle: any, treesUrl: string): any {
       },
     },
     {
+      id: 'notables',
+      type: 'circle',
+      source: 'notables',
+      paint: {
+        'circle-color': '#8a4b08',
+        'circle-opacity': 0.95,
+        'circle-radius': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          10,
+          4.5,
+          14,
+          6,
+          17,
+          8,
+        ],
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 2,
+      },
+    },
+    {
       id: 'selected-tree',
       type: 'circle',
       source: 'selected-tree',
@@ -126,6 +150,10 @@ function sanitizeBasemapStyle(rawStyle: any, treesUrl: string): any {
       attribution: MAP_CONFIG.treeAttribution,
     },
     'selected-tree': {
+      type: 'geojson',
+      data: EMPTY_FC,
+    },
+    notables: {
       type: 'geojson',
       data: EMPTY_FC,
     },
@@ -176,6 +204,13 @@ function setupTreeSheet(map: maplibregl.Map) {
     if (row) row.hidden = missing;
   };
 
+  const notable = document.getElementById('tree-notable');
+  const notableName = document.getElementById('tree-notable-name');
+  const notableMeta = document.getElementById('tree-notable-meta');
+  const notablePhoto = document.getElementById('tree-notable-photo') as HTMLImageElement | null;
+  const notableDescription = document.getElementById('tree-notable-description');
+  const notableLink = document.getElementById('tree-notable-link') as HTMLAnchorElement | null;
+
   let selectedSource: maplibregl.GeoJSONSource | null = null;
   const updateSelectedSource = (data: any) => {
     if (!selectedSource) {
@@ -189,12 +224,15 @@ function setupTreeSheet(map: maplibregl.Map) {
     if (eyebrow) eyebrow.textContent = 'Cap arbre seleccionat';
     if (empty) empty.hidden = false;
     if (details) details.hidden = true;
+    if (notable) notable.hidden = true;
     delete sheet.dataset.hasSelection;
     updateSelectedSource(EMPTY_FC);
   };
 
   const selectTree = (feature: TreeFeature) => {
     const props = feature.properties || {};
+    if (notable) notable.hidden = true;
+    if (details) details.hidden = false;
     setField('codi', props.codi);
     setField('especie', text(props.catala) || text(props.cientific));
     setField('cientific', props.cientific);
@@ -266,6 +304,49 @@ function setupTreeSheet(map: maplibregl.Map) {
     map.getCanvas().style.cursor = '';
   });
   clearSelection();
+
+  const showNotable = (tree: any) => {
+    if (!notable) return;
+    updateSelectedSource(EMPTY_FC);
+    if (eyebrow) eyebrow.textContent = 'Arbre notable seleccionat';
+    if (empty) empty.hidden = true;
+    if (details) details.hidden = true;
+    notable.hidden = false;
+    if (notableName) notableName.textContent = text(tree.nom) || 'Arbre notable';
+    const metaParts = [
+      [text(tree.catala), text(tree.cientific)].filter(Boolean).join(' · '),
+      [text(tree.adreca), text(tree.barri), text(tree.districte)].filter(Boolean).join(' · '),
+      text(tree.proteccio),
+    ].filter(Boolean);
+    if (notableMeta) notableMeta.textContent = metaParts.join(' — ');
+    const description = text(tree.descripcio);
+    if (notableDescription) {
+      notableDescription.textContent =
+        description.length > 280 ? `${description.slice(0, 277).trimEnd()}…` : description;
+      notableDescription.hidden = !description;
+    }
+    const photo = Array.isArray(tree.fotos) && tree.fotos.length ? tree.fotos[0] : null;
+    if (notablePhoto) {
+      const src = photo ? text(photo.thumb) || text(photo.url) : '';
+      if (src) {
+        notablePhoto.src = src;
+        notablePhoto.alt = text(tree.nom);
+        notablePhoto.hidden = false;
+        notablePhoto.onerror = () => {
+          notablePhoto.hidden = true;
+        };
+      } else {
+        notablePhoto.hidden = true;
+        notablePhoto.removeAttribute('src');
+      }
+    }
+    if (notableLink) {
+      notableLink.href = `${BASE_URL}arbres-notables/#${encodeURIComponent(text(tree.id))}`;
+    }
+    sheet.dataset.hasSelection = 'true';
+  };
+
+  return { showNotable };
 }
 
 function setupLocateButton(map: maplibregl.Map) {
@@ -640,9 +721,7 @@ function setupSpeciesFilter(map: maplibregl.Map) {
 
   void (async () => {
     try {
-      const response = await fetch(new URL('/data/species_timeseries.json', document.baseURI));
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = (await response.json()) as {
+      const data = await loadSpeciesData<{
         species: Record<
           string,
           {
@@ -652,7 +731,7 @@ function setupSpeciesFilter(map: maplibregl.Map) {
             values?: { total?: Array<number | null> };
           }
         >;
-      };
+      }>();
       entries = Object.entries(data.species).map(([key, entry]) => {
         const scientific = text(entry.scientific) || key;
         const catalan = text(entry.catalan);
@@ -677,6 +756,118 @@ function setupSpeciesFilter(map: maplibregl.Map) {
       setNote('No s’ha pogut carregar la llista d’espècies. Torna-ho a provar més tard.');
     }
   })();
+}
+
+function setupNotables(
+  map: maplibregl.Map,
+  sheet: { showNotable: (tree: any) => void } | null,
+) {
+  const toggle = document.getElementById('notables-toggle') as HTMLButtonElement | null;
+  const note = document.getElementById('notables-toggle-note');
+  let visible = true;
+  let byId = new Map<string, any>();
+
+  const setNote = (message: string) => {
+    if (note) note.textContent = message;
+  };
+  const setVisible = (value: boolean) => {
+    visible = value;
+    if (map.getLayer('notables')) {
+      map.setLayoutProperty('notables', 'visibility', value ? 'visible' : 'none');
+    }
+    if (toggle) {
+      toggle.setAttribute('aria-pressed', String(value));
+      toggle.textContent = value ? 'Arbres notables' : 'Mostra els arbres notables';
+    }
+    setNote(value ? 'Capa de punts notables activada' : 'Capa de punts notables amagada');
+  };
+  toggle?.addEventListener('click', () => setVisible(!visible));
+
+  const findNotableAt = (point: maplibregl.Point) => {
+    if (!visible || !map.getLayer('notables')) return null;
+    const radius = 12;
+    const box: [maplibregl.PointLike, maplibregl.PointLike] = [
+      [point.x - radius, point.y - radius],
+      [point.x + radius, point.y + radius],
+    ];
+    const features = map.queryRenderedFeatures(box, { layers: ['notables'] }) as any[];
+    if (!features.length) return null;
+    let best = features[0];
+    let bestDistance = Infinity;
+    for (const feature of features) {
+      const coords = feature.geometry?.type === 'Point' ? feature.geometry.coordinates : null;
+      if (!coords) continue;
+      const projected = map.project([coords[0], coords[1]]);
+      const distance = Math.hypot(projected.x - point.x, projected.y - point.y);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = feature;
+      }
+    }
+    const id = text(best.properties?.id);
+    return byId.get(id) || best.properties || null;
+  };
+
+  map.on('click', (event) => {
+    const tree = findNotableAt(event.point);
+    if (tree) sheet?.showNotable(tree);
+  });
+  map.on('mousemove', (event) => {
+    if (!visible || !map.getLayer('notables')) return;
+    const tree = findNotableAt(event.point);
+    if (tree) map.getCanvas().style.cursor = 'pointer';
+  });
+  map.on('mouseleave', 'notables', () => {
+    map.getCanvas().style.cursor = '';
+  });
+
+  void (async () => {
+    try {
+      const response = await fetch(dataUrl('notable_trees.json'), {
+        headers: { Accept: 'application/json' },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      const trees = Array.isArray(data.trees) ? data.trees : [];
+      byId = new Map(trees.map((tree: any) => [text(tree.id), tree]));
+      const fc = {
+        type: 'FeatureCollection',
+        features: trees
+          .filter((tree: any) => Number.isFinite(tree.lat) && Number.isFinite(tree.lon))
+          .map((tree: any) => ({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [tree.lon, tree.lat] },
+            properties: { id: tree.id, nom: tree.nom },
+          })),
+      };
+      const apply = () => {
+        const source = map.getSource('notables');
+        if (source && 'setData' in source) (source as maplibregl.GeoJSONSource).setData(fc as any);
+        else map.once('load', apply);
+        if (map.getLayer('notables')) {
+          map.setLayoutProperty('notables', 'visibility', visible ? 'visible' : 'none');
+        }
+      };
+      if (map.isStyleLoaded()) apply();
+      else map.once('load', apply);
+
+      const requested = new URLSearchParams(window.location.search).get('notable');
+      if (requested && byId.has(requested)) {
+        const tree = byId.get(requested);
+        const go = () => {
+          map.flyTo({ center: [tree.lon, tree.lat], zoom: 16, duration: 900, essential: true });
+          sheet?.showNotable(tree);
+        };
+        if (map.isStyleLoaded()) go();
+        else map.once('load', go);
+      }
+    } catch (error) {
+      console.error(error);
+      setNote('No s’han pogut carregar els arbres notables.');
+    }
+  })();
+
+  setVisible(true);
 }
 
 async function initMap() {
@@ -717,7 +908,8 @@ async function initMap() {
       'top-right',
     );
 
-    setupTreeSheet(map);
+    const sheet = setupTreeSheet(map);
+    setupNotables(map, sheet);
     setupLocateButton(map);
     setupStreetSearch(map);
     setupSpeciesFilter(map);

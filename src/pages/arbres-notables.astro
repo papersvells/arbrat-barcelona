@@ -1,0 +1,95 @@
+---
+import Base from '../layouts/Base.astro';
+import { withBase } from '../config/paths';
+---
+
+<Base
+  title="Arbres notables"
+  description="Llistat i fitxes dels arbres notables, emblemàtics i monumentals de Barcelona amb fotos, protecció i enllaços a les fonts."
+>
+  <div class="container notables-page">
+    <header class="page-content__header">
+      <h1 class="page-content__title">Arbres notables</h1>
+      <p>
+        Arbres i arbredes d’interès local, monumentals i emblemàtics de Barcelona. El llistat
+        combina el dataset municipal d’arbres d’interès local, la llista d’arbres monumentals de
+        Catalunya (secció del Barcelonès, via Viquipèdia), una selecció curada de casos
+        documentats i els exemplars marcats com a <em>interès local</em> a l’inventari viari.
+      </p>
+      <p class="control-note">
+        Els registres municipals són llocs o equipaments (de vegades arbredes o grups d’arbres), no
+        sempre un exemplar individual. La capa també és disponible al
+        <a href={withBase('')}>mapa general</a>.
+      </p>
+    </header>
+
+    <section class="notables-controls" aria-label="Filtres del llistat d’arbres notables">
+      <div class="control-group">
+        <label for="notables-search">Cerca</label>
+        <input
+          class="form-control"
+          id="notables-search"
+          type="search"
+          placeholder="Nom, espècie, barri o carrer"
+          autocomplete="off"
+        />
+      </div>
+      <div class="control-group">
+        <label for="notables-district">Districte</label>
+        <select class="form-control" id="notables-district">
+          <option value="">Tots els districtes</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="notables-protection">Protecció</label>
+        <select class="form-control" id="notables-protection">
+          <option value="">Totes les categories</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="notables-source">Font principal</label>
+        <select class="form-control" id="notables-source">
+          <option value="">Totes les fonts</option>
+          <option value="municipal">Fitxa municipal (Open Data BCN)</option>
+          <option value="wiki">Arbre monumental (Viquipèdia)</option>
+          <option value="curadoria">Curadoria</option>
+          <option value="inventari">Inventari viari</option>
+        </select>
+      </div>
+      <button class="button" id="notables-reset" type="button">Neteja els filtres</button>
+    </section>
+
+    <p class="control-note" id="notables-status" role="status" aria-live="polite">
+      Carregant els arbres notables…
+    </p>
+
+    <div class="notables-layout">
+      <div class="notables-list-wrap">
+        <ol class="notables-list" id="notables-list"></ol>
+        <button class="button" id="notables-more" type="button" hidden>
+          Mostra’n més
+        </button>
+      </div>
+
+      <aside
+        class="notable-detail"
+        id="notable-detail"
+        aria-live="polite"
+        aria-label="Fitxa de l’arbre seleccionat"
+        hidden
+      ></aside>
+    </div>
+
+    <p class="method-note">
+      Les coordenades i les dades de cada fitxa provenen de la font indicada. Les fotos del
+      dataset municipal són enllaços remots a Open Data BCN amb la llicència indicada a cada
+      imatge; les imatges de la Viquipèdia enllacen a Wikimedia Commons, on consta l’autoria i la
+      llicència (CC BY-SA). A la pàgina de <a href={withBase('credits/')}>crèdits</a> hi ha les
+      atribucions generals.
+    </p>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/notables-app';
+</script>
