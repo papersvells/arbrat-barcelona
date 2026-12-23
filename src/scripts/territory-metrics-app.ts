@@ -2,7 +2,7 @@ import { loadJson } from './data-store';
 import { whenNearViewport } from './lazy';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { MAP_CONFIG } from '../config/map';
+import { MAP_CONFIG, mapPerformanceOptions } from '../config/map';
 import { removePlaceLayers } from '../config/basemap';
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
@@ -369,6 +369,7 @@ async function initTerritoryMetrics() {
       attributionControl: true,
       bounds: MAP_CONFIG.bounds,
       fitBoundsOptions: { padding: 16, maxZoom: 11.5 },
+      ...mapPerformanceOptions(),
     });
     map.touchZoomRotate.disableRotation();
     map.addControl(

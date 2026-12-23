@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.21"
+version: "1.23"
 created: 2026-12-17T21:06:00
-updated: 2026-12-23T16:30:00
+updated: 2026-12-23T23:18:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -414,45 +414,45 @@ AGENTS.md           # instruccions breus per a agents
 
 ### Fase 0 — Decisions i preparació
 
-- [ ] Confirmar abast inicial (MVP viari + model dels tres àmbits).
-- [ ] Confirmar stack frontend i llibreria de mapa (Leaflet vs MapLibre).
-- [ ] Confirmar hostatge (GitHub Pages `papersvells`).
-- [ ] Revisar i resoldre les decisions obertes de la secció 11.
+- [x] Confirmar abast inicial (MVP viari + model dels tres àmbits).
+- [x] Confirmar stack frontend i llibreria de mapa (Leaflet vs MapLibre).
+- [x] Confirmar hostatge (GitHub Pages `papersvells`).
+- [ ] Revisar i resoldre les decisions obertes de la secció 11. *(Tancades totes menys la 8: classificació autòctona/exòtica.)*
 
 ### Fase 1 — Pipeline i model de dades
 
-- [ ] Crear estructura del repositori i scripts de descàrrega amb cache.
-- [ ] Implementar normalització d'espècies, noms i camps antics/nous.
-- [ ] Integrar viari, zona i parcs amb columna `ambit`.
-- [ ] Incorporar cartografia de barris/districtes i padró 2026.
-- [ ] Generar agregats JSON i validar totals contra els fitxers originals.
+- [x] Crear estructura del repositori i scripts de descàrrega amb cache.
+- [x] Implementar normalització d'espècies, noms i camps antics/nous.
+- [x] Integrar viari, zona i parcs amb columna `ambit`.
+- [x] Incorporar cartografia de barris/districtes i padró 2026.
+- [x] Generar agregats JSON i validar totals contra els fitxers originals.
 - [x] Detectar substitucions per ubicació entre trimestres i calcular-ne la confiança.
-- [ ] Extreure candidats a arbres emblemàtics/notables i preparar la integració de fotos amb llicència.
-- [ ] Documentar decisions de normalització i informe de qualitat.
+- [x] Extreure candidats a arbres emblemàtics/notables i preparar la integració de fotos amb llicència.
+- [x] Documentar decisions de normalització i informe de qualitat.
 
 ### Fase 2 — MVP web (viari)
 
-- [ ] Configurar Vite + Svelte + Observable Plot.
-- [ ] Implementar timeline amb mètrica absoluta/quota/índex.
-- [ ] Afegir selector d'espècies, filtre de districte/barri i reproducció temporal.
-- [ ] Marcar el tall de 2021 i afegir pàgina de metodologia.
-- [ ] Desplegar una primera versió estàtica.
+- [x] Configurar Vite + Svelte + Observable Plot. *(Esmenat: Astro + TypeScript + SVG, secció 18.1.)*
+- [x] Implementar timeline amb mètrica absoluta/quota/índex.
+- [ ] Afegir selector d'espècies, filtre de districte/barri i reproducció temporal. *(Fets selector d'espècies i filtre territorial; falta reproducció temporal.)*
+- [x] Marcar el tall de 2021 i afegir pàgina de metodologia.
+- [x] Desplegar una primera versió estàtica.
 
 ### Fase 3 — Exploració, comparació i fitxes
 
-- [ ] Rànquing i guanyadors/perdedors amb bump chart i scatter.
+- [x] Rànquing i guanyadors/perdedors amb bump chart i scatter. *(Bump chart retirat expressament, secció 29; rànquing i scatter fets.)*
 - [ ] Comparador de dos moments/territoris.
-- [ ] Cercador i fitxa d'espècie.
-- [ ] Permalinks, exportació PNG i descàrrega CSV.
-- [ ] Selector d'àmbit amb zona i parcs.
+- [x] Cercador i fitxa d'espècie.
+- [ ] Permalinks, exportació PNG i descàrrega CSV. *(Permalinks fets; falten exportació PNG i descàrrega CSV.)*
+- [x] Selector d'àmbit amb zona i parcs.
 
 ### Fase 4 — Mapes, territori i arbres notables
 
-- [ ] Precalcular agregats per barri/graella i punts per espècie.
-- [ ] Implementar mapa amb selector temporal, d'espècie i d'àmbit.
-- [ ] Integrar cartografia de barris/districtes i mètriques per habitant/km².
-- [ ] Implementar llistat, fitxes i capa de mapa d'arbres notables/emblemàtics amb fotos i atribució.
-- [ ] Optimitzar càrrega i rendiment per a mòbils.
+- [ ] Precalcular agregats per barri/graella i punts per espècie. *(Fets barri/districte i punts per espècie; falta graella.)*
+- [ ] Implementar mapa amb selector temporal, d'espècie i d'àmbit. *(Fet filtre per espècie; falten selector temporal i d'àmbit.)*
+- [x] Integrar cartografia de barris/districtes i mètriques per habitant/km².
+- [x] Implementar llistat, fitxes i capa de mapa d'arbres notables/emblemàtics amb fotos i atribució.
+- [x] Optimitzar càrrega i rendiment per a mòbils. *(Fases 1 i 2 fetes, seccions 31 i 36.)*
 
 ### Fase 5 — Anàlisi avançada
 
@@ -460,7 +460,7 @@ AGENTS.md           # instruccions breus per a agents
 - [x] Substitucions per ubicació: matriu de transicions, fluxos, mapa i validació d'una mostra.
 - [ ] Diversitat (Shannon/Simpson) i concentració per territori.
 - [ ] Arbres vs palmeres, categories i catalogació.
-- [ ] Plantacions i edat declarada amb els tres nivells d'edat.
+- [ ] Plantacions i edat declarada amb els tres nivells d'edat. *(Fets any de plantació i edat estimada a `/especies/`; falten els tres nivells complets i la distribució global.)*
 - [ ] Reg i aigua després de revisar la qualitat.
 
 ### Fase 6 — Creuaments amb altres datasets i narratives
@@ -710,13 +710,13 @@ Per arribar abans a una primera versió pública, la Fase 1 es divideix:
 
 **Fase 1A — Pipeline mínim i agregats del timeline (proper pas):**
 
-- [ ] Crear estructura del repositori, `.gitignore` i `requirements.txt`.
-- [ ] Script de descàrrega reproduïble amb manifest, cache i opció de només alguns trimestres.
-- [ ] Normalització d'espècies, noms i camps antics/nous.
-- [ ] Integrar viari, zona i parcs amb columna `ambit`.
-- [ ] Derivar barri/districte pre-2021 (herència per `codi` + *spatial join*) amb procedència.
-- [ ] Generar agregats JSON de `scope_timeseries`, `species_timeseries` i `territory_timeseries`.
-- [ ] Validar totals contra els fitxers originals i generar informe de qualitat.
+- [x] Crear estructura del repositori, `.gitignore` i `requirements.txt`.
+- [x] Script de descàrrega reproduïble amb manifest, cache i opció de només alguns trimestres.
+- [x] Normalització d'espècies, noms i camps antics/nous.
+- [x] Integrar viari, zona i parcs amb columna `ambit`.
+- [x] Derivar barri/districte pre-2021 (herència per `codi` + *spatial join*) amb procedència.
+- [x] Generar agregats JSON de `scope_timeseries`, `species_timeseries` i `territory_timeseries`.
+- [x] Validar totals contra els fitxers originals i generar informe de qualitat.
 
 **Fase 1B — Es mouen a fases posteriors:**
 
@@ -1164,6 +1164,32 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 35. Reconciliació de caselles de les fases (2026-12-23)
+
+> Secció afegida a la versió 1.22. Actualitza les caselles de la secció 9 i de la Fase 1A (secció 15.3) perquè reflecteixin l'estat real documentat a les seccions 16–34, sense eliminar ni reescriure contingut anterior.
+
+- **Fases 0 i 1:** completades (pipeline, normalització, tres àmbits, territoris pre-2021, cartografia, padró 2026, agregats, validació, arbres notables i documentació de qualitat). De la secció 11 només queda oberta la decisió 8 (classificació autòctona/exòtica).
+- **Fase 2:** completada excepte la reproducció temporal del timeline. La casella de stack es marca com a esmenada (Astro + TypeScript + SVG, secció 18.1).
+- **Fase 3:** fets rànquing/scatter (bump chart retirat, secció 29), cercador i fitxa d'espècie, permalinks i selector d'àmbit. Queden pendents el comparador de dos moments/territoris i l'exportació PNG i descàrrega CSV.
+- **Fase 4:** fets cartografia i ràtios, arbres notables i primera fase d'optimització mòbil. Queden pendents els agregats per graella, el selector temporal i el filtre d'àmbit al mapa (el filtre per espècie ja hi és).
+- **Fase 5:** feta només la de substitucions. Queden pendents altes/baixes per `codi`, diversitat (Shannon/Simpson), arbres vs palmeres/categories/catalogació, plantacions i edat en els tres nivells complets, i reg i aigua.
+- **Fases 6 i 7:** sense canvis; continuen pendents els creuaments amb altres datasets, les narratives, la classificació autòctona/exòtica, el poliment final (accessibilitat, SEO, documentació/llicències, validació) i el llançament i comunicació.
+
+---
+
+## 36. Optimització de càrrega per a mòbils (Fase 2) (2026-12-23)
+
+> Secció afegida a la versió 1.23. Completa la tasca de rendiment mòbil de la Fase 4 amb la segona fase d'optimització.
+
+- **Opcions de MapLibre per mòbil:** nou helper `mapPerformanceOptions()` a `src/config/map.ts` (pixel ratio limitat a 2, memòria de tessel·les reduïda a 40 en mòbil, `fadeDuration: 0`, sense antialias i sense refrescar tessel·les caducades) aplicat al mapa principal, al mapa temàtic i al mapa de substitucions. També s'ha afegit `preconnect` a CARTO a `Base.astro`.
+- **Mapa principal:** `notable_trees.json` (424 KB) i la capa d'arbres notables ja no es carreguen a l'inici; es difereixen fins que el mapa és a punt (`requestIdleCallback` amb timeout de 2,5 s) o fins que l'usuari activa la capa. Si la URL porta `?notable=`, es carrega immediatament.
+- **Pàgina `/substitucions/`:** MapLibre ara és un `import()` dinàmic i el mapa s'inicialitza només quan és a prop de la vista (`whenNearViewport`). El bundle inicial de la pàgina baixa de ~1 MB a ~12 KB de JS propis i deixa de carregar el motor del mapa si l'usuari no hi arriba. El mapa també usa les opcions de rendiment mòbil.
+- **Pàgina `/especies/`:** `species_planting.json` (64 KB) ja no es demana a l'inici; es carrega sota demanda en obrir una fitxa d'espècie.
+- **Pàgina `/arbres-notables/`:** les targetes usen `content-visibility: auto` amb mida intrínseca per reduir el cost de pintat del llistat llarg en mòbil (les imatges ja eren `loading="lazy"`).
+- **Verificació:** `npm run build` correcte; el JS inicial de `/substitucions/` ja no inclou maplibre-gl.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1188,3 +1214,5 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-23 15:10h:** Versió 1.19. Actualitzat el frontmatter (`version: "1.19"` i `updated: 2026-12-23T15:10:00`). Afegida la secció 32: pàgina `/metodologia/` amb fonts, normalització, tall del 2021, definicions dels càlculs, limitacions i reproducibilitat.
 - **2026-12-23 15:27h:** Versió 1.20. Actualitzat el frontmatter (`version: "1.20"` i `updated: 2026-12-23T15:27:00`). Afegida la secció 33: arbres notables amb pipeline de quatre fonts desduplicades, pàgina `/arbres-notables/`, fitxes amb fotos i atribució i capa commutable al mapa.
 - **2026-12-23 16:30h:** Versió 1.21. Actualitzat el frontmatter (`version: "1.21"` i `updated: 2026-12-23T16:30:00`). Afegida la secció 34: substitucions per ubicació a l'inventari viari (3 m, 2 trimestres, tall 2021 exclòs), pipeline `build_replacements.py`, pàgina `/substitucions/`, validació d'una mostra de 60 casos i tancament de la tasca a la Fase 5.
+- **2026-12-23 23:14h:** Versió 1.22. Actualitzat el frontmatter (`version: "1.22"` i `updated: 2026-12-23T23:14:00`). Afegida la secció 35: reconciliació de les caselles de la secció 9 i de la Fase 1A amb l'estat real documentat a les seccions 16–34, amb notes als punts parcials.
+- **2026-12-23 23:18h:** Versió 1.23. Actualitzat el frontmatter (`version: "1.23"` i `updated: 2026-12-23T23:18:00`). Afegida la secció 36: segona fase d'optimització mòbil (opcions de rendiment de MapLibre, càrrega diferida d'arbres notables al mapa, import dinàmic de MapLibre i mapa sota demanda a `/substitucions/`, plantació sota demanda a `/especies/`, `content-visibility` a les targetes notables); Fase 4 marcada com a completada.

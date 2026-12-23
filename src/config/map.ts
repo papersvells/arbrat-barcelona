@@ -9,6 +9,30 @@ import { dataUrl } from './paths';
 const DEFAULT_BASEMAP_STYLE_URL =
   'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
 
+// Opcions de rendiment compartides pels mapes MapLibre. En mòbil es limita el
+// pixel ratio (evita renderitzar a 3x), es redueix la memòria de tessel·les i
+// es desactiven efectes que no aporten res en una vista estàtica.
+export function mapPerformanceOptions(): {
+  pixelRatio: number;
+  maxTileCacheSize: number;
+  fadeDuration: number;
+  antialias: boolean;
+  refreshExpiredTiles: boolean;
+} {
+  const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
+  const isMobile =
+    typeof window !== 'undefined' &&
+    (window.matchMedia('(max-width: 47.999rem)').matches ||
+      window.matchMedia('(pointer: coarse)').matches);
+  return {
+    pixelRatio: Math.min(dpr, 2),
+    maxTileCacheSize: isMobile ? 40 : 100,
+    fadeDuration: 0,
+    antialias: false,
+    refreshExpiredTiles: false,
+  };
+}
+
 export const MAP_CONFIG = {
   basemapStyleUrl:
     (import.meta.env.PUBLIC_MAP_STYLE_URL as string | undefined) ||

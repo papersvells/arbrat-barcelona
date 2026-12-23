@@ -3,7 +3,7 @@ import { BASE_URL, dataUrl } from '../config/paths';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Protocol } from 'pmtiles';
-import { MAP_CONFIG } from '../config/map';
+import { MAP_CONFIG, mapPerformanceOptions } from '../config/map';
 import { removePlaceLayers } from '../config/basemap';
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
@@ -766,6 +766,8 @@ function setupNotables(
   const note = document.getElementById('notables-toggle-note');
   let visible = true;
   let byId = new Map<string, any>();
+  let loaded = false;
+  let loading: Promise<void> | null = null;
 
   const setNote = (message: string) => {
     if (note) note.textContent = message;
@@ -781,7 +783,11 @@ function setupNotables(
     }
     setNote(value ? 'Capa de punts notables activada' : 'Capa de punts notables amagada');
   };
-  toggle?.addEventListener('click', () => setVisible(!visible));
+  toggle?.addEventListener('click', () => {
+    const next = !visible;
+    setVisible(next);
+    if (next) void loadNotables();
+  });
 
   const findNotableAt = (point: maplibregl.Point) => {
     if (!visible || !map.getLayer('notables')) return null;
@@ -821,51 +827,74 @@ function setupNotables(
     map.getCanvas().style.cursor = '';
   });
 
-  void (async () => {
-    try {
-      const response = await fetch(dataUrl('notable_trees.json'), {
-        headers: { Accept: 'application/json' },
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-      const trees = Array.isArray(data.trees) ? data.trees : [];
-      byId = new Map(trees.map((tree: any) => [text(tree.id), tree]));
-      const fc = {
-        type: 'FeatureCollection',
-        features: trees
-          .filter((tree: any) => Number.isFinite(tree.lat) && Number.isFinite(tree.lon))
-          .map((tree: any) => ({
-            type: 'Feature',
-            geometry: { type: 'Point', coordinates: [tree.lon, tree.lat] },
-            properties: { id: tree.id, nom: tree.nom },
-          })),
-      };
-      const apply = () => {
-        const source = map.getSource('notables');
-        if (source && 'setData' in source) (source as maplibregl.GeoJSONSource).setData(fc as any);
-        else map.once('load', apply);
-        if (map.getLayer('notables')) {
-          map.setLayoutProperty('notables', 'visibility', visible ? 'visible' : 'none');
-        }
-      };
-      if (map.isStyleLoaded()) apply();
-      else map.once('load', apply);
-
-      const requested = new URLSearchParams(window.location.search).get('notable');
-      if (requested && byId.has(requested)) {
-        const tree = byId.get(requested);
-        const go = () => {
-          map.flyTo({ center: [tree.lon, tree.lat], zoom: 16, duration: 900, essential: true });
-          sheet?.showNotable(tree);
+  function loadNotables(): Promise<void> {
+    if (loaded) return Promise.resolve();
+    if (loading) return loading;
+    loading = (async () => {
+      try {
+        const response = await fetch(dataUrl('notable_trees.json'), {
+          headers: { Accept: 'application/json' },
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        const trees = Array.isArray(data.trees) ? data.trees : [];
+        byId = new Map(trees.map((tree: any) => [text(tree.id), tree]));
+        const fc = {
+          type: 'FeatureCollection',
+          features: trees
+            .filter((tree: any) => Number.isFinite(tree.lat) && Number.isFinite(tree.lon))
+            .map((tree: any) => ({
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: [tree.lon, tree.lat] },
+              properties: { id: tree.id, nom: tree.nom },
+            })),
         };
-        if (map.isStyleLoaded()) go();
-        else map.once('load', go);
+        const apply = () => {
+          const source = map.getSource('notables');
+          if (source && 'setData' in source) (source as maplibregl.GeoJSONSource).setData(fc as any);
+          else map.once('load', apply);
+          if (map.getLayer('notables')) {
+            map.setLayoutProperty('notables', 'visibility', visible ? 'visible' : 'none');
+          }
+        };
+        if (map.isStyleLoaded()) apply();
+        else map.once('load', apply);
+        loaded = true;
+
+        const requested = new URLSearchParams(window.location.search).get('notable');
+        if (requested && byId.has(requested)) {
+          const tree = byId.get(requested);
+          const go = () => {
+            map.flyTo({ center: [tree.lon, tree.lat], zoom: 16, duration: 900, essential: true });
+            sheet?.showNotable(tree);
+          };
+          if (map.isStyleLoaded()) go();
+          else map.once('load', go);
+        }
+      } catch (error) {
+        console.error(error);
+        loading = null;
+        setNote('No s’han pogut carregar els arbres notables.');
       }
-    } catch (error) {
-      console.error(error);
-      setNote('No s’han pogut carregar els arbres notables.');
+    })();
+    return loading;
+  }
+
+  const requestedNotable = new URLSearchParams(window.location.search).get('notable');
+  const scheduleNotables = () => {
+    if (requestedNotable) {
+      void loadNotables();
+      return;
     }
-  })();
+    const idle = () => void loadNotables();
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(idle, { timeout: 2500 });
+    } else {
+      window.setTimeout(idle, 600);
+    }
+  };
+  if (map.isStyleLoaded()) scheduleNotables();
+  else map.once('load', scheduleNotables);
 
   setVisible(true);
 }
@@ -898,6 +927,7 @@ async function initMap() {
         padding: MAP_CONFIG.fitPadding,
         maxZoom: MAP_CONFIG.initialMaxZoom,
       },
+      ...mapPerformanceOptions(),
     });
     // El zoom mínim s'ajusta a la mida de la finestra perquè tot Barcelona
     // quedi visible sense poder-se allunyar més enllà dels límits municipals.

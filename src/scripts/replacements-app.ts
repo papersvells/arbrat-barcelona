@@ -1,10 +1,9 @@
-import * as maplibregl from 'maplibre-gl';
+import type { Map as MapLibreMap, Popup as MapLibrePopup } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { MAP_CONFIG } from '../config/map';
+import { MAP_CONFIG, mapPerformanceOptions } from '../config/map';
 import { removePlaceLayers } from '../config/basemap';
 import { loadJson } from './data-store';
-
-maplibregl.setWorkerUrl(maplibreWorkerUrl);
+import { whenNearViewport } from './lazy';
 
 const CONFIDENCE_LABELS: Record<string, string> = {
   alta: 'Alta',
@@ -60,8 +59,9 @@ let data: ReplacementsData | null = null;
 let cases: CaseItem[] = [];
 let filtered: CaseItem[] = [];
 let page = 0;
-let map: maplibregl.Map | null = null;
-let popup: maplibregl.Popup | null = null;
+let map: MapLibreMap | null = null;
+let popup: MapLibrePopup | null = null;
+let mapScheduled = false;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -334,8 +334,12 @@ async function initMap() {
   const el = $('repl-map');
   if (!el) return;
   try {
-    const response = await fetch(MAP_CONFIG.basemapStyleUrl);
+    const [maplibregl, response] = await Promise.all([
+      import('maplibre-gl'),
+      fetch(MAP_CONFIG.basemapStyleUrl),
+    ]);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    maplibregl.setWorkerUrl(maplibreWorkerUrl);
     const style = removePlaceLayers(await response.json());
     map = new maplibregl.Map({
       container: el,
@@ -345,6 +349,7 @@ async function initMap() {
       maxZoom: MAP_CONFIG.maxZoom,
       bounds: MAP_CONFIG.bounds,
       fitBoundsOptions: { padding: 20 },
+      ...mapPerformanceOptions(),
     });
     map.on('load', () => {
       map!.addSource('substitutions', { type: 'geojson', data: emptyFC() });
@@ -446,8 +451,11 @@ async function init() {
       page += 1;
       renderTable();
     });
-    await initMap();
     applyFilters();
+    if (!mapScheduled) {
+      mapScheduled = true;
+      whenNearViewport($('repl-map'), () => void initMap());
+    }
   } catch (error) {
     $('repl-headline').textContent = 'No s’han pogut carregar les dades de substitucions.';
     $('repl-status').hidden = false;

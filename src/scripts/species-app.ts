@@ -151,6 +151,7 @@ async function initSpeciesPage() {
   const DEFAULT_NOTE = 'Escriu almenys 2 caràcters o tria una de les espècies més abundants.';
   let speciesData: SpeciesData | null = null;
   let plantingData: SpeciesPlanting | null = null;
+  let plantingRequested = false;
   let territoryData: TerritoryData | null = null;
   let entries: SearchEntry[] = [];
   let matches: SearchEntry[] = [];
@@ -549,6 +550,20 @@ async function initSpeciesPage() {
       }
     } else {
       plantingContainer.innerHTML = '<p class="control-note">Carregant dades de plantació…</p>';
+      if (!plantingRequested) {
+        plantingRequested = true;
+        loadJson<SpeciesPlanting>('species_planting.json')
+          .then((data) => {
+            plantingData = data;
+            if (activeKey) renderProfile(activeKey);
+          })
+          .catch((error) => {
+            console.error(error);
+            plantingRequested = false;
+            plantingContainer.innerHTML =
+              '<p class="control-note">No s’han pogut carregar les dades de plantació.</p>';
+          });
+      }
     }
 
     if (mapLink) {
@@ -639,10 +654,7 @@ async function initSpeciesPage() {
   });
 
   try {
-    [speciesData, plantingData] = await Promise.all([
-      loadJson<SpeciesData>('species_timeseries.json'),
-      loadJson<SpeciesPlanting>('species_planting.json'),
-    ]);
+    speciesData = await loadJson<SpeciesData>('species_timeseries.json');
     const lastIndex = speciesData.quarters.length - 1;
     cityTotal = Object.values(speciesData.species).reduce((sum, entry) => {
       const value = entry.values.total?.[lastIndex];
