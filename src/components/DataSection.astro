@@ -1,5 +1,6 @@
 ---
 import TerritoryFilter from './TerritoryFilter.astro';
+import TerritoryMetrics from './TerritoryMetrics.astro';
 ---
 
 <section class="data-section" aria-labelledby="data-title">
@@ -112,6 +113,8 @@ import TerritoryFilter from './TerritoryFilter.astro';
       </p>
     </section>
 
+    <TerritoryMetrics />
+
     <div class="timeline" id="timeline">
       <h3 class="timeline__title">Evolució per espècie i àmbit</h3>
       <div class="timeline__controls">
@@ -191,5 +194,6 @@ import TerritoryFilter from './TerritoryFilter.astro';
   import '../scripts/territory-filter';
   import '../scripts/distribution-app';
   import '../scripts/trend-app';
+  import '../scripts/territory-metrics-app';
   import '../scripts/timeline-app';
 </script>

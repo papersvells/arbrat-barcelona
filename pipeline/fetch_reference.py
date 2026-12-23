@@ -105,6 +105,19 @@ def main() -> int:
         f"({local_trees_path.stat().st_size} bytes)"
     )
 
+    # 3. Population registry 2026 by barri and census section
+    resources = package_resources("pad_mdbas", session)
+    resource = find_resource(resources, "2026_pad_mdbas.csv")
+    population_bytes = download_bytes(resource["url"], session)
+    population_path = REF_DIR / "pad_mdbas_2026.csv"
+    population_path.write_bytes(population_bytes)
+    manifest["files"]["pad_mdbas_2026.csv"] = {
+        "source": resource["url"],
+        "resource_name": resource["name"],
+        "size": population_path.stat().st_size,
+    }
+    print(f"Saved {population_path.relative_to(ROOT)} ({population_path.stat().st_size} bytes)")
+
     manifest_path = REF_DIR / "manifest.json"
     manifest_path.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

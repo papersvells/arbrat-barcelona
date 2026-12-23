@@ -760,6 +760,65 @@ a {
   border-top: var(--border-width) solid var(--color-border);
 }
 
+.territory-metrics-card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-background);
+}
+
+.territory-metrics__controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 18rem));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.territory-metrics__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-xs);
+}
+
+.territory-metrics__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.territory-metrics__swatch {
+  width: 1rem;
+  height: 0.8rem;
+  border: var(--border-width) solid var(--color-border-strong);
+}
+
+.territory-metrics__map-wrap {
+  position: relative;
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.territory-metrics__map {
+  width: 100%;
+  height: 28rem;
+}
+
+.territory-metrics__tooltip {
+  position: absolute;
+  z-index: 4;
+}
+
+.timeline-table th.is-active-metric,
+.timeline-table td.is-active-metric {
+  font-weight: 700;
+  background: var(--color-surface);
+}
+
 .species-page {
   display: grid;
   gap: var(--space-5);

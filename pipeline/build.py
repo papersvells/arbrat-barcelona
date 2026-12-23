@@ -712,6 +712,18 @@ def main() -> int:
     write_json("territory_timeseries.json", territory_timeseries)
     write_json("quality_report.json", quality_report)
 
+    metrics_script = ROOT / "pipeline" / "build_territory_metrics.py"
+    population_ref = ROOT / "dades" / "pad_mdbas_2026.csv"
+    if metrics_script.exists() and population_ref.exists():
+        import build_territory_metrics
+
+        build_territory_metrics.main()
+    else:
+        print(
+            "Skipping territory metrics: cal `pipeline/fetch_reference.py` per tenir "
+            "`dades/pad_mdbas_2026.csv`"
+        )
+
     if not quality_report["all_valid"]:
         if not counts_valid:
             print(

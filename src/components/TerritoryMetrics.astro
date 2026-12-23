@@ -1,0 +1,57 @@
+---
+---
+
+<section class="territory-metrics-card" id="territory-metrics" aria-labelledby="territory-metrics-title">
+  <div class="summary-card__header">
+    <h3 class="summary-card__title" id="territory-metrics-title">Arbrat per habitant i per km²</h3>
+    <p class="summary-card__intro" id="territory-metrics-subtitle">
+      Cartografia de barris i districtes amb els exemplars del darrer trimestre i el padró 2026.
+    </p>
+  </div>
+
+  <div class="territory-metrics__controls">
+    <div class="control-group">
+      <label class="timeline__label" for="territory-metrics-level">Nivell territorial</label>
+      <select class="form-control" id="territory-metrics-level">
+        <option value="barris" selected>Barris</option>
+        <option value="districtes">Districtes</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label class="timeline__label" for="territory-metrics-metric">Mètrica</label>
+      <select class="form-control" id="territory-metrics-metric">
+        <option value="trees_per_1000_inhabitants" selected>Arbres per 1.000 habitants</option>
+        <option value="trees_per_km2">Arbres per km²</option>
+      </select>
+    </div>
+  </div>
+
+  <ul class="territory-metrics__legend" id="territory-metrics-legend" aria-label="Llegenda del mapa"></ul>
+
+  <div class="territory-metrics__map-wrap">
+    <div
+      id="territory-metrics-map"
+      class="territory-metrics__map"
+      role="application"
+      aria-label="Mapa temàtic de l’arbrat per barris i districtes"
+    ></div>
+    <div class="timeline__tooltip territory-metrics__tooltip" id="territory-metrics-tooltip" hidden></div>
+  </div>
+
+  <p class="control-note" id="territory-metrics-status" role="status" aria-live="polite">
+    Carregant el mapa temàtic…
+  </p>
+
+  <details class="timeline__table-wrap">
+    <summary>Veure les dades en taula</summary>
+    <div id="territory-metrics-table"></div>
+  </details>
+
+  <p class="method-note">
+    Els exemplars són el total dels àmbits disponibles al darrer trimestre (2026_3T). La població és
+    el padró municipal amb referència 2026-01-01 i només s’aplica a aquest darrer trimestre, no
+    retrospectivament. L’àrea prové de la cartografia oficial. Els territoris sense barri o districte
+    conegut queden exclosos dels rànquings i les ràtios són orientatives per la cobertura desigual
+    dels tres inventaris.
+  </p>
+</section>

@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.13"
+version: "1.14"
 created: 2026-12-17T21:06:00
-updated: 2026-12-23T13:05:00
+updated: 2026-12-23T13:46:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -1058,6 +1058,27 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 27. Cartografia de barris/districtes i mètriques per habitant i km² (2026-12-23)
+
+> Secció afegida a la versió 1.14. Implementa la part de cartografia i ràtios territorials de la Fase 4.
+
+### 27.1 Pipeline i dades
+
+- `pipeline/fetch_reference.py` descarrega ara el padró 2026 del dataset CKAN `pad_mdbas` (`2026_pad_mdbas.csv`) cap a `dades/pad_mdbas_2026.csv` (1.729.963 habitants, referència 2026-01-01).
+- Nou script `pipeline/build_territory_metrics.py` (també invocat des de `build.py` si hi ha el padró) que creua `territory_timeseries.json` amb el padró i la cartografia oficial:
+  - `public/data/territory_metrics.json`: població, àrea km², exemplars del darrer trimestre (2026_3T), arbres per 1.000 habitants i arbres per km² per als 73 barris i 10 districtes, més totals de ciutat.
+  - `public/data/territoris_barris.geojson` (552 KiB) i `public/data/territoris_districtes.geojson` (256 KiB), amb coordenades arrodonides i només codi i nom.
+- Totals de ciutat: 222.272 exemplars (222.263 amb territori conegut; 9 exclosos per barri desconegut), 1.729.963 habitants, 101,7 km², 128,48 arbres per 1.000 habitants i 2.185,5 arbres/km².
+
+### 27.2 Visualització
+
+- Nova targeta `TerritoryMetrics.astro` dins `DataSection.astro` amb mapa coroplètic MapLibre sobre CARTO Positron.
+- Controls de nivell (Barris/Districtes) i mètrica (Arbres per 1.000 habitants / Arbres per km²).
+- Escala de grisos en 5 classes per quantils, llegenda de rangs, tooltip amb nom, exemplars, població, àrea i les dues ràtios, i taula accessible ordenada per la mètrica activa.
+- Nota metodològica: el padró 2026 només s'aplica al darrer trimestre, l'àrea és l'oficial i els territoris sense barri conegut queden exclosos.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1074,3 +1095,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-23 11:27h:** Versió 1.11. Actualitzat el frontmatter (`version: "1.11"` i `updated: 2026-12-23T11:27:00`). Afegida la secció 24: filtre del mapa per espècie, perquè en triar-ne una només es mostrin els punts d'aquella espècie, amb viabilitat (PMTiles ja porta `cientific`/`catala`) i criteris d'acceptació.
 - **2026-12-23 12:55h:** Versió 1.12. Actualitzat el frontmatter (`version: "1.12"` i `updated: 2026-12-23T12:55:00`). Afegida la secció 25: pàgina `/especies/` amb cercador i fitxa (evolució, quota, rànquing, àmbits, districtes/barris, plantació i edat), nou agregat `species_planting.json` al pipeline, permalink `?especie=` i connexió amb el filtre del mapa.
 - **2026-12-23 13:05h:** Versió 1.13. Actualitzat el frontmatter (`version: "1.13"` i `updated: 2026-12-23T13:05:00`). Afegida la secció 26: tanca les seccions 24 i 25 (filtre per espècie, filtre territorial, pàgina d'espècies i pipeline de plantació) i registra la retirada del castellà de la cerca i dels resultats a tota la interfície.
+- **2026-12-23 13:46h:** Versió 1.14. Actualitzat el frontmatter (`version: "1.14"` i `updated: 2026-12-23T13:46:00`). Afegida la secció 27: descàrrega del padró 2026, generació de `territory_metrics.json` i GeoJSON de barris/districtes, i nova targeta amb mapa coroplètic d'arbres per 1.000 habitants i per km².
