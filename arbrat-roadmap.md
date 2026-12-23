@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.11"
+version: "1.13"
 created: 2026-12-17T21:06:00
-updated: 2026-12-23T11:27:00
+updated: 2026-12-23T13:05:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -1022,6 +1022,42 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 25. Pàgina d'espècies, edat de plantació i permalink del mapa (2026-12-23)
+
+> Secció afegida a la versió 1.12. Implementa el punt 4 (cercador i fitxa d'espècie) de la Fase 3, amplia el pipeline amb l'any de plantació i tanca el permalink del filtre d'espècie al mapa.
+
+### 25.1 Pipeline
+
+- `pipeline/build.py` recull `data_plantacio` de l'últim trimestre comú (2026_3T) durant la passada habitual, amb suport per a dates ISO i `dd/mm/aaaa`, i genera `public/data/species_planting.json` amb recomptes per any, informats i no informats per espècie.
+- `quality_report.json` inclou el bloc `planting_dates` amb el total informat, no informat i la proporció.
+- L'edat estimada es calcula com `any del trimestre − any de plantació`.
+
+### 25.2 Pàgina `/especies/`
+
+- Nova pàgina `src/pages/especies.astro` i script `src/scripts/species-app.ts`, enllaçada al menú.
+- Cercador combobox per nom català, castellà o científic (amb les espècies més abundants com a suggeriments inicials).
+- Fitxa amb exemplars, quota, rànquing, variació a 1 i 3 anys, gràfic d'evolució amb tall del 23/03/2021, desglossament per àmbits, top 5 districtes i barris, any de plantació i edat estimada (mitjana, mediana i barres per dècades) i taula accessible.
+- URL compartible `?especie=clau` i botó «Veure aquesta espècie al mapa».
+
+### 25.3 Mapa
+
+- `src/pages/index.astro` afegeix `id="mapa"`.
+- `src/scripts/map-app.ts` llegeix `?especie=...` i activa automàticament el filtre d'espècie en arribar des de la fitxa.
+- `territory-store.ts` incorpora el rànquing territorial per espècie usat a la fitxa.
+
+---
+
+## 26. Tancament de filtres i cerca sense castellà (2026-12-23)
+
+> Secció afegida a la versió 1.13. Actualitza l'estat de les seccions 24 i 25 i registra la retirada del castellà de la cerca i dels resultats.
+
+- **Secció 24 implementada:** el filtre per espècie al mapa ja és funcional amb combobox a la barra de controls, suggeriments inicials amb les espècies més abundants, cerca per nom català o científic, navegació amb teclat, botó «Neteja» i filtre `map.setFilter` sobre la capa `trees` (amb normalització de noms científics i sinònims). La vista no es mou i la fitxa continua funcionant.
+- **Filtre territorial implementat:** barra pròpia a la secció de dades amb desplegables en cascada de districte i barri, càrrega sota demanda de `territory_timeseries.json`, i recàlcul de la distribució, les tendències i el timeline. La quota es calcula dins del territori, «Tota la ciutat» suma els àmbits disponibles amb avís de cobertura i el gràfic de total viari es manté com a dada de ciutat. Les dades territorials pre-2021 s'expliquen com a herència de codi o spatial join.
+- **Secció 25 implementada:** pipeline amb `species_planting.json` i bloc `planting_dates` a `quality_report.json`; pàgina `/especies/` amb cercador, fitxa completa, edat estimada, URL `?especie=` i botó cap al mapa filtrat; el mapa llegeix `?especie=` per activar el filtre automàticament.
+- **Castellà retirat de cerca i resultats:** la cerca d'espècies (pàgina `/especies/`, filtre del mapa i selector del timeline) ja només accepta nom català o científic, i la fitxa de l'espècie i els gràfics mostren el nom català amb el científic com a alternativa, sense castellà. El camp `castella` continua existint a les dades però no s'usa a la interfície.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1036,3 +1072,5 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-22 22:50h:** Versió 1.9. Actualitzat el frontmatter (`version: "1.9"` i `updated: 2026-12-22T22:50:00`). Afegida la secció 22 amb el gràfic de distribució per espècies del darrer trimestre (donut, espècies ≥ 2 % i «Altres») i la seva implementació a `distribution-app.ts`, `DataSection.astro` i `base.css`.
 - **2026-12-22 23:11h:** Versió 1.10. Actualitzat el frontmatter (`version: "1.10"` i `updated: 2026-12-22T23:11:00`). Afegida la secció 23: la taula de distribució desglossa el top 20 d'espècies i agrupa la resta a «Altres»; el gràfic manté les espècies ≥ 2 %.
 - **2026-12-23 11:27h:** Versió 1.11. Actualitzat el frontmatter (`version: "1.11"` i `updated: 2026-12-23T11:27:00`). Afegida la secció 24: filtre del mapa per espècie, perquè en triar-ne una només es mostrin els punts d'aquella espècie, amb viabilitat (PMTiles ja porta `cientific`/`catala`) i criteris d'acceptació.
+- **2026-12-23 12:55h:** Versió 1.12. Actualitzat el frontmatter (`version: "1.12"` i `updated: 2026-12-23T12:55:00`). Afegida la secció 25: pàgina `/especies/` amb cercador i fitxa (evolució, quota, rànquing, àmbits, districtes/barris, plantació i edat), nou agregat `species_planting.json` al pipeline, permalink `?especie=` i connexió amb el filtre del mapa.
+- **2026-12-23 13:05h:** Versió 1.13. Actualitzat el frontmatter (`version: "1.13"` i `updated: 2026-12-23T13:05:00`). Afegida la secció 26: tanca les seccions 24 i 25 (filtre per espècie, filtre territorial, pàgina d'espècies i pipeline de plantació) i registra la retirada del castellà de la cerca i dels resultats a tota la interfície.

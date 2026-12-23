@@ -195,7 +195,7 @@ function setupTreeSheet(map: maplibregl.Map) {
   const selectTree = (feature: TreeFeature) => {
     const props = feature.properties || {};
     setField('codi', props.codi);
-    setField('especie', text(props.catala) || text(props.castella));
+    setField('especie', text(props.catala) || text(props.cientific));
     setField('cientific', props.cientific);
     setField('ambit', MAP_CONFIG.scopeLabels[text(props.ambit)] || props.ambit);
     setField('territori', [text(props.barri), text(props.districte)].filter(Boolean).join(' · '));
@@ -655,21 +655,22 @@ function setupSpeciesFilter(map: maplibregl.Map) {
       entries = Object.entries(data.species).map(([key, entry]) => {
         const scientific = text(entry.scientific) || key;
         const catalan = text(entry.catalan);
-        const castella = text(entry.castella);
-        const name =
-          (catalan && catalan !== '-' ? catalan : '') ||
-          (castella && castella !== '-' ? castella : '') ||
-          scientific;
+        const name = (catalan && catalan !== '-' ? catalan : '') || scientific;
         const totals = entry.values?.total ?? [];
         const last = totals[totals.length - 1];
         return {
           key,
           name,
           scientific,
-          search: normalizeSearch([catalan, castella, scientific, key].join(' ')),
+          search: normalizeSearch([catalan, scientific, key].join(' ')),
           total: typeof last === 'number' && Number.isFinite(last) ? last : 0,
         };
       });
+      const requested = new URLSearchParams(window.location.search).get('especie');
+      if (requested) {
+        const match = entries.find((entry) => entry.key === requested);
+        if (match) choose(match);
+      }
     } catch (error) {
       console.error(error);
       setNote('No s’ha pogut carregar la llista d’espècies. Torna-ho a provar més tard.');

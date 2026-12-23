@@ -11,6 +11,8 @@ Fase 1A completada: el pipeline descarrega els tres inventaris, normalitza les d
 
 Mapa real amb MapLibre GL JS sobre CARTO Positron i arbres en PMTiles generats a partir de l'inventari real (últim trimestre comú, 2026_3T: 222.272 arbres). El mapa té límits de zoom i de límit municipal, arbres clicables amb fitxa, botó d'ubicació local (la posició no surt del dispositiu), cercador d'adreces (carrer i número), també al mòbil, i filtre per espècie per mostrar només els punts d'una espècie.
 
+La pàgina `/especies/` ofereix un cercador d'espècies i una fitxa amb evolució, quota, rànquing, àmbits, districtes i barris on és més abundant, any de plantació declarat i edat estimada, amb URL compartible i enllaç directe al mapa filtrat.
+
 La secció de dades inclou un filtre territorial per districte i barri que afecta la distribució, les tendències i el timeline; un gràfic resum del total d'exemplars de l'arbrat viari (2018–2026), un gràfic de distribució per espècies del darrer trimestre (amb les espècies minoritàries agrupades a «Altres»), un gràfic de tendència amb les tres espècies que més han crescut els darrers tres anys (excloent possibles reclassificacions) i el nucli del timeline d'evolució per espècie i àmbit (nombre d'exemplars, quota i índex 2018 = 100), amb el tall metodològic del 23/03/2021 marcat.
 
 ## Frontend
@@ -65,8 +67,9 @@ L'única URL de l'estil del mapa base és `basemapStyleUrl` a `src/config/map.ts
 
 - `scope_timeseries.json`: recompte de registres per àmbit i trimestre.
 - `species_timeseries.json`: evolució per espècie (`viari`, `zona`, `parcs` i `total`).
+- `species_planting.json`: recompte per espècie i any de plantació declarat a l'últim trimestre, amb informats i no informats.
 - `territory_timeseries.json`: files compactes per àmbit, barri/districte, trimestre i espècie.
-- `quality_report.json`: validació, esquemes detectats, cobertura d'espècies i procedència del territori.
+- `quality_report.json`: validació, esquemes detectats, cobertura d'espècies, dates de plantació i procedència del territori.
 
 Opcions útils: `--datasets viari,zona,parcs`, `--quarters 2018_1T,2026_3T`, `--raw-dir`, `--out-dir`, `--no-spatial-join`.
 

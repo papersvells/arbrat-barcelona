@@ -1,0 +1,111 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Espècies"
+  description="Cercador i fitxa de les espècies d’arbres i palmeres de l’arbrat de Barcelona."
+>
+  <div class="container species-page">
+    <header class="page-content__header">
+      <h1 class="page-content__title">Espècies</h1>
+      <p>
+        Cerca una espècie per nom català o científic i consulta’n l’evolució, la quota, el rànquing,
+        on és més abundant i l’edat estimada a partir de l’any de plantació declarat.
+      </p>
+    </header>
+
+    <section class="territory-filter species-search-panel" aria-labelledby="species-search-title">
+      <div class="control-group species-page-search-group">
+        <label class="timeline__label" id="species-search-title" for="species-page-input">
+          Cerca una espècie
+        </label>
+        <div class="species-filter species-page-search">
+          <input
+            class="form-control"
+            id="species-page-input"
+            type="search"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="species-page-results"
+            aria-describedby="species-page-note"
+            placeholder="Nom català o científic"
+            autocomplete="off"
+          />
+          <button class="button" id="species-page-clear" type="button" hidden>Neteja</button>
+        </div>
+        <ul
+          class="search-results species-filter-results species-page-results"
+          id="species-page-results"
+          role="listbox"
+          aria-label="Espècies disponibles"
+          hidden
+        ></ul>
+      </div>
+      <p class="control-note" id="species-page-note" role="status" aria-live="polite">
+        Escriu almenys 2 caràcters o tria una de les espècies més abundants.
+      </p>
+    </section>
+
+    <section class="species-profile" id="species-profile" aria-labelledby="species-profile-name" hidden>
+      <header class="species-profile__header">
+        <p class="species-profile__eyebrow">Fitxa d’espècie</p>
+        <h2 class="species-profile__name" id="species-profile-name"></h2>
+        <p class="species-profile__names" id="species-profile-names"></p>
+      </header>
+
+      <p class="control-note" id="species-profile-status" role="status" aria-live="polite" hidden></p>
+
+      <div id="species-profile-body">
+        <ul class="species-stats" id="species-stats" aria-label="Resum de l’espècie"></ul>
+
+        <div class="species-block">
+          <h3>Evolució del nombre d’exemplars</h3>
+          <div class="timeline__chart" id="species-chart"></div>
+          <p class="control-note" id="species-chart-note"></p>
+        </div>
+
+        <div class="species-profile__grid">
+          <div class="species-block">
+            <h3>Per àmbit (darrer trimestre)</h3>
+            <div id="species-scopes"></div>
+          </div>
+          <div class="species-block">
+            <h3>Districtes on és més abundant</h3>
+            <div id="species-districts"></div>
+          </div>
+          <div class="species-block">
+            <h3>Barris on és més abundant</h3>
+            <div id="species-barris"></div>
+          </div>
+          <div class="species-block">
+            <h3>Any de plantació i edat estimada</h3>
+            <div id="species-planting"></div>
+          </div>
+        </div>
+
+        <p>
+          <a class="button" id="species-map-link" href="/#mapa">Veure aquesta espècie al mapa</a>
+        </p>
+
+        <details class="timeline__table-wrap">
+          <summary>Veure les dades en taula</summary>
+          <div id="species-table"></div>
+        </details>
+
+        <p class="method-note" id="species-method-note">
+          Les dades provenen dels inventaris trimestrals de l’Ajuntament. L’evolució suma tots els
+          àmbits disponibles de cada trimestre; la quota es calcula sobre el total de la ciutat del
+          darrer trimestre i els rànquings territorials exclouen els registres sense barri conegut.
+          L’edat és una estimació a partir de l’any de plantació declarat i només inclou els
+          exemplars amb data informada. El tall metodològic del 23/03/2021 es marca al gràfic.
+        </p>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/species-app';
+</script>

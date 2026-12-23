@@ -180,13 +180,13 @@ async function initTimeline() {
   const speciesName = (key: string): string => {
     const entry = speciesData?.species[key];
     if (!entry) return key;
-    return entry.catalan || entry.castella || entry.scientific || key;
+    return entry.catalan || entry.scientific || key;
   };
 
   const speciesTooltipName = (key: string): string => {
     const entry = speciesData?.species[key];
     if (!entry) return key;
-    const common = entry.catalan || entry.castella;
+    const common = entry.catalan;
     return common && entry.scientific ? `${common} (${entry.scientific})` : entry.scientific || common || key;
   };
 
@@ -309,7 +309,7 @@ async function initTimeline() {
       .filter((key) => !selected.includes(key))
       .filter((key) => {
         const entry = speciesData!.species[key];
-        return [entry.catalan, entry.castella, entry.scientific, key].some((value) =>
+        return [entry.catalan, entry.scientific, key].some((value) =>
           normalize(value).includes(query),
         );
       })

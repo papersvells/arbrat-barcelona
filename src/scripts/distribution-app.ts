@@ -65,7 +65,7 @@ function quarterLabel(quarter: string): string {
 }
 
 function speciesName(key: string, entry: SpeciesEntry): string {
-  const common = (entry.catalan || entry.castella || '').trim();
+  const common = (entry.catalan || '').trim();
   const commonClean = common && common !== '-' ? common : '';
   return commonClean || entry.scientific || key;
 }

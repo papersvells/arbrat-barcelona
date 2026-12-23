@@ -283,6 +283,57 @@ export class TerritoryData {
     return result;
   }
 
+  getSpeciesTerritoryRanking(
+    speciesKey: string,
+    scope: TerritoryScope,
+    quarterIndex: number,
+  ): {
+    districts: Array<{ code: string; name: string; value: number }>;
+    barris: Array<{ code: string; name: string; districtCode: string; districtName: string; value: number }>;
+  } {
+    const allowed = resolveScopeList(scope);
+    const speciesIdx = this.speciesIndex.get(speciesKey);
+    if (speciesIdx === undefined || quarterIndex < 0 || quarterIndex >= this.quarters.length) {
+      return { districts: [], barris: [] };
+    }
+    const districtTotals = new Map<string, { name: string; value: number }>();
+    const barriTotals = new Map<
+      string,
+      { name: string; districtCode: string; districtName: string; value: number }
+    >();
+    for (const node of this.nodes) {
+      if (!allowed.includes(node.scope) || !node.covered[quarterIndex]) continue;
+      const value = node.byQuarter[quarterIndex]?.get(speciesIdx) ?? 0;
+      if (!value) continue;
+      const district = districtTotals.get(node.codiDistricte);
+      if (district) district.value += value;
+      else districtTotals.set(node.codiDistricte, { name: node.nomDistricte, value });
+      const barri = barriTotals.get(node.codiBarri);
+      if (barri) barri.value += value;
+      else {
+        barriTotals.set(node.codiBarri, {
+          name: node.nomBarri,
+          districtCode: node.codiDistricte,
+          districtName: node.nomDistricte,
+          value,
+        });
+      }
+    }
+    const districts = [...districtTotals.entries()]
+      .map(([code, item]) => ({ code, name: item.name, value: item.value }))
+      .sort((a, b) => b.value - a.value);
+    const barris = [...barriTotals.entries()]
+      .map(([code, item]) => ({
+        code,
+        name: item.name,
+        districtCode: item.districtCode,
+        districtName: item.districtName,
+        value: item.value,
+      }))
+      .sort((a, b) => b.value - a.value);
+    return { districts, barris };
+  }
+
   getScopeLabel(scope: TerritoryScope): string {
     return scope === 'total' ? 'Tota la ciutat' : SCOPE_ALLOWED[scope];
   }

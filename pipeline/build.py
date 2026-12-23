@@ -76,6 +76,26 @@ def pick(row: dict, *keys: str) -> str:
     return ""
 
 
+def parse_planting_year(raw: str, max_year: int) -> int | None:
+    value = normalize_whitespace(raw)
+    if not value:
+        return None
+    year: int | None = None
+    iso = re.match(r"^(\d{4})[-/]", value)
+    slash = re.match(r"^\d{1,2}[-/]\d{1,2}[-/](\d{4})", value)
+    if iso:
+        year = int(iso.group(1))
+    elif slash:
+        year = int(slash.group(1))
+    else:
+        found = re.search(r"(\d{4})", value)
+        if found:
+            year = int(found.group(1))
+    if year is None or year < 1800 or year > max_year:
+        return None
+    return year
+
+
 def parse_quarter(quarter: str) -> tuple[int, int]:
     match = re.match(r"^(\d{4})_(\d)T$", quarter)
     if not match:
@@ -334,6 +354,10 @@ def main() -> int:
     provenance: dict[tuple[str, str], Counter] = defaultdict(Counter)
     species_meta: dict[str, dict] = {}
     quality_files = []
+    planting_quarter = all_quarters[-1]
+    planting_year_limit = int(planting_quarter[:4])
+    planting_years: dict[str, Counter] = defaultdict(Counter)
+    planting_missing: Counter = Counter()
 
     print("Pass 2: aggregating")
     for scope, quarter, path in files:
@@ -369,6 +393,14 @@ def main() -> int:
 
             species_counts[(scope, quarter)][key] += 1
             scope_counts[(scope, quarter)] += 1
+            if quarter == planting_quarter:
+                planting_year = parse_planting_year(
+                    fields["data_plantacio"], planting_year_limit
+                )
+                if planting_year is None:
+                    planting_missing[key] += 1
+                else:
+                    planting_years[key][planting_year] += 1
 
             cb = fields["codi_barri"]
             cd = fields["codi_districte"]
@@ -495,6 +527,32 @@ def main() -> int:
             "castella": meta["castella"],
             "values": arrays,
         }
+    species_planting_payload = {}
+    planting_known_total = 0
+    planting_missing_total = 0
+    for key in species_keys:
+        years = planting_years.get(key, Counter())
+        known = sum(years.values())
+        missing = planting_missing.get(key, 0)
+        planting_known_total += known
+        planting_missing_total += missing
+        species_planting_payload[key] = {
+            "years": {str(year): years[year] for year in sorted(years)},
+            "known": known,
+            "missing": missing,
+        }
+    species_planting = {
+        "meta": {
+            "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "quarter": planting_quarter,
+            "age_reference_year": planting_year_limit,
+            "note": "Recompte d'exemplars per any de plantació declarat a l'últim trimestre comú; dates buides o no vàlides comptades com a no informades. Edat estimada = any de referència - any de plantació.",
+            "known_total": planting_known_total,
+            "missing_total": planting_missing_total,
+        },
+        "species": species_planting_payload,
+    }
+
     species_timeseries = {
         "meta": {
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -612,6 +670,7 @@ def main() -> int:
     )
     counts_valid = all(item["ok"] for item in validation)
     species_coverage_ok = unknown_species_ratio <= 0.005
+    planting_rows_total = planting_known_total + planting_missing_total
     quality_report = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "files": quality_files,
@@ -626,6 +685,16 @@ def main() -> int:
         "scopes": scopes_summary,
         "territories_count": len(territory_catalog),
         "provenance_totals": dict(provenance_totals),
+        "planting_dates": {
+            "quarter": planting_quarter,
+            "known_total": planting_known_total,
+            "missing_total": planting_missing_total,
+            "known_ratio": round(
+                planting_known_total / planting_rows_total if planting_rows_total else 0.0,
+                6,
+            ),
+            "latest_total": latest_total_city,
+        },
     }
 
     def write_json(name: str, payload: dict) -> None:
@@ -639,6 +708,7 @@ def main() -> int:
 
     write_json("scope_timeseries.json", scope_timeseries)
     write_json("species_timeseries.json", species_timeseries)
+    write_json("species_planting.json", species_planting)
     write_json("territory_timeseries.json", territory_timeseries)
     write_json("quality_report.json", quality_report)
 
