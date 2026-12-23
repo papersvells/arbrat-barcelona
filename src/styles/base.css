@@ -732,7 +732,7 @@ a {
 
 @media (max-width: 47.999rem) {
   .street-search-group {
-    display: none;
+    flex: 1 1 100%;
   }
 }
 

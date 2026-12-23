@@ -374,14 +374,14 @@ function setupStreetSearch(map: maplibregl.Map) {
     const shortName = text(item.name) || text(item.display_name).split(',')[0] || text(item.display_name);
     input.value = shortName;
     closeResults();
-    setNote(`Ubicació trobada: ${shortName}`);
+    setNote(`Adreça trobada: ${shortName}`);
   };
 
   const renderResults = (items: any[]) => {
     results.replaceChildren();
     if (!items.length) {
       results.hidden = true;
-      setNote('Cap carrer trobat dins de Barcelona.');
+      setNote('Cap adreça trobada dins de Barcelona.');
       return;
     }
     for (const item of items) {
@@ -403,7 +403,7 @@ function setupStreetSearch(map: maplibregl.Map) {
     const query = input.value.trim();
     if (query.length < 3) {
       closeResults();
-      setNote('Escriu almenys 3 caràcters per cercar un carrer.');
+      setNote('Escriu almenys 3 caràcters per cercar una adreça.');
       return;
     }
     controller?.abort();
@@ -418,7 +418,7 @@ function setupStreetSearch(map: maplibregl.Map) {
       bounded: '1',
       'accept-language': 'ca',
     });
-    setNote('Cercant carrers…');
+    setNote('Cercant adreces…');
     closeResults();
     try {
       const response = await fetch(`${MAP_CONFIG.geocoderEndpoint}?${params}`, {
@@ -437,6 +437,7 @@ function setupStreetSearch(map: maplibregl.Map) {
 
   input.addEventListener('input', () => {
     if (results && !results.hidden) closeResults();
+    if (!input.value.trim()) setNote('Cerca una adreça de Barcelona (carrer i número)');
   });
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') closeResults();
