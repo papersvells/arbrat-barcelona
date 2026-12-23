@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.10"
+version: "1.11"
 created: 2026-12-17T21:06:00
-updated: 2026-12-22T23:11:00
+updated: 2026-12-23T11:27:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -985,6 +985,43 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 24. Filtre del mapa per espècie (2026-12-23)
+
+> Secció afegida a la versió 1.11. Complementa la secció 6.2 i la Fase 4: concreta la funcionalitat de filtrar el mapa per una espècie i mostrar només els seus punts.
+
+### 24.1 Objectiu
+
+- Al mapa interactiu, poder **triar una espècie** (cercador amb nom català o científic, com el del timeline) i que el mapa **mostri només els punts d'aquella espècie**, amagant la resta de l'arbrat.
+- Pregunta que respon: *on són els plàtans que queden? on són els lledoners? on és una espècie concreta a la ciutat?*
+- Ha de ser fàcil de desactivar i tornar a la vista general, i ha de mantenir la fitxa de l'arbre en clicar un punt.
+
+### 24.2 Comportament proposat
+
+- Selector d'espècie integrat a la barra de controls del mapa, al costat del cercador d'adreces i d'«Ubica'm».
+- En triar una espècie:
+  - aplicar un filtre a la capa `trees` de PMTiles (p. ex. `map.setFilter('trees', ['==', ['get', 'cientific'], clau])`);
+  - mantenir el zoom i la posició actuals del mapa;
+  - mostrar un indicador amb el nom de l'espècie filtrada i el nombre de punts visibles o acumulats;
+  - oferir un botó per netejar el filtre i recuperar tots els arbres.
+- El tooltip i la fitxa en clicar un arbre continuen funcionant igual, perquè els punts filtrats són els mateixos features de PMTiles.
+- Opcionalment, indicar si l'espècie no té cap punt al trimestre carregat (estat buit) en lloc de deixar el mapa buit sense explicació.
+
+### 24.3 Viabilitat i dades
+
+- Els PMTiles generats per `pipeline/build_tiles.py` ja inclouen les propietats `cientific` i `catala` a cada arbre, i `species_timeseries.json` té les mateixes claus científiques normalitzades; el filtre es pot fer directament al client sense regenerar dades.
+- El filtre és dins del navegador i no envia res a cap servidor.
+- Cal tenir en compte que el mapa només carrega l'últim trimestre (2026_3T) i que la cobertura dels tres àmbits és desigual; la fitxa i la nota metodològica existents ja ho expliquen.
+
+### 24.4 Criteris d'acceptació
+
+- [ ] Es pot cercar i triar una espècie des del mapa.
+- [ ] En triar-la, només es veuen els punts d'aquella espècie.
+- [ ] Es pot netejar el filtre i recuperar tots els arbres.
+- [ ] Clicar un punt filtrat obre la fitxa correcta.
+- [ ] Funciona també en mòbil i amb teclat.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -998,3 +1035,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-22 22:45h:** Versió 1.8. Actualitzat el frontmatter (`version: "1.8"` i `updated: 2026-12-22T22:45:00`). Afegida la secció 21 que esmena les seccions 19 i 20: el gràfic resum passa a mostrar només l'arbrat viari (2018_1T–2026_3T, cobertura constant): 156.254 → 145.034 (−11.220, −7,2 %), amb el tall del 2021_1T marcat.
 - **2026-12-22 22:50h:** Versió 1.9. Actualitzat el frontmatter (`version: "1.9"` i `updated: 2026-12-22T22:50:00`). Afegida la secció 22 amb el gràfic de distribució per espècies del darrer trimestre (donut, espècies ≥ 2 % i «Altres») i la seva implementació a `distribution-app.ts`, `DataSection.astro` i `base.css`.
 - **2026-12-22 23:11h:** Versió 1.10. Actualitzat el frontmatter (`version: "1.10"` i `updated: 2026-12-22T23:11:00`). Afegida la secció 23: la taula de distribució desglossa el top 20 d'espècies i agrupa la resta a «Altres»; el gràfic manté les espècies ≥ 2 %.
+- **2026-12-23 11:27h:** Versió 1.11. Actualitzat el frontmatter (`version: "1.11"` i `updated: 2026-12-23T11:27:00`). Afegida la secció 24: filtre del mapa per espècie, perquè en triar-ne una només es mostrin els punts d'aquella espècie, amb viabilitat (PMTiles ja porta `cientific`/`catala`) i criteris d'acceptació.

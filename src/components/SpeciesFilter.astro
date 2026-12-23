@@ -1,0 +1,31 @@
+---
+---
+
+<div class="control-group species-filter-group">
+  <div class="species-filter">
+    <label class="visually-hidden" for="species-filter-input">Filtra el mapa per espècie</label>
+    <input
+      class="form-control"
+      id="species-filter-input"
+      type="search"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded="false"
+      aria-controls="species-filter-results"
+      aria-describedby="species-filter-note"
+      placeholder="Filtra per espècie"
+      autocomplete="off"
+    />
+    <button class="button" id="species-filter-clear" type="button" hidden>Neteja</button>
+  </div>
+  <ul
+    class="search-results species-filter-results"
+    id="species-filter-results"
+    role="listbox"
+    aria-label="Espècies disponibles"
+    hidden
+  ></ul>
+  <p class="control-note" id="species-filter-note" role="status" aria-live="polite">
+    Filtra el mapa per una espècie
+  </p>
+</div>

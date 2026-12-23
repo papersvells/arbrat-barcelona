@@ -13,6 +13,18 @@ Projecte: web estàtica interactiva sobre l'evolució de l'arbrat de Barcelona
   regeneren amb `pipeline/build.py`, que valida totals i cobertura d'espècies
   a `public/data/quality_report.json`.
 
+## Entorn i preview
+
+- `node` i `npm` són a `~/.local/bin`, que pot no estar al `PATH` de la shell:
+  `export PATH="$HOME/.local/bin:$PATH"`.
+- Build: `export PATH="$HOME/.local/bin:$PATH"; npm run build`.
+- Preview accessible per LAN i Tailscale (cal `--host 0.0.0.0`):
+  `export PATH="$HOME/.local/bin:$PATH"; npm run preview -- --host 0.0.0.0 --port 4321`.
+  L'ordre imprimeix les URL `Network:` (LAN i Tailscale) i deixa el servidor en segon pla;
+  per aturar-lo: `astro preview stop` (o `npm run preview -- stop`).
+- Sempre que es compili o es reiniciï el preview, donar a l'usuari les URL de
+  `http://localhost:4321/`, la de xarxa local i la de Tailscale que apareguin a la sortida.
+
 ## Datasets
 
 - Arbrat de Barcelona: https://opendata-ajuntament.barcelona.cat/data/ca/dataset/arbrat-viari

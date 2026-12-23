@@ -1,4 +1,5 @@
 ---
+import TerritoryFilter from './TerritoryFilter.astro';
 ---
 
 <section class="data-section" aria-labelledby="data-title">
@@ -10,6 +11,8 @@
         inventaris trimestrals de l’Ajuntament.
       </p>
     </header>
+
+    <TerritoryFilter />
 
     <section class="summary-card" id="totals-summary" aria-labelledby="totals-title">
       <div class="summary-card__header">
@@ -39,7 +42,8 @@
         Aquesta sèrie només inclou l’arbrat viari, l’únic inventari amb dades a tots els trimestres
         des del 2018 (145.034 dels 222.272 exemplars actuals, el 65,3 %). Zona i parcs també baixen
         des del seu primer trimestre, però comencen més tard i no es poden comparar amb tot el
-        període. El tall metodològic del 23/03/2021 es marca amb una línia vertical.
+        període. El tall metodològic del 23/03/2021 es marca amb una línia vertical. Aquest gràfic
+        mostra sempre tota la ciutat i no canvia amb el filtre territorial.
       </p>
     </section>
 
@@ -70,7 +74,41 @@
         El gràfic inclou tots els exemplars (arbres i palmeres) dels tres àmbits. La quota es
         calcula sobre el total de ciutat del darrer trimestre disponible. Al gràfic es destaquen
         les espècies amb una quota individual ≥ 2 % i la resta s’agrupa a «Altres»; a la taula es
-        desglossen les 20 espècies principals i la resta també s’agrupa a «Altres».
+        desglossen les 20 espècies principals i la resta també s’agrupa a «Altres». Amb el filtre
+        territorial actiu, el gràfic i la taula utilitzen els àmbits disponibles d’aquell territori.
+      </p>
+    </section>
+
+    <section class="summary-card" id="trends" aria-labelledby="trend-title">
+      <div class="summary-card__header">
+        <h3 class="summary-card__title" id="trend-title">Quines espècies estan en tendència?</h3>
+        <p class="summary-card__intro">
+          Les tres espècies que més han crescut en nombre d’exemplars els darrers tres anys
+          (2023_3T–2026_3T), sumant viari, zona i parcs.
+        </p>
+      </div>
+
+      <p class="summary-card__headline" id="trend-headline" role="status" aria-live="polite">
+        Carregant les dades…
+      </p>
+
+      <ul class="trend-legend" id="trend-legend" aria-label="Llegenda del gràfic"></ul>
+
+      <div class="timeline__chart" id="trend-chart" aria-live="polite"></div>
+
+      <p class="control-note" id="trend-status" role="status" aria-live="polite" hidden></p>
+
+      <details class="timeline__table-wrap">
+        <summary>Veure les dades en taula</summary>
+        <div id="trend-table"></div>
+      </details>
+
+      <p class="method-note" id="trend-method">
+        El gràfic suma els exemplars dels tres àmbits (viari, zona i parcs) i compara el darrer
+        trimestre disponible amb el mateix trimestre de fa tres anys. Per evitar reclassificacions,
+        s’exclouen les espècies que comencen amb 0 exemplars o que tenen algun salt trimestral
+        superior al 25 %; per això no hi apareixen les washingtònia de Mèxic i de Califòrnia, amb
+        augments sobtats el 2024_2T i el 2025_4T.
       </p>
     </section>
 
@@ -140,7 +178,9 @@
         Les sèries mostren només els trimestres amb dada; els buits no es converteixen en zero. El
         tall metodològic del 23/03/2021 es marca amb una línia vertical. La cobertura és desigual:
         zona comença el 2018_2T i parcs el 2021_1T. A la mètrica d’índex, 100 correspon al primer
-        trimestre disponible de cada sèrie (2018_1T per a viari).
+        trimestre disponible de cada sèrie (2018_1T per a viari). Amb el filtre territorial actiu,
+        les dades anteriors al 2021 provenen d’herència de codi o spatial join i la quota es
+        calcula dins del territori.
       </p>
     </div>
   </div>
@@ -148,6 +188,8 @@
 
 <script>
   import '../scripts/totals-app';
+  import '../scripts/territory-filter';
   import '../scripts/distribution-app';
+  import '../scripts/trend-app';
   import '../scripts/timeline-app';
 </script>

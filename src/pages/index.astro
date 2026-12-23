@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import StreetSearch from '../components/StreetSearch.astro';
+import SpeciesFilter from '../components/SpeciesFilter.astro';
 import LocateButton from '../components/LocateButton.astro';
 import MapView from '../components/MapView.astro';
 import TreeSheet from '../components/TreeSheet.astro';
@@ -20,6 +21,7 @@ import DataSection from '../components/DataSection.astro';
       <div class="map-shell">
         <div class="map-toolbar" role="group" aria-label="Controls del mapa">
           <StreetSearch />
+          <SpeciesFilter />
           <LocateButton />
         </div>
 

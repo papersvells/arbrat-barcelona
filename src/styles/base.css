@@ -239,8 +239,34 @@ a {
   transform: translate(-50%, -50%);
 }
 
-.street-search-group {
+.street-search-group,
+.species-filter-group {
   position: relative;
+}
+
+.species-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: min(22rem, 100%);
+}
+
+.species-filter .form-control {
+  flex: 1 1 10rem;
+  width: auto;
+  min-width: 0;
+}
+
+.species-filter-results {
+  width: min(32rem, calc(100vw - 3rem));
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
+.search-result__sci {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
 }
 
 .search-results {
@@ -271,8 +297,13 @@ a {
 }
 
 .search-result:hover,
-.search-result:focus-visible {
+.search-result:focus-visible,
+.search-result.is-active {
   background: var(--color-surface);
+}
+
+.species-filter-results .control-note {
+  padding: var(--space-2) var(--space-3);
 }
 
 .search-results li:last-child .search-result {
@@ -358,6 +389,29 @@ a {
 .data-section__intro {
   max-width: 48rem;
   color: var(--color-text-muted);
+}
+
+.territory-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.territory-filter .control-group {
+  min-width: min(14rem, 100%);
+}
+
+.territory-filter .form-control {
+  width: 100%;
+}
+
+.territory-filter .control-note {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .summary-card {
@@ -486,6 +540,38 @@ a {
   color: var(--color-text-muted);
   text-align: right;
   white-space: nowrap;
+}
+
+.trend-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.trend-legend__item {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+
+.trend-legend__swatch {
+  width: 2rem;
+  height: 0.75rem;
+}
+
+.trend-legend__name {
+  font-weight: 600;
+}
+
+.trend-legend__detail {
+  grid-column: 2;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
 }
 
 .timeline {
@@ -731,7 +817,8 @@ a {
 }
 
 @media (max-width: 47.999rem) {
-  .street-search-group {
+  .street-search-group,
+  .species-filter-group {
     flex: 1 1 100%;
   }
 }

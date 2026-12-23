@@ -444,6 +444,239 @@ function setupStreetSearch(map: maplibregl.Map) {
   });
 }
 
+interface SpeciesFilterEntry {
+  key: string;
+  name: string;
+  scientific: string;
+  search: string;
+  total: number;
+}
+
+const SCIENTIFIC_SYNONYMS: Record<string, string[]> = {
+  'platanus x acerifolia': ['platanus x hispanica', 'platanus hispanica', 'platanus acerifolia'],
+  'melia azedarach': ['melia azederach'],
+};
+
+function normalizeSearch(value: unknown): string {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+}
+
+function scientificAliases(entry: SpeciesFilterEntry): string[] {
+  const raw = [
+    entry.scientific,
+    entry.key,
+    ...(SCIENTIFIC_SYNONYMS[entry.key] ?? []),
+  ];
+  const aliases = new Set<string>();
+  for (const value of raw) {
+    const base = value.trim().replace(/\s+/g, ' ').toLowerCase();
+    if (!base) continue;
+    aliases.add(base.replaceAll('×', 'x'));
+    aliases.add(base.replace(/(^|\s)x(?=\s|$)/g, '$1×'));
+  }
+  return [...aliases];
+}
+
+function setupSpeciesFilter(map: maplibregl.Map) {
+  const group = document.querySelector<HTMLElement>('.species-filter-group');
+  const input = document.getElementById('species-filter-input') as HTMLInputElement | null;
+  const clearButton = document.getElementById('species-filter-clear') as HTMLButtonElement | null;
+  const results = document.getElementById('species-filter-results');
+  const note = document.getElementById('species-filter-note');
+  if (!group || !input || !results) return;
+
+  const DEFAULT_NOTE = 'Filtra el mapa per una espècie';
+  let entries: SpeciesFilterEntry[] = [];
+  let matches: SpeciesFilterEntry[] = [];
+  let activeIndex = -1;
+  let activeAliases: string[] | null = null;
+
+  const setNote = (message: string) => {
+    if (note) note.textContent = message;
+  };
+
+  const syncFilter = () => {
+    if (!map.getLayer('trees')) return;
+    map.setFilter(
+      'trees',
+      activeAliases ? (['in', ['downcase', ['get', 'cientific']], ['literal', activeAliases]] as any) : null,
+    );
+  };
+  map.on('load', syncFilter);
+
+  const closeResults = () => {
+    results.hidden = true;
+    results.replaceChildren();
+    matches = [];
+    activeIndex = -1;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  };
+
+  const updateActiveOption = () => {
+    const buttons = results.querySelectorAll<HTMLButtonElement>('.search-result');
+    buttons.forEach((button, index) => {
+      const isActive = index === activeIndex;
+      button.setAttribute('aria-selected', String(isActive));
+      button.classList.toggle('is-active', isActive);
+    });
+    const active = buttons[activeIndex];
+    if (active) {
+      input.setAttribute('aria-activedescendant', active.id);
+      active.scrollIntoView({ block: 'nearest' });
+    } else {
+      input.removeAttribute('aria-activedescendant');
+    }
+  };
+
+  const choose = (entry: SpeciesFilterEntry) => {
+    activeAliases = scientificAliases(entry);
+    syncFilter();
+    input.value = entry.name;
+    if (clearButton) clearButton.hidden = false;
+    setNote(`Filtrat: ${entry.name}. Es mostren només els punts d’aquesta espècie.`);
+    closeResults();
+  };
+
+  const clearFilter = () => {
+    activeAliases = null;
+    syncFilter();
+    input.value = '';
+    if (clearButton) clearButton.hidden = true;
+    setNote(DEFAULT_NOTE);
+    closeResults();
+  };
+
+  const renderMatches = (queryValue: string) => {
+    if (!entries.length) return;
+    const query = normalizeSearch(queryValue);
+    if (!query) {
+      matches = [...entries].sort((a, b) => b.total - a.total).slice(0, 12);
+    } else {
+      const tokens = query.split(/\s+/).filter(Boolean);
+      matches = entries
+        .filter((entry) => tokens.every((token) => entry.search.includes(token)))
+        .sort((a, b) => {
+          const aStarts = normalizeSearch(a.name).startsWith(query) ? 0 : 1;
+          const bStarts = normalizeSearch(b.name).startsWith(query) ? 0 : 1;
+          return aStarts - bStarts || b.total - a.total || a.name.localeCompare(b.name, 'ca');
+        })
+        .slice(0, 12);
+    }
+    activeIndex = matches.length ? 0 : -1;
+    results.replaceChildren();
+    if (!matches.length) {
+      const li = document.createElement('li');
+      li.className = 'control-note species-filter-empty';
+      li.textContent = 'Cap espècie trobada.';
+      results.appendChild(li);
+      results.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      return;
+    }
+    matches.forEach((entry, index) => {
+      const li = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.id = `species-filter-option-${index}`;
+      button.className = 'search-result';
+      button.setAttribute('role', 'option');
+      button.setAttribute('aria-selected', 'false');
+      const name = document.createElement('span');
+      name.textContent = entry.name;
+      button.appendChild(name);
+      if (entry.scientific && normalizeSearch(entry.scientific) !== normalizeSearch(entry.name)) {
+        const sci = document.createElement('span');
+        sci.className = 'search-result__sci';
+        sci.textContent = entry.scientific;
+        button.appendChild(sci);
+      }
+      button.addEventListener('click', () => choose(entry));
+      button.addEventListener('mouseenter', () => {
+        activeIndex = index;
+        updateActiveOption();
+      });
+      li.appendChild(button);
+      results.appendChild(li);
+    });
+    results.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    updateActiveOption();
+  };
+
+  input.addEventListener('focus', () => renderMatches(input.value));
+  input.addEventListener('input', () => renderMatches(input.value));
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      closeResults();
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (results.hidden) renderMatches(input.value);
+      if (!matches.length) return;
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      activeIndex = (activeIndex + step + matches.length) % matches.length;
+      updateActiveOption();
+      return;
+    }
+    if (event.key === 'Enter' && !results.hidden && matches.length) {
+      event.preventDefault();
+      choose(matches[activeIndex >= 0 ? activeIndex : 0]);
+    }
+  });
+  clearButton?.addEventListener('click', () => {
+    clearFilter();
+    input.focus();
+  });
+  document.addEventListener('click', (event) => {
+    if (!group.contains(event.target as Node)) closeResults();
+  });
+
+  void (async () => {
+    try {
+      const response = await fetch(new URL('/data/species_timeseries.json', document.baseURI));
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = (await response.json()) as {
+        species: Record<
+          string,
+          {
+            scientific?: string;
+            catalan?: string;
+            castella?: string;
+            values?: { total?: Array<number | null> };
+          }
+        >;
+      };
+      entries = Object.entries(data.species).map(([key, entry]) => {
+        const scientific = text(entry.scientific) || key;
+        const catalan = text(entry.catalan);
+        const castella = text(entry.castella);
+        const name =
+          (catalan && catalan !== '-' ? catalan : '') ||
+          (castella && castella !== '-' ? castella : '') ||
+          scientific;
+        const totals = entry.values?.total ?? [];
+        const last = totals[totals.length - 1];
+        return {
+          key,
+          name,
+          scientific,
+          search: normalizeSearch([catalan, castella, scientific, key].join(' ')),
+          total: typeof last === 'number' && Number.isFinite(last) ? last : 0,
+        };
+      });
+    } catch (error) {
+      console.error(error);
+      setNote('No s’ha pogut carregar la llista d’espècies. Torna-ho a provar més tard.');
+    }
+  })();
+}
+
 async function initMap() {
   const container = document.getElementById('map');
   const status = document.getElementById('map-status');
@@ -485,6 +718,7 @@ async function initMap() {
     setupTreeSheet(map);
     setupLocateButton(map);
     setupStreetSearch(map);
+    setupSpeciesFilter(map);
 
     const reportState = () => {
       container.dataset.zoom = map.getZoom().toFixed(2);

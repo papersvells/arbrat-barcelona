@@ -21,10 +21,13 @@ import Base from '../layouts/Base.astro';
         <p>
           El mapa ja és real i fa servir MapLibre GL JS amb tessel·les PMTiles generades a partir de
           l’inventari. Els arbres són clicables i obren la seva fitxa; el botó d’ubicació calcula la
-          posició al dispositiu i el cercador d’adreces (carrer i número) funciona també al mòbil. La secció de dades
+          posició al dispositiu, el cercador d’adreces (carrer i número) funciona també al mòbil i el
+          filtre d’espècies permet mostrar només els punts d’una espècie al mapa. La secció de dades
           mostra l’evolució del total d’exemplars de l’arbrat viari (2018–2026), la distribució per
-          espècies del darrer trimestre i l’evolució per espècie i àmbit amb el tall metodològic
-          del 2021 marcat.
+          espècies del darrer trimestre, les tres espècies que més han crescut els darrers tres anys
+          i l’evolució per espècie i àmbit amb el tall metodològic del 2021 marcat. També hi ha un
+          filtre territorial per districte i barri que recalcula la distribució, les tendències i el
+          timeline per al territori triat.
         </p>
       </section>
 

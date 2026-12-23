@@ -1,3 +1,9 @@
+import {
+  getTerritoryData,
+  getTerritorySelection,
+  loadTerritoryData,
+} from './territory-store';
+
 type Value = number | null;
 
 interface SpeciesEntry {
@@ -129,6 +135,7 @@ async function initDistribution() {
     total: number,
     quarter: string,
     tableRows: Array<{ key: string; entry: SpeciesEntry; value: number }>,
+    territoryLabel: string,
   ) => {
     const cx = 160;
     const cy = 160;
@@ -146,7 +153,8 @@ async function initDistribution() {
     });
 
     const centerCount = formatNumber(total);
-    chartContainer.innerHTML = `<div class="donut-wrap"><svg class="donut" role="img" aria-label="Distribució per espècies de l’arbrat de Barcelona el ${escapeHtml(quarterLabel(quarter))}" viewBox="0 0 320 320">${paths.join('')}<text x="${cx}" y="${cy - 6}" text-anchor="middle" class="donut__total">${escapeHtml(centerCount)}</text><text x="${cx}" y="${cy + 16}" text-anchor="middle" class="donut__caption">exemplars · ${escapeHtml(quarterLabel(quarter))}</text></svg><div class="timeline__tooltip" id="distribution-tooltip" hidden></div></div>`;
+    const scopeLabel = territoryLabel ? ` de ${territoryLabel}` : ' de l’arbrat de Barcelona';
+    chartContainer.innerHTML = `<div class="donut-wrap"><svg class="donut" role="img" aria-label="Distribució per espècies${escapeHtml(scopeLabel)} el ${escapeHtml(quarterLabel(quarter))}" viewBox="0 0 320 320">${paths.join('')}<text x="${cx}" y="${cy - 6}" text-anchor="middle" class="donut__total">${escapeHtml(centerCount)}</text><text x="${cx}" y="${cy + 16}" text-anchor="middle" class="donut__caption">exemplars · ${escapeHtml(quarterLabel(quarter))}</text></svg><div class="timeline__tooltip" id="distribution-tooltip" hidden></div></div>`;
 
     const wrap = chartContainer.querySelector<HTMLElement>('.donut-wrap');
     const tooltip = chartContainer.querySelector<HTMLElement>('#distribution-tooltip');
@@ -183,50 +191,101 @@ async function initDistribution() {
     renderTable(tableRows, total);
   };
 
+  let speciesData: SpeciesData | null = null;
+
+  const render = () => {
+    if (!speciesData) return;
+    try {
+      const quarterIndex = speciesData.quarters.length - 1;
+      const quarter = speciesData.quarters[quarterIndex];
+      const selection = getTerritorySelection();
+      const territory = getTerritoryData();
+      const territoryLabel = selection && territory ? territory.getSelectionLabel(selection) : '';
+      let rows: Array<{ key: string; entry: SpeciesEntry; value: number }>;
+      if (selection && territory) {
+        const counts = territory.getCountsAt(selection, 'total', quarterIndex);
+        rows = [...counts.entries()].map(([key, value]) => ({
+          key,
+          entry: speciesData!.species[key] ?? {
+            scientific: key,
+            catalan: '',
+            castella: '',
+            values: {},
+          },
+          value,
+        }));
+      } else {
+        rows = Object.entries(speciesData.species)
+          .map(([key, entry]) => {
+            const value = entry.values.total?.[quarterIndex];
+            return { key, entry, value: typeof value === 'number' ? value : 0 };
+          })
+          .filter((row) => row.value > 0);
+      }
+      rows = rows.filter((row) => row.value > 0).sort((a, b) => b.value - a.value);
+      const total = rows.reduce((sum, row) => sum + row.value, 0);
+      if (!total) throw new Error('Sense dades per mostrar');
+
+      const named = rows
+        .filter((row) => row.value / total >= MIN_SHARE)
+        .slice(0, MAX_NAMED);
+      const namedKeys = new Set(named.map((row) => row.key));
+      const others = rows.filter((row) => !namedKeys.has(row.key));
+      const slices: Slice[] = named.map((row, index) => ({
+        key: row.key,
+        name: speciesName(row.key, row.entry),
+        value: row.value,
+        share: row.value / total,
+        color: SLICE_COLORS[index % SLICE_COLORS.length],
+      }));
+      const othersValue = others.reduce((sum, row) => sum + row.value, 0);
+      if (othersValue > 0) {
+        slices.push({
+          key: '__altres__',
+          name: `Altres (${others.length} espècies)`,
+          value: othersValue,
+          share: othersValue / total,
+          color: OTHERS_COLOR,
+        });
+      }
+
+      if (subtitle) {
+        const prefix = territoryLabel
+          ? `Filtrat per ${territoryLabel}, amb els àmbits disponibles`
+          : 'Tots els àmbits (viari, zona i parcs)';
+        subtitle.textContent = `${prefix} · ${quarterLabel(quarter)} · ${formatNumber(total)} exemplars. Es mostren les espècies amb quota individual ≥ ${formatPercent(MIN_SHARE * 100)} %; la resta s’agrupa a «Altres».`;
+      }
+      setStatus('');
+      renderChart(slices, total, quarter, rows, territoryLabel);
+    } catch (error) {
+      console.error(error);
+      setStatus('No hi ha dades de distribució per a aquest territori.');
+      chartContainer.innerHTML = '';
+      legendContainer.innerHTML = '';
+      tableContainer.innerHTML = '';
+    }
+  };
+
+  document.addEventListener('territorychange', async () => {
+    const selection = getTerritorySelection();
+    if (selection) {
+      setStatus('Carregant dades territorials…');
+      try {
+        await loadTerritoryData();
+      } catch (error) {
+        console.error(error);
+        setStatus('No s’han pogut carregar les dades territorials. Torna-ho a provar més tard.');
+        return;
+      }
+    }
+    render();
+  });
+
   try {
     const response = await fetch(new URL('/data/species_timeseries.json', document.baseURI));
     if (!response.ok) throw new Error('No s’han pogut carregar les espècies');
-    const data = (await response.json()) as SpeciesData;
-    const quarter = data.quarters[data.quarters.length - 1];
-    const quarterIndex = data.quarters.length - 1;
-    const rows = Object.entries(data.species)
-      .map(([key, entry]) => {
-        const value = entry.values.total?.[quarterIndex];
-        return { key, entry, value: typeof value === 'number' ? value : 0 };
-      })
-      .filter((row) => row.value > 0)
-      .sort((a, b) => b.value - a.value);
-    const total = rows.reduce((sum, row) => sum + row.value, 0);
-    if (!total) throw new Error('Sense dades per mostrar');
-
-    const named = rows
-      .filter((row) => row.value / total >= MIN_SHARE)
-      .slice(0, MAX_NAMED);
-    const namedKeys = new Set(named.map((row) => row.key));
-    const others = rows.filter((row) => !namedKeys.has(row.key));
-    const slices: Slice[] = named.map((row, index) => ({
-      key: row.key,
-      name: speciesName(row.key, row.entry),
-      value: row.value,
-      share: row.value / total,
-      color: SLICE_COLORS[index % SLICE_COLORS.length],
-    }));
-    const othersValue = others.reduce((sum, row) => sum + row.value, 0);
-    if (othersValue > 0) {
-      slices.push({
-        key: '__altres__',
-        name: `Altres (${others.length} espècies)`,
-        value: othersValue,
-        share: othersValue / total,
-        color: OTHERS_COLOR,
-      });
-    }
-
-    if (subtitle) {
-      subtitle.textContent = `Tots els àmbits (viari, zona i parcs) · ${quarterLabel(quarter)} · ${formatNumber(total)} exemplars. Es mostren les espècies amb quota individual ≥ ${formatPercent(MIN_SHARE * 100)} %; la resta s’agrupa a «Altres».`;
-    }
-    setStatus('');
-    renderChart(slices, total, quarter, rows);
+    speciesData = (await response.json()) as SpeciesData;
+    render();
   } catch (error) {
     console.error(error);
     setStatus('No s’han pogut carregar les dades de distribució. Torna-ho a provar més tard.');

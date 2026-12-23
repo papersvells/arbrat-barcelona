@@ -9,9 +9,9 @@ Web estàtica interactiva sobre l'evolució de l'arbrat de Barcelona (2018–202
 
 Fase 1A completada: el pipeline descarrega els tres inventaris, normalitza les dades i genera els agregats a `public/data/` amb validació automàtica.
 
-Mapa real amb MapLibre GL JS sobre CARTO Positron i arbres en PMTiles generats a partir de l'inventari real (últim trimestre comú, 2026_3T: 222.272 arbres). El mapa té límits de zoom i de límit municipal, arbres clicables amb fitxa, botó d'ubicació local (la posició no surt del dispositiu) i cercador d'adreces (carrer i número), també al mòbil.
+Mapa real amb MapLibre GL JS sobre CARTO Positron i arbres en PMTiles generats a partir de l'inventari real (últim trimestre comú, 2026_3T: 222.272 arbres). El mapa té límits de zoom i de límit municipal, arbres clicables amb fitxa, botó d'ubicació local (la posició no surt del dispositiu), cercador d'adreces (carrer i número), també al mòbil, i filtre per espècie per mostrar només els punts d'una espècie.
 
-La secció de dades inclou un gràfic resum del total d'exemplars de l'arbrat viari (2018–2026), un gràfic de distribució per espècies del darrer trimestre (amb les espècies minoritàries agrupades a «Altres») i el nucli del timeline d'evolució per espècie i àmbit (nombre d'exemplars, quota i índex 2018 = 100), amb el tall metodològic del 23/03/2021 marcat.
+La secció de dades inclou un filtre territorial per districte i barri que afecta la distribució, les tendències i el timeline; un gràfic resum del total d'exemplars de l'arbrat viari (2018–2026), un gràfic de distribució per espècies del darrer trimestre (amb les espècies minoritàries agrupades a «Altres»), un gràfic de tendència amb les tres espècies que més han crescut els darrers tres anys (excloent possibles reclassificacions) i el nucli del timeline d'evolució per espècie i àmbit (nombre d'exemplars, quota i índex 2018 = 100), amb el tall metodològic del 23/03/2021 marcat.
 
 ## Frontend
 

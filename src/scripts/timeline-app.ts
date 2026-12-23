@@ -1,3 +1,9 @@
+import {
+  getTerritoryData,
+  getTerritorySelection,
+  loadTerritoryData,
+} from './territory-store';
+
 type ScopeKey = 'viari' | 'zona' | 'parcs' | 'total';
 type Metric = 'absolute' | 'share' | 'index';
 type Value = number | null;
@@ -128,6 +134,9 @@ async function initTimeline() {
   };
 
   const scopeTotals = (scope: ScopeKey): Value[] => {
+    const territory = getTerritoryData();
+    const selection = getTerritorySelection();
+    if (selection && territory) return territory.getTotals(scope, selection);
     if (!scopeData) return [];
     if (scope !== 'total') return scopeData.scopes[scope].values;
     return scopeData.quarters.map((_, index) => {
@@ -148,7 +157,12 @@ async function initTimeline() {
     if (!speciesData) return [];
     const entry = speciesData.species[key];
     if (!entry) return [];
-    const raw = entry.values[scope] ?? [];
+    const territory = getTerritoryData();
+    const selection = getTerritorySelection();
+    const raw =
+      selection && territory
+        ? territory.getSeries(key, scope, selection)
+        : (entry.values[scope] ?? []);
     if (metric === 'absolute') return raw;
     if (metric === 'share') {
       const totals = scopeTotals(scope);
@@ -183,20 +197,26 @@ async function initTimeline() {
 
   const updateCoverage = () => {
     if (!coverage) return;
+    let message = '';
     if (scopeSelect.value === 'total') {
-      coverage.textContent =
+      message =
         'Fins al 2020_4T no hi ha dades de parcs, així que el total anterior al 2021_1T només inclou viari i zona.';
-      coverage.hidden = false;
     } else if (scopeSelect.value === 'parcs') {
-      coverage.textContent = 'L’inventari de parcs comença el 2021_1T.';
-      coverage.hidden = false;
+      message = 'L’inventari de parcs comença el 2021_1T.';
     } else if (scopeSelect.value === 'zona') {
-      coverage.textContent = 'L’inventari de zona comença el 2018_2T.';
-      coverage.hidden = false;
-    } else {
-      coverage.textContent = '';
-      coverage.hidden = true;
+      message = 'L’inventari de zona comença el 2018_2T.';
     }
+    const territory = getTerritoryData();
+    const selection = getTerritorySelection();
+    if (selection && territory) {
+      const label = territory.getSelectionLabel(selection);
+      if (label) {
+        const territoryMessage = `Filtrat per ${label}. El territori anterior al 2021 prové d’herència de codi o spatial join.`;
+        message = message ? `${message} ${territoryMessage}` : territoryMessage;
+      }
+    }
+    coverage.textContent = message;
+    coverage.hidden = !message;
   };
 
   const renderSelected = () => {
@@ -344,8 +364,8 @@ async function initTimeline() {
       serie.values.filter((value): value is number => typeof value === 'number' && Number.isFinite(value)),
     );
     if (!allValues.length) {
-      chartContainer.innerHTML =
-        '<p class="timeline__empty">No hi ha dades per a aquesta selecció en aquest àmbit.</p>';
+      const suffix = getTerritorySelection() ? ' i territori' : '';
+      chartContainer.innerHTML = `<p class="timeline__empty">No hi ha dades per a aquesta selecció, àmbit${suffix}.</p>`;
       renderTable(quarters, selected, scope, metric);
       return;
     }
@@ -501,6 +521,24 @@ async function initTimeline() {
   window.addEventListener('resize', () => {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(renderChart, 150);
+  });
+
+  document.addEventListener('territorychange', async () => {
+    const selection = getTerritorySelection();
+    if (selection) {
+      setStatus('Carregant dades territorials…');
+      try {
+        await loadTerritoryData();
+      } catch (error) {
+        console.error(error);
+        setStatus('No s’han pogut carregar les dades territorials. Torna-ho a provar més tard.');
+        return;
+      }
+    }
+    if (!speciesData || !scopeData) return;
+    setStatus('');
+    updateCoverage();
+    renderChart();
   });
 
   try {
