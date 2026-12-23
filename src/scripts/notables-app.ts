@@ -1,5 +1,10 @@
+import type { Map as MapLibreMap } from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { loadJson } from './data-store';
 import { withBase } from '../config/paths';
+import { MAP_CONFIG, mapPerformanceOptions } from '../config/map';
+import { removePlaceLayers } from '../config/basemap';
+import { whenNearViewport } from './lazy';
 
 interface Photo {
   url: string;
@@ -118,6 +123,42 @@ async function initNotablesPage() {
   let filtered: NotableTree[] = [];
   let shown = 0;
   let activeId = '';
+  let notablesMap: MapLibreMap | null = null;
+  let notablesMapLoaded = false;
+  let mapScheduled = false;
+  let selectedSource: any = null;
+
+  const selectedFC = (tree: NotableTree | null) =>
+    tree && Number.isFinite(tree.lat) && Number.isFinite(tree.lon)
+      ? {
+          type: 'FeatureCollection',
+          features: [
+            {
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: [tree.lon, tree.lat] },
+              properties: { id: tree.id },
+            },
+          ],
+        }
+      : { type: 'FeatureCollection', features: [] };
+
+  const updateSelectedOnMap = (tree: NotableTree | null) => {
+    if (selectedSource) selectedSource.setData(selectedFC(tree));
+  };
+
+  const focusTreeOnMap = (tree: NotableTree) => {
+    if (!notablesMap || !Number.isFinite(tree.lat) || !Number.isFinite(tree.lon)) return;
+    const go = () => {
+      notablesMap?.flyTo({
+        center: [tree.lon, tree.lat],
+        zoom: 16,
+        duration: 700,
+        essential: true,
+      });
+    };
+    if (notablesMapLoaded) go();
+    else notablesMap.once('load', go);
+  };
 
   const setStatus = (message: string) => {
     status.textContent = message;
@@ -312,7 +353,12 @@ async function initNotablesPage() {
 
     const actions = el('p', 'notable-detail__actions');
     const mapLink = el('a', 'button', 'Veure al mapa');
-    mapLink.href = `${withBase('')}?notable=${encodeURIComponent(tree.id)}#mapa`;
+    mapLink.href = '#notables-map';
+    mapLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      document.getElementById('notables-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      focusTreeOnMap(tree);
+    });
     actions.appendChild(mapLink);
     detail.appendChild(actions);
   };
@@ -322,6 +368,7 @@ async function initNotablesPage() {
     if (!tree || !detail) return;
     activeId = id;
     renderDetail(tree);
+    updateSelectedOnMap(tree);
     history.replaceState(null, '', `#${encodeURIComponent(id)}`);
     list.querySelectorAll<HTMLButtonElement>('.notable-card').forEach((card) => {
       card.classList.toggle('is-active', card.dataset.id === id);
@@ -329,6 +376,101 @@ async function initNotablesPage() {
     if (scroll) {
       const isNarrow = window.matchMedia('(max-width: 63.999rem)').matches;
       detail.scrollIntoView({ behavior: 'smooth', block: isNarrow ? 'start' : 'nearest' });
+    }
+  };
+
+  const initNotablesMap = async () => {
+    const container = document.getElementById('notables-map');
+    const mapStatus = document.getElementById('notables-map-status');
+    if (!container || mapScheduled) return;
+    mapScheduled = true;
+    try {
+      const [maplibregl, response] = await Promise.all([
+        import('maplibre-gl'),
+        fetch(MAP_CONFIG.basemapStyleUrl, { headers: { Accept: 'application/json' } }),
+      ]);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      maplibregl.setWorkerUrl(maplibreWorkerUrl);
+      const style = removePlaceLayers(await response.json());
+      const map = new maplibregl.Map({
+        container,
+        style,
+        center: MAP_CONFIG.center,
+        zoom: 11.5,
+        minZoom: 10,
+        maxZoom: 17,
+        maxPitch: 0,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+        attributionControl: true,
+        bounds: MAP_CONFIG.bounds,
+        fitBoundsOptions: { padding: 20, maxZoom: 11.5 },
+        ...mapPerformanceOptions(),
+      });
+      notablesMap = map;
+      map.touchZoomRotate.disableRotation();
+      map.addControl(
+        new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }),
+        'top-right',
+      );
+      map.on('load', () => {
+        const fc = {
+          type: 'FeatureCollection',
+          features: trees
+            .filter((tree) => Number.isFinite(tree.lat) && Number.isFinite(tree.lon))
+            .map((tree) => ({
+              type: 'Feature' as const,
+              geometry: { type: 'Point' as const, coordinates: [tree.lon, tree.lat] },
+              properties: { id: tree.id, nom: tree.nom },
+            })),
+        };
+        map.addSource('notable-points', { type: 'geojson', data: fc });
+        map.addSource('notable-selected', {
+          type: 'geojson',
+          data: selectedFC(trees.find((tree) => tree.id === activeId) || null),
+        });
+        map.addLayer({
+          id: 'notable-points',
+          type: 'circle',
+          source: 'notable-points',
+          paint: {
+            'circle-color': '#1a1a1a',
+            'circle-opacity': 0.9,
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 14, 6, 17, 8],
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': 1.5,
+          },
+        });
+        map.addLayer({
+          id: 'notable-selected',
+          type: 'circle',
+          source: 'notable-selected',
+          paint: {
+            'circle-color': '#ffffff',
+            'circle-radius': 8,
+            'circle-stroke-color': '#1a1a1a',
+            'circle-stroke-width': 3,
+          },
+        });
+        selectedSource = map.getSource('notable-selected');
+        map.on('click', 'notable-points', (event) => {
+          const id = text(event.features?.[0]?.properties?.id);
+          if (id) openDetail(id, true);
+        });
+        map.on('mouseenter', 'notable-points', () => {
+          map.getCanvas().style.cursor = 'pointer';
+        });
+        map.on('mouseleave', 'notable-points', () => {
+          map.getCanvas().style.cursor = '';
+        });
+        notablesMapLoaded = true;
+        if (mapStatus) mapStatus.hidden = true;
+      });
+      map.on('error', (event) => console.error('MapLibre error:', event.error));
+    } catch (error) {
+      console.error(error);
+      if (mapStatus) mapStatus.textContent = 'No s’ha pogut carregar el mapa.';
     }
   };
 
@@ -404,6 +546,7 @@ async function initNotablesPage() {
     console.error(error);
     setStatus('No s’han pogut carregar els arbres notables. Torna-ho a provar més tard.');
   }
+  whenNearViewport(document.getElementById('notables-map'), () => void initNotablesMap());
 }
 
 if (document.readyState === 'loading') {

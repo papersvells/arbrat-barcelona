@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.27"
+version: "1.28"
 created: 2026-12-17T21:06:00
-updated: 2026-12-24T00:27:00
+updated: 2026-12-24T00:29:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -1235,6 +1235,15 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 41. Arbres notables fora del mapa principal (2026-12-24)
+
+> Secció afegida a la versió 1.28. Mou la capa d'arbres notables del mapa general a la seva pròpia pàgina.
+
+- **Mapa principal:** eliminats la capa, la font, el botó de capa i la fitxa emergent d'arbres notables; el mapa només mostra l'arbrat de l'inventari.
+- **Pàgina `/arbres-notables/`:** nou mapa MapLibre amb els punts notables (import dinàmic i càrrega quan és a prop de la vista), clic per obrir la fitxa, punt seleccionat destacat i botó «Veure al mapa» que hi navega. El contenidor té alçada pròpia i `min-width: 0`.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1265,3 +1274,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-23 23:54h:** Versió 1.25. Actualitzat el frontmatter (`version: "1.25"` i `updated: 2026-12-23T23:54:00`). Afegida la secció 38: classificació per origen (autòctona mediterrània, exòtica, híbrida, invasora) amb curadoria `pipeline/species_origin.json`, `pipeline/build_origin.py`, agregat `species_origin.json` i pàgina `/origen/`; tancada la decisió oberta 8.
 - **2026-12-24 00:17h:** Versió 1.26. Actualitzat el frontmatter (`version: "1.26"` i `updated: 2026-12-24T00:17:00`). Afegida la secció 39: `/origen/` només amb espècies presents a 2026_3T, 18 duplicats de format/errata unificats a `species_synonyms.json`, pàgina en wireframe sense colors i llista responsive sense scroll horitzontal.
 - **2026-12-24 00:27h:** Versió 1.27. Actualitzat el frontmatter (`version: "1.27"` i `updated: 2026-12-24T00:27:00`). Afegida la secció 40: les espècies amb ≤100 exemplars es conserven a tots els zooms de les tessel·les PMTiles; regenerades i validades.
+- **2026-12-24 00:29h:** Versió 1.28. Actualitzat el frontmatter (`version: "1.28"` i `updated: 2026-12-24T00:29:00`). Afegida la secció 41: arbres notables retirats del mapa principal i mapa propi a `/arbres-notables/`.

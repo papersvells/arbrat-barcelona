@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { withBase } from '../config/paths';
+import 'maplibre-gl/dist/maplibre-gl.css';
 ---
 
 <Base
@@ -18,8 +19,7 @@ import { withBase } from '../config/paths';
       </p>
       <p class="control-note">
         Els registres municipals són llocs o equipaments (de vegades arbredes o grups d’arbres), no
-        sempre un exemplar individual. La capa també és disponible al
-        <a href={withBase('')}>mapa general</a>.
+        sempre un exemplar individual.
       </p>
     </header>
 
@@ -62,6 +62,26 @@ import { withBase } from '../config/paths';
     <p class="control-note" id="notables-status" role="status" aria-live="polite">
       Carregant els arbres notables…
     </p>
+
+    <section class="summary-card" aria-labelledby="notables-map-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="notables-map-title">Mapa dels arbres notables</h2>
+        <p class="summary-card__intro">
+          Cada punt és un arbre o conjunt notable. Fes clic en un punt per obrir-ne la fitxa.
+        </p>
+      </div>
+      <div class="notables-map-wrap">
+        <div
+          id="notables-map"
+          class="map-canvas"
+          role="application"
+          aria-label="Mapa dels arbres notables de Barcelona"
+        ></div>
+        <p class="map-status" id="notables-map-status" role="status" aria-live="polite">
+          Carregant el mapa…
+        </p>
+      </div>
+    </section>
 
     <div class="notables-layout">
       <div class="notables-list-wrap">

@@ -1578,3 +1578,18 @@ a {
     padding-bottom: 0;
   }
 }
+
+/* Mapa propi de la pàgina d’arbres notables */
+.notables-page {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.notables-map-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.notables-map-wrap .map-canvas {
+  height: min(55svh, 32rem);
+}
