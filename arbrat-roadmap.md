@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.30"
+version: "1.31"
 created: 2026-12-17T21:06:00
-updated: 2026-12-24T15:09:23
+updated: 2026-12-24T15:28:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -458,7 +458,7 @@ AGENTS.md           # instruccions breus per a agents
 
 - [ ] Altes i baixes per `codi` amb validació prèvia d'estabilitat.
 - [x] Substitucions per ubicació: matriu de transicions, fluxos, mapa i validació d'una mostra.
-- [ ] Diversitat (Shannon/Simpson) i concentració per territori.
+- [x] Diversitat (Shannon/Simpson) i concentració per territori. *(Secció 44: ciutat i districtes.)*
 - [ ] Arbres vs palmeres, categories i catalogació.
 - [ ] Plantacions i edat declarada amb els tres nivells d'edat. *(Fets any de plantació i edat estimada a `/especies/`; falten els tres nivells complets i la distribució global.)*
 - [ ] Reg i aigua després de revisar la qualitat.
@@ -1284,6 +1284,44 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 44. Pàgina de diversitat (Shannon/Simpson) i concentració per ciutat i districte (2026-12-24)
+
+> Secció afegida a la versió 1.31. Implementa la secció 6.8 i la tasca de diversitat de la Fase 5 amb una pàgina pròpia `/diversitat/` centrada en la ciutat i els 10 districtes (sense barris, decisió acordada amb el Sr. Víctor).
+
+### 44.1 Decisió i abast
+
+- **Pàgina separada `/diversitat/`**, enllaçada al menú principal, amb l'explicació dels índexs inclosa a dalt i al final.
+- **Ciutat i districtes, sense barris:** els 10 districtes tenen mostres grans (8.835–42.429 exemplars el 2026_3T) i un mapa de 10 polígons és més llegible que un de 73 barris; el desglossament per barri queda fora d'aquesta primera versió.
+- **Arbres i palmeres junts:** es compten tots els exemplars de les espècies reals, com al total i a la distribució per espècies. S'exclouen els 10 marcadors de l'inventari i els exemplars sense districte conegut; els districtes inclouen els registres amb districte conegut encara que el barri no ho sigui.
+
+### 44.2 Pipeline
+
+- Nou `pipeline/build_diversity.py`, cridat des de `build.py` després d'escriure els agregats i `quality_report.json`, i executable sol (`--data-dir`, `--out-dir`).
+- Llegeix `territory_timeseries.json` i `species_timeseries.json`, agrupa per districte i calcula els àmbits `viari`, `zona`, `parcs` i `total` (suma dels àmbits disponibles a cada trimestre).
+- Mètriques per trimestre i àmbit: `total`, `richness` (S), `shannon` (H amb ln natural), `shannon_effective` (e^H), `simpson` (1 − Σp²), `simpson_effective` (1 / Σp²), `pielou` (H / ln S) i `top5_share`. Buids com a `null`, mai zero.
+- Genera `public/data/diversity.json` (82,9 KiB) amb les sèries de la ciutat, les dels 10 districtes i les 5 espècies principals del darrer trimestre de cada territori; afegeix un bloc `diversity` a `quality_report.json` amb el resum i les xifres excloses.
+- Validació interna abans d'escriure (retorna codi 2 si falla): 10 districtes, igualtat de totals ciutat = suma de districtes per trimestre i àmbit, i rangs vàlids de riquesa, Shannon, Simpson, Pielou i top 5.
+
+### 44.3 Web
+
+- Nova pàgina `src/pages/diversitat.astro`, script `src/scripts/diversity-app.ts` i estils `src/styles/pages/diversitat.css`; enllaç al menú (`SiteHeader.astro`), a `/metodologia/` i al `README.md`.
+- **Contingut:**
+  - Explicació amb fórmules i interpretació: riquesa, Shannon i `e^H`, Simpson i `1/Σp²`, Pielou i top 5, amb l'avís que depenen de la mida de la mostra.
+  - Resum de ciutat 2026_3T amb titular dinàmic, targetes de mètriques i top 5 d'espècies enllaçades a `/especies/`.
+  - Comparació a cobertura constant amb l'arbrat viari 2018_1T–2026_3T.
+  - Gràfic de línies de la ciutat per àmbit i mètrica (Shannon per defecte), amb tall del 23/03/2021, tooltip amb totes les mètriques, avisos de cobertura, eix vertical ajustat (indicat) i taula accessible.
+  - Mapa coroplètic de districtes del darrer trimestre amb selector de mètrica, llegenda per quantils, tooltip amb índexs i les 3 espècies principals, titular dinàmic, taula accessible ordenada per la mètrica activa i nota metodològica. MapLibre i el GeoJSON es carreguen sota demanda en apropar-se a la vista.
+- **Resultats 2026_3T:** 222.270 exemplars considerats (de 222.272; exclosos 1 marcador i 1 sense districte), 497 espècies, H = 3,7128 (e^H ≈ 41,0), Simpson = 0,9365, Pielou = 0,598, top 5 = 43,9 %. Per districtes, Nou Barris té el Shannon més alt (3,8636) i l'Eixample el més baix (2,4429, amb el top 5 al 72,2 %); Sants-Montjuïc té la riquesa més alta (326 espècies) i l'Eixample la més baixa (159).
+- Al viari (cobertura constant) el 2018_1T–2026_3T la diversitat es manté pràcticament igual: Shannon 3,217 → 3,225, riquesa 235 → 288 espècies i top 5 del 54,3 % al 55,5 %. La sèrie «Tota la ciutat» té salts de cobertura (entra zona el 2018_2T, parcs el 2021_1T) que no s'han de confondre amb canvis reals.
+
+### 44.4 Límits i properes passes
+
+- No s'ha aplicat rarefacció: la riquesa i els índexs depenen del nombre d'exemplars, especialment en comparar districtes de mides molt diferents.
+- El territori pre-2021 prové de l'herència de codi o del *spatial join* ja existent; els buits es mantenen buits i la cobertura desigual dels àmbits es marca al gràfic.
+- Les xifres de mostra del text explicatiu s'actualitzen amb les dades en carregar la pàgina; la resta de xifres del text fix (714 espècies) i les del roadmap corresponen a 2026_3T.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1317,3 +1355,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-24 00:29h:** Versió 1.28. Actualitzat el frontmatter (`version: "1.28"` i `updated: 2026-12-24T00:29:00`). Afegida la secció 41: arbres notables retirats del mapa principal i mapa propi a `/arbres-notables/`.
 - **2026-12-24 09:10h:** Versió 1.29. Actualitzat el frontmatter (`version: "1.29"` i `updated: 2026-12-24T09:10:00`). Afegida la secció 42: revisió completa del repositori, format columnar de `territory_timeseries.json` (#39), taules amb scroll (#40) i correccions #1–#11, #28 parcial i #29.
 - **2026-12-24 15:09h:** Versió 1.30. Marquen fets els criteris d’acceptació de la secció 24.4 i l’apartat d’accessibilitat/responsive/rendiment de la Fase 7; afegida la secció 43 amb el tancament de les issues #1–#41 i el llistat de pendents reals (Fases 5–7).
+- **2026-12-24 15:28h:** Versió 1.31. Actualitzat el frontmatter (`version: "1.31"` i `updated: 2026-12-24T15:28:00`). Afegida la secció 44 i marcada feta la tasca de diversitat de la Fase 5: nou `pipeline/build_diversity.py` (`diversity.json` i bloc `diversity` a `quality_report.json`), pàgina `/diversitat/` amb explicació, resum, evolució, mapa de districtes i taules, enllaçada al menú i a metodologia. Xifres 2026_3T: 222.270 exemplars considerats, 497 espècies, H = 3,7128, Simpson = 0,9365, top 5 = 43,9 %.

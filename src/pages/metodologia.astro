@@ -162,6 +162,20 @@ import { withBase } from '../config/paths';
             viari, 2018_1T).
           </li>
           <li>
+            <strong>Diversitat:</strong> a la pàgina <a href={withBase('diversitat/')}>Diversitat</a>
+            es calculen la riquesa d’espècies (<code>S</code>), l’índex de Shannon
+            (<code>H = −Σ pᵢ · ln pᵢ</code>), Simpson (<code>1 − Σ pᵢ²</code>), l’equitat de Pielou
+            (<code>J = H / ln S</code>) i la quota de les cinc espècies principals, per ciutat i per
+            districte. Els càlculs inclouen arbres i palmeres junts, exclouen els marcadors de
+            l’inventari i els exemplars sense districte conegut, i tracten els buits com a buits, no
+            com a zero. Els districtes inclouen els registres amb districte conegut encara que el
+            barri no ho sigui; els trimestres anteriors al 2021 fan servir el territori derivat per
+            herència o <em>spatial join</em>. Els índexs depenen de la mida
+            de la mostra i no s’ha aplicat rarefacció; les sèries de la ciutat amb tots els àmbits
+            tenen canvis de cobertura (zona entra el 2018_2T i parcs el 2021_1T) que cal no confondre
+            amb canvis reals de diversitat.
+          </li>
+          <li>
             <strong>Períodes de comparació:</strong> darrer trimestre, darrer any, darrers 3 anys o
             des del 2018.
           </li>
@@ -291,6 +305,7 @@ import { withBase } from '../config/paths';
           <li>No s’ha integrat població històrica per calcular ràtios de trimestres anteriors.</li>
           <li>Les dates de plantació són incompletes i algunes poden ser imprecises.</li>
           <li>La classificació per origen cobreix les espècies més abundants; la resta queda com a desconeguda.</li>
+          <li>Els índexs de diversitat depenen de la mida de la mostra i no s’ha aplicat rarefacció.</li>
           <li>No s’interpolen dades ni es converteixen els buits en zero.</li>
         </ul>
       </section>
@@ -308,6 +323,7 @@ import { withBase } from '../config/paths';
           <li><code>pipeline/fetch_reference.py</code>: cartografia, padró i arbres d’interès local.</li>
           <li><code>pipeline/build.py</code>: agregats, normalització i validació.</li>
           <li><code>pipeline/build_origin.py</code>: classificació per origen a partir de la curadoria.</li>
+          <li><code>pipeline/build_diversity.py</code>: índexs de Shannon i Simpson i concentració per ciutat i districte.</li>
           <li><code>pipeline/build_tiles.py</code>: PMTiles del mapa.</li>
           <li><code>pipeline/build_territory_metrics.py</code>: ràtios i cartografia web.</li>
           <li>

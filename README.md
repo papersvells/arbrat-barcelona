@@ -15,6 +15,8 @@ La pàgina `/especies/` ofereix un cercador d'espècies i una fitxa amb evoluci�
 
 La pàgina `/origen/` classifica les espècies per origen (autòctones de la conca mediterrània, exòtiques, híbrides o cultivars) i marca les espècies exòtiques invasores segons el catàleg estatal, amb gràfic d'evolució i taula filtrable.
 
+La pàgina `/diversitat/` calcula la diversitat d'espècies per ciutat i per districte amb els índexs de Shannon i Simpson, la riquesa, l'equitat de Pielou i la quota de les cinc espècies principals, amb sèrie temporal, mapa coroplètic de districtes i explicació dels càlculs.
+
 La pàgina `/arbres-notables/` recull el llistat i les fitxes dels arbres notables, emblemàtics i monumentals (dataset municipal d’interès local, llista de la Viquipèdia, curadoria pròpia i inventari viari), amb fotos remotes i atribució per imatge i un mapa propi amb tots els punts.
 
 La pàgina `/metodologia/` recull les fonts, la normalització, el tall del 2021, les definicions dels càlculs, les limitacions i la reproducibilitat del pipeline.
@@ -80,8 +82,9 @@ L'única URL de l'estil del mapa base és `basemapStyleUrl` a `src/config/map.ts
 - `territory_timeseries.json`: files compactes per àmbit, barri/districte, trimestre i espècie, en quatre columnes paral·leles (`rows_t`, `rows_q`, `rows_s`, `rows_n`).
 - `territories.json`: catàleg lleuger de barris i districtes per als selectors territorials.
 - `territory_metrics.json`: població, àrea, exemplars i ràtios per barri i districte (padró 2026).
+- `diversity.json`: riquesa, Shannon, Simpson, Pielou, espècies efectives i quota top 5 per ciutat i districte (sèrie per trimestre i àmbit, i espècies principals del darrer trimestre), generat per `pipeline/build_diversity.py`.
 - `territoris_barris.geojson` i `territoris_districtes.geojson`: cartografia web dels dos nivells.
-- `quality_report.json`: validació, esquemes detectats, cobertura d'espècies, dates de plantació i procedència del territori.
+- `quality_report.json`: validació, esquemes detectats, cobertura d'espècies, dates de plantació, procedència del territori i resum de diversitat.
 - `replacements.json`: resum, sèrie per trimestre, matriu de transicions, fluxos, estabilitat de codis i validació de les substitucions inferides a l’inventari viari (3 m, 2 trimestres, tall 2021 exclòs).
 - `replacement_cases.json` i `replacement_sample.json`: casos individuals i mostra estratificada de 60 casos per validar.
 - `notable_trees.json`: arbres notables/emblemàtics/monumentals amb fotos i atribució (es genera amb `pipeline/build_notables.py`, que crida `build.py`).

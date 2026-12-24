@@ -1,0 +1,119 @@
+/* Diversitat de l'arbrat */
+.diversity-page {
+  display: grid;
+  gap: var(--space-5);
+  padding-block: var(--space-5);
+}
+
+.diversity-page > * {
+  min-width: 0;
+}
+
+.diversity-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diversity-stat {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.diversity-stat__label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.diversity-stat__value {
+  font-size: var(--font-size-md);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.diversity-top {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.diversity-top a {
+  font-weight: 600;
+}
+
+.diversity-top__value {
+  color: var(--color-text-muted);
+}
+
+.diversity-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 18rem));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.diversity-chart {
+  position: relative;
+  min-width: 0;
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-background);
+}
+
+.diversity-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.diversity-axis-label {
+  font-size: 11px;
+  fill: var(--color-text-muted);
+}
+
+.diversity-chart__tooltip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  max-width: min(19rem, calc(100% - 1rem));
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border-strong);
+  background: var(--color-background);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.diversity-chart__tooltip .is-active {
+  font-weight: 700;
+}
+
+.diversity-tooltip-species {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: var(--border-width) solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 47.999rem) {
+  .diversity-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .diversity-controls .control-group,
+  .diversity-controls .form-control {
+    width: 100%;
+    min-width: 0;
+  }
+}

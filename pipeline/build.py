@@ -892,6 +892,15 @@ def main() -> int:
     write_json("territories.json", territories_catalog)
     write_json("quality_report.json", quality_report)
 
+    diversity_script = ROOT / "pipeline" / "build_diversity.py"
+    if diversity_script.exists():
+        import build_diversity
+
+        rc = build_diversity.main(["--data-dir", str(out_dir), "--out-dir", str(out_dir)])
+        if rc not in (0, None):
+            print(f"build_diversity failed with exit code {rc}", file=sys.stderr)
+            return rc
+
     notables_script = ROOT / "pipeline" / "build_notables.py"
     if notables_script.exists():
         import build_notables

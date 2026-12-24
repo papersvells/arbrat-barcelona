@@ -1,0 +1,170 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/pages/diversitat.css';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { withBase } from '../config/paths';
+---
+
+<Base
+  map={true}
+  title="Diversitat de l’arbrat"
+  description="Diversitat d’espècies de l’arbrat de Barcelona: índexs de Shannon i Simpson, riquesa, equitat i concentració per ciutat i districte."
+>
+  <div class="container diversity-page">
+    <header class="page-content__header">
+      <h1 class="page-content__title">Diversitat de l’arbrat</h1>
+      <p>
+        La diversitat no mira només quants arbres hi ha, sinó com es reparteixen entre espècies. Un
+        barri pot tenir molts exemplars i ser poc divers si gairebé tots són de la mateixa espècie;
+        en canvi, un conjunt més petit però ben repartit pot ser més divers. Aquesta pàgina resumeix
+        la <strong>riquesa</strong> d’espècies i els índexs de <strong>Shannon</strong> i <strong>Simpson</strong> de l’arbrat de Barcelona, amb arbres i palmeres comptats junts.
+      </p>
+      <p class="control-note">
+        Dades dels tres inventaris (viari, zona i parcs) amb les 714 espècies reals normalitzades.
+        Consulta com es calculen a <a href={withBase('metodologia/')}>metodologia</a>, explora les
+        espècies a <a href={withBase('especies/')}>Espècies</a> o mira’n l’origen a <a href={withBase('origen/')}>Origen</a>.
+      </p>
+    </header>
+
+    <section class="summary-card" aria-labelledby="diversity-summary-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="diversity-summary-title">Resum de la ciutat</h2>
+        <p class="summary-card__intro" id="diversity-summary-intro">Carregant les dades…</p>
+      </div>
+      <p class="summary-card__headline" id="diversity-headline" role="status" aria-live="polite">
+        Carregant les dades…
+      </p>
+      <ul class="diversity-stats" id="diversity-stats" aria-label="Resum de diversitat de la ciutat"></ul>
+      <p class="control-note" id="diversity-trend"></p>
+      <h3>Espècies més freqüents</h3>
+      <ol class="diversity-top" id="diversity-top"></ol>
+      <p class="control-note" id="diversity-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="diversity-how-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="diversity-how-title">Què mesurem</h2>
+      </div>
+      <ul class="summary-card__notes">
+        <li>
+          <strong>Riquesa (S):</strong> nombre d’espècies diferents presents.
+        </li>
+        <li>
+          <strong>Shannon (H):</strong> <code>H = −Σ pᵢ · ln pᵢ</code>, on <code>pᵢ</code> és la
+          proporció d’exemplars de cada espècie. Puja amb la riquesa i amb el repartiment equitatiu.
+          Es pot llegir com un <strong>nombre efectiu d’espècies</strong> calculant <code>e<sup>H</sup></code>.
+        </li>
+        <li>
+          <strong>Simpson (1 − D):</strong> <code>1 − Σ pᵢ²</code>, la probabilitat que dos exemplars
+          triats a l’atzar siguin d’espècies diferents. Val entre 0 (una sola espècie) i 1 (repartiment
+          màxim). L’equivalent efectiu és <code>1 / Σ pᵢ²</code>.
+        </li>
+        <li>
+          <strong>Equitat de Pielou:</strong> <code>J = H / ln S</code>. Mesura com d’equilibrat és el
+          repartiment entre les espècies presents, de 0 a 1.
+        </li>
+        <li>
+          <strong>Top 5 espècies:</strong> percentatge dels exemplars que pertanyen a les cinc espècies
+          més abundants. Més quota vol dir més concentració i menys diversitat.
+        </li>
+      </ul>
+      <p class="method-note" id="diversity-sample-note">
+        Els índexs depenen de la mida de la mostra: com més exemplars hi ha, més espècies rares poden
+        aparèixer. Als districtes les mostres són grans (entre 8.835 i 42.429 exemplars el 2026_3T),
+        però les comparacions s’han de llegir juntament amb la taula i la sèrie temporal.
+      </p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="diversity-chart-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="diversity-chart-title">Evolució de la diversitat</h2>
+        <p class="summary-card__intro">
+          Sèrie trimestral de la ciutat (2018_1T–2026_3T). El tall metodològic del 23/03/2021 es
+          marca amb una línia vertical.
+        </p>
+      </div>
+      <div class="diversity-controls">
+        <div class="control-group">
+          <label class="timeline__label" for="diversity-scope">Àmbit territorial</label>
+          <select class="form-control" id="diversity-scope">
+            <option value="total" selected>Tota la ciutat</option>
+            <option value="viari">Viari</option>
+            <option value="zona">Zona</option>
+            <option value="parcs">Parcs</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label class="timeline__label" for="diversity-metric">Mètrica</label>
+          <select class="form-control" id="diversity-metric">
+            <option value="shannon" selected>Shannon (H)</option>
+            <option value="simpson">Simpson (1 − D)</option>
+            <option value="richness">Riquesa (espècies)</option>
+            <option value="top5_share">Top 5 espècies (% del total)</option>
+          </select>
+        </div>
+      </div>
+      <div class="diversity-chart" id="diversity-chart" aria-label="Evolució de la diversitat per trimestre"></div>
+      <p class="control-note" id="diversity-chart-note"></p>
+      <details class="timeline__table-wrap">
+        <summary>Veure les dades en taula</summary>
+        <div id="diversity-chart-table"></div>
+      </details>
+      <p class="method-note">
+        Els valors buits no es converteixen en zero. L’eix vertical del gràfic s’ajusta a les dades
+        perquè es vegi la variació; consulta la taula per als valors exactes. Les sèries de la ciutat
+        sumen els àmbits disponibles a cada trimestre: abans del 2021 no hi ha parcs i el 2018_1T
+        només hi ha viari, de manera que els canvis de cobertura poden moure l’índex.
+      </p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="diversity-map-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="diversity-map-title">Diversitat per districte</h2>
+        <p class="summary-card__intro" id="diversity-map-intro">
+          Últim trimestre comú (2026_3T), tots els àmbits disponibles. Passa el punter per sobre d’un
+          districte o fes-hi clic per veure’n els valors i les espècies principals.
+        </p>
+      </div>
+      <div class="diversity-controls">
+        <div class="control-group">
+          <label class="timeline__label" for="diversity-map-metric">Mètrica</label>
+          <select class="form-control" id="diversity-map-metric">
+            <option value="shannon" selected>Shannon (H)</option>
+            <option value="simpson">Simpson (1 − D)</option>
+            <option value="richness">Riquesa (espècies)</option>
+            <option value="top5_share">Top 5 espècies (% del total)</option>
+          </select>
+        </div>
+      </div>
+      <p class="summary-card__headline" id="diversity-map-headline" role="status" aria-live="polite"></p>
+      <ul class="territory-metrics__legend" id="diversity-map-legend" aria-label="Llegenda del mapa"></ul>
+      <div class="territory-metrics__map-wrap">
+        <div
+          id="diversity-map"
+          class="territory-metrics__map"
+          aria-label="Mapa de diversitat per districtes"
+        ></div>
+        <div class="timeline__tooltip territory-metrics__tooltip" id="diversity-map-tooltip" hidden></div>
+      </div>
+      <p class="control-note" id="diversity-map-status" role="status" aria-live="polite">
+        Carregant el mapa temàtic…
+      </p>
+      <details class="timeline__table-wrap">
+        <summary>Veure les dades en taula</summary>
+        <div id="diversity-map-table"></div>
+      </details>
+      <p class="method-note">
+        Els districtes sumen els barris i inclouen els registres amb districte conegut encara que el
+        barri no ho sigui; els exemplars sense districte i els marcadors de l’inventari queden
+        exclosos. La riquesa i els índexs depenen de la mida del districte: els districtes més grans
+        poden mostrar més espècies només perquè tenen més exemplars. Una quota top 5 més baixa indica
+        més diversitat. El territori pre-2021 s’ha derivat per herència del codi o spatial join, com
+        a la resta de la web.
+      </p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/diversity-app';
+</script>
