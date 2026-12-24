@@ -1,10 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
+import '../styles/pages/substitucions.css';
 import { withBase } from '../config/paths';
 import 'maplibre-gl/dist/maplibre-gl.css';
 ---
 
 <Base
+  map={true}
   title="Substitucions"
   description="Substitucions inferides per ubicació a l’arbrat viari de Barcelona: matriu de transicions, fluxos, mapa i validació d’una mostra."
 >

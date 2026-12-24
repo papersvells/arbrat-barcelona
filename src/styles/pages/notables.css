@@ -1,0 +1,269 @@
+/* Pàgina d’arbres notables */
+.notables-page {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-6) var(--space-7);
+}
+
+.notables-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.notables-controls .control-group label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.notables-controls .form-control {
+  width: 100%;
+  min-width: 0;
+}
+
+.notables-layout {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.notables-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.notable-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 18rem;
+  padding: 0;
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notable-card:hover,
+.notable-card:focus-visible,
+.notable-card.is-active {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+}
+
+.notable-card__photo,
+.notable-card__placeholder {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--color-surface-strong);
+}
+
+.notable-card__placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+}
+
+.notable-card__placeholder svg {
+  width: min(68%, 9rem);
+  height: auto;
+  opacity: 0.75;
+}
+
+.notable-card__body {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  padding: var(--space-3);
+}
+
+.notable-card__name {
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-tight);
+}
+
+.notable-card__species,
+.notable-card__meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.notable-card__species {
+  font-style: italic;
+}
+
+.notable-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.notable-tag {
+  padding: 0.1rem var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+  font-size: var(--font-size-xs);
+}
+
+.notable-detail {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border-strong);
+  background: var(--color-background);
+}
+
+.notable-detail__header {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.notable-detail__close {
+  justify-self: end;
+}
+
+.notable-detail__name {
+  font-size: var(--font-size-lg);
+}
+
+.notable-detail__species {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-style: italic;
+}
+
+.notable-figure {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.notable-figure img {
+  width: 100%;
+  max-height: 24rem;
+  object-fit: cover;
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-surface-strong);
+}
+
+.notable-figure__placeholder,
+.notable-gallery__placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-surface-strong);
+  color: var(--color-text-muted);
+}
+
+.notable-figure__placeholder {
+  aspect-ratio: 16 / 9;
+}
+
+.notable-figure__placeholder svg {
+  width: min(36%, 10rem);
+  height: auto;
+  opacity: 0.75;
+}
+
+.notable-gallery__placeholder {
+  aspect-ratio: 1;
+}
+
+.notable-gallery__placeholder svg {
+  width: min(62%, 5rem);
+  height: auto;
+  opacity: 0.75;
+}
+
+.notable-figure__caption {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.notable-detail__description {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.notable-detail__description p {
+  margin: 0;
+}
+
+.notable-facts {
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.notable-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: var(--space-2);
+}
+
+.notable-gallery img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: var(--border-width) solid var(--color-border);
+}
+
+.notable-sources {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.notable-sources__title {
+  font-size: var(--font-size-md);
+}
+
+.notable-sources ul {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.notable-detail__actions {
+  margin: 0;
+}
+
+@media (min-width: 64rem) {
+  .notables-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem);
+  }
+
+  .notable-detail {
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100vh - var(--space-6));
+    overflow-y: auto;
+  }
+}
+
+/* Mapa propi de la pàgina d’arbres notables */
+.notables-map-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.notables-map-wrap .map-canvas {
+  height: min(55svh, 32rem);
+}

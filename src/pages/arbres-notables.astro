@@ -1,10 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
+import '../styles/pages/notables.css';
 import { withBase } from '../config/paths';
 import 'maplibre-gl/dist/maplibre-gl.css';
 ---
 
 <Base
+  map={true}
   title="Arbres notables"
   description="Llistat i fitxes dels arbres notables, emblemàtics i monumentals de Barcelona amb fotos, protecció i enllaços a les fonts."
 >
