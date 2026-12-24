@@ -503,7 +503,8 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n",
             encoding="utf-8",
         )
-        print(f"Wrote {path.relative_to(ROOT)} ({path.stat().st_size / 1024:.1f} KiB)")
+        shown = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+        print(f"Wrote {shown} ({path.stat().st_size / 1024:.1f} KiB)")
 
     quality_path = args.out_dir / "quality_report.json"
     if quality_path.exists():
@@ -523,7 +524,8 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(quality, ensure_ascii=False, separators=(",", ":")) + "\n",
             encoding="utf-8",
         )
-        print(f"Updated {quality_path.relative_to(ROOT)} (replacements section)")
+        shown = str(quality_path.relative_to(ROOT)) if quality_path.is_relative_to(ROOT) else str(quality_path)
+        print(f"Updated {shown} (replacements section)")
 
     summary = aggregate["summary"]
     print(

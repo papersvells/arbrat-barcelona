@@ -8,9 +8,9 @@ Llegeix la curadoria manual `pipeline/species_origin.json` i genera
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
-import sys
 import unicodedata
 from collections import Counter
 from datetime import datetime, timezone
@@ -171,10 +171,10 @@ def build_origin_payload(
 
 
 def main(argv: list[str] | None = None) -> int:
-    out_dir = DEFAULT_OUT_DIR
-    args = argv if argv is not None else sys.argv[1:]
-    if "--out-dir" in args:
-        out_dir = Path(args[args.index("--out-dir") + 1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    args = parser.parse_args(argv)
+    out_dir = args.out_dir
     timeseries = json.loads((out_dir / "species_timeseries.json").read_text(encoding="utf-8"))
     quarters = timeseries.get("quarters", [])
     payload, summary = build_origin_payload(timeseries.get("species", {}), quarters)
