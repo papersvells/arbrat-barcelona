@@ -197,7 +197,22 @@ async function initNotablesPage() {
     }
   };
 
-  const photoNode = (photo: Photo, alt: string): HTMLImageElement | null => {
+  const treeIllustration = (className: string): HTMLElement => {
+    const node = el('span', className);
+    node.innerHTML =
+      '<svg viewBox="0 0 160 120" aria-hidden="true" focusable="false">' +
+      '<path d="M80 108V72M80 82 60 62M80 78l19-22M80 66V44" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M80 20c-16-10-35-3-39 11-13 2-21 12-19 24-8 9-4 22 7 27 2 10 12 15 22 12 7 9 21 9 29 1 8 8 22 8 29-1 10 3 20-2 22-12 11-5 15-18 7-27 2-12-6-22-19-24-4-14-23-21-39-11Z" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M66 94c-5-3-9-7-10-12M94 95c5-2 9-6 10-11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' +
+      '</svg>';
+    return node;
+  };
+
+  const photoNode = (
+    photo: Photo,
+    alt: string,
+    fallbackClass = 'notable-tree-placeholder',
+  ): HTMLImageElement | null => {
     const source = text(photo.thumb) || text(photo.url);
     if (!source) return null;
     const img = document.createElement('img');
@@ -205,9 +220,16 @@ async function initNotablesPage() {
     img.alt = alt;
     img.loading = 'lazy';
     img.decoding = 'async';
-    img.addEventListener('error', () => {
-      img.hidden = true;
-    });
+    img.addEventListener(
+      'error',
+      () => {
+        const placeholder = treeIllustration(fallbackClass);
+        placeholder.setAttribute('role', 'img');
+        placeholder.setAttribute('aria-label', 'Il·lustració esquemàtica d’una alzina');
+        img.replaceWith(placeholder);
+      },
+      { once: true },
+    );
     return img;
   };
 
@@ -220,12 +242,12 @@ async function initNotablesPage() {
     if (tree.id === activeId) button.classList.add('is-active');
 
     const photo = tree.fotos?.[0];
-    const img = photo ? photoNode(photo, tree.nom) : null;
+    const img = photo ? photoNode(photo, tree.nom, 'notable-card__placeholder') : null;
     if (img) {
       img.className = 'notable-card__photo';
       button.appendChild(img);
     } else {
-      const placeholder = el('span', 'notable-card__placeholder', 'Sense foto');
+      const placeholder = treeIllustration('notable-card__placeholder');
       placeholder.setAttribute('aria-hidden', 'true');
       button.appendChild(placeholder);
     }
@@ -300,7 +322,7 @@ async function initNotablesPage() {
     const heroPhoto = tree.fotos?.[0];
     if (heroPhoto) {
       const figure = el('figure', 'notable-figure');
-      const img = photoNode(heroPhoto, tree.nom);
+      const img = photoNode(heroPhoto, tree.nom, 'notable-figure__placeholder');
       if (img) figure.appendChild(img);
       const caption = el('figcaption', 'notable-figure__caption');
       const attribution = [heroPhoto.autor, heroPhoto.llicencia].filter(Boolean).join(' · ');
@@ -309,6 +331,13 @@ async function initNotablesPage() {
         caption.appendChild(link(heroPhoto.url_origen, `Veure la imatge a ${heroPhoto.origen || 'la font'}`));
       }
       figure.appendChild(caption);
+      detail.appendChild(figure);
+    } else {
+      const figure = el('figure', 'notable-figure');
+      const placeholder = treeIllustration('notable-figure__placeholder');
+      placeholder.setAttribute('role', 'img');
+      placeholder.setAttribute('aria-label', 'Il·lustració esquemàtica d’una alzina');
+      figure.appendChild(placeholder);
       detail.appendChild(figure);
     }
 
@@ -353,7 +382,7 @@ async function initNotablesPage() {
     if (tree.fotos?.length > 1) {
       const gallery = el('div', 'notable-gallery');
       for (const photo of tree.fotos.slice(1)) {
-        const img = photoNode(photo, `${tree.nom} (foto)`);
+        const img = photoNode(photo, `${tree.nom} (foto)`, 'notable-gallery__placeholder');
         if (img) gallery.appendChild(img);
       }
       if (gallery.childElementCount) detail.appendChild(gallery);

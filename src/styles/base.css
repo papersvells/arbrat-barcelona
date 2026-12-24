@@ -1063,7 +1063,12 @@ a {
   display: grid;
   place-items: center;
   color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
+}
+
+.notable-card__placeholder svg {
+  width: min(68%, 9rem);
+  height: auto;
+  opacity: 0.75;
 }
 
 .notable-card__body {
@@ -1143,6 +1148,36 @@ a {
   object-fit: cover;
   border: var(--border-width) solid var(--color-border);
   background: var(--color-surface-strong);
+}
+
+.notable-figure__placeholder,
+.notable-gallery__placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-surface-strong);
+  color: var(--color-text-muted);
+}
+
+.notable-figure__placeholder {
+  aspect-ratio: 16 / 9;
+}
+
+.notable-figure__placeholder svg {
+  width: min(36%, 10rem);
+  height: auto;
+  opacity: 0.75;
+}
+
+.notable-gallery__placeholder {
+  aspect-ratio: 1;
+}
+
+.notable-gallery__placeholder svg {
+  width: min(62%, 5rem);
+  height: auto;
+  opacity: 0.75;
 }
 
 .notable-figure__caption {
