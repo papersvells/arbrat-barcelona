@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from './format';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { loadJson } from './data-store';
@@ -112,6 +113,7 @@ function link(href: string, label: string, className?: string): HTMLElement {
   anchor.href = url.href;
   anchor.target = '_blank';
   anchor.rel = 'noreferrer';
+  anchor.title = 'S’obre en una pestanya nova';
   return anchor;
 }
 
@@ -168,11 +170,12 @@ async function initNotablesPage() {
   const focusTreeOnMap = (tree: NotableTree) => {
     if (!notablesMap || !Number.isFinite(tree.lat) || !Number.isFinite(tree.lon)) return;
     const go = () => {
+      const reduced = prefersReducedMotion();
       notablesMap?.flyTo({
         center: [tree.lon, tree.lat],
         zoom: 16,
-        duration: 700,
-        essential: true,
+        duration: reduced ? 0 : 700,
+        essential: !reduced,
       });
     };
     if (notablesMapLoaded) go();
@@ -414,7 +417,10 @@ async function initNotablesPage() {
     mapLink.href = '#notables-map';
     mapLink.addEventListener('click', (event) => {
       event.preventDefault();
-      document.getElementById('notables-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('notables-map')?.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'center',
+      });
       focusTreeOnMap(tree);
     });
     actions.appendChild(mapLink);
@@ -436,7 +442,10 @@ async function initNotablesPage() {
     });
     if (scroll) {
       const isNarrow = window.matchMedia('(max-width: 63.999rem)').matches;
-      detail.scrollIntoView({ behavior: 'smooth', block: isNarrow ? 'start' : 'nearest' });
+      detail.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: isNarrow ? 'start' : 'nearest',
+      });
     }
   };
 

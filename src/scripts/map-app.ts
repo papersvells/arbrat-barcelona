@@ -1,4 +1,4 @@
-import { normalizeSearch } from './format';
+import { normalizeSearch, prefersReducedMotion } from './format';
 import { loadSpeciesData } from './data-store';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -319,11 +319,12 @@ function setupLocateButton(map: maplibregl.Map) {
           return;
         }
         placeVisitor(longitude, latitude, accuracy);
+        const reduced = prefersReducedMotion();
         map.flyTo({
           center: [longitude, latitude],
           zoom: Math.max(map.getZoom(), 15),
-          duration: 900,
-          essential: true,
+          duration: reduced ? 0 : 900,
+          essential: !reduced,
         });
       },
       (error) => {
@@ -364,6 +365,7 @@ function setupStreetSearch(map: maplibregl.Map) {
     const bbox = Array.isArray(item.boundingbox)
       ? item.boundingbox.map((value: string) => Number(value))
       : null;
+    const reduced = prefersReducedMotion();
     if (bbox && bbox.length === 4 && bbox.every(Number.isFinite)) {
       const [south, north, west, east] = bbox;
       map.fitBounds(
@@ -371,10 +373,15 @@ function setupStreetSearch(map: maplibregl.Map) {
           [west, south],
           [east, north],
         ],
-        { padding: 60, maxZoom: 17, duration: 800, essential: true },
+        { padding: 60, maxZoom: 17, duration: reduced ? 0 : 800, essential: !reduced },
       );
     } else if (Number.isFinite(lat) && Number.isFinite(lon)) {
-      map.flyTo({ center: [lon, lat], zoom: 16, duration: 800, essential: true });
+      map.flyTo({
+        center: [lon, lat],
+        zoom: 16,
+        duration: reduced ? 0 : 800,
+        essential: !reduced,
+      });
     }
     const shortName = text(item.name) || text(item.display_name).split(',')[0] || text(item.display_name);
     input.value = shortName;

@@ -660,7 +660,11 @@ a {
 }
 
 .timeline-chip__remove {
-  padding: 0 var(--space-1);
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--color-text);

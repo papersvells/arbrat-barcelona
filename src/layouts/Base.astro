@@ -1,5 +1,6 @@
 ---
 import '../styles/tokens.css';
+import { withBase } from '../config/paths';
 import '../styles/base.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
@@ -26,6 +27,7 @@ const fullTitle = title === 'Arbrat de Barcelona' ? title : `${title} | Arbrat d
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     {map && <link rel="preconnect" href="https://basemaps.cartocdn.com" crossorigin />}
+    <link rel="icon" href={withBase('favicon.svg')} type="image/svg+xml" />
     <title>{fullTitle}</title>
   </head>
   <body>

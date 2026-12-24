@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import { withBase } from '../config/paths';
+---
+
+<Base title="Pàgina no trobada" description="La pàgina que cerques no existeix.">
+  <div class="container">
+    <article class="page-content">
+      <header class="page-content__header">
+        <h1 class="page-content__title">Pàgina no trobada</h1>
+        <p>La pàgina que cerques no existeix o s’ha mogut.</p>
+        <p><a class="button" href={withBase('')}>Torna a l’inici</a></p>
+      </header>
+    </article>
+  </div>
+</Base>
