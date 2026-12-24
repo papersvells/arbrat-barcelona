@@ -14,6 +14,7 @@ import json
 import re
 import sys
 import time
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -82,6 +83,31 @@ def discover_resources(dataset_key: str, session: requests.Session) -> list[dict
         )
     resources.sort(key=lambda r: (r["year"], r["quarter_number"]))
     return resources
+
+
+def expected_size(resource: dict) -> int | None:
+    value = resource.get("size")
+    if value in (None, ""):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def valid_cached_zip(path: Path, resource: dict) -> bool:
+    if not path.exists() or path.stat().st_size == 0:
+        return False
+    expected = expected_size(resource)
+    if expected is not None and path.stat().st_size != expected:
+        return False
+    if not zipfile.is_zipfile(path):
+        return False
+    try:
+        with zipfile.ZipFile(path) as archive:
+            return archive.testzip() is None
+    except (OSError, zipfile.BadZipFile):
+        return False
 
 
 def download_file(url: str, destination: Path, session: requests.Session) -> None:
@@ -169,24 +195,32 @@ def main() -> int:
                 continue
 
             destination = RAW_DIR / dataset_key / f"{resource['quarter']}.zip"
+            key = f"{dataset_key}/{resource['quarter']}"
+            previous = manifest.get("files", {}).get(key, {})
+            cached = False
             if destination.exists() and not args.force:
-                print(f"  = {destination.relative_to(ROOT)} (cached)")
-            else:
+                if valid_cached_zip(destination, resource):
+                    cached = True
+                    print(f"  = {destination.relative_to(ROOT)} (cached)")
+                else:
+                    print(f"  ! {destination.relative_to(ROOT)} (cached invàlid, es torna a baixar)")
+            if not cached:
                 print(f"  + {dataset_key}/{resource['quarter']}.zip")
                 try:
                     download_file(resource["url"], destination, session)
                 except Exception as error:  # noqa: BLE001
-                    failures.append((f"{dataset_key}/{resource['quarter']}", str(error)))
+                    failures.append((key, str(error)))
                     print(f"    ERROR: {error}", file=sys.stderr)
                     continue
-
-            manifest["files"][f"{dataset_key}/{resource['quarter']}"] = {
+            manifest["files"][key] = {
                 "dataset": dataset_key,
                 "quarter": resource["quarter"],
                 "resource_name": resource["name"],
                 "url": resource["url"],
                 "size": destination.stat().st_size if destination.exists() else None,
-                "downloaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "downloaded_at": previous.get("downloaded_at")
+                if cached
+                else datetime.now(timezone.utc).isoformat(timespec="seconds"),
             }
 
     if not args.list:

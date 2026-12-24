@@ -123,47 +123,74 @@ def parse_wiki_templates(section: str) -> list[dict]:
 
 
 def fetch_wiki_barcelones(session: requests.Session) -> dict:
-    response = session.get(
-        WIKI_API,
-        params={
-            "action": "query",
-            "prop": "revisions",
-            "titles": WIKI_TITLE,
-            "rvslots": "main",
-            "rvprop": "content",
-            "format": "json",
-            "formatversion": "2",
-        },
-        timeout=60,
-    )
-    response.raise_for_status()
-    payload = response.json()
-    pages = payload.get("query", {}).get("pages", [])
-    if not pages or "revisions" not in pages[0]:
-        raise RuntimeError(f"Wikipedia page not found: {WIKI_TITLE}")
-    content = pages[0]["revisions"][0]["slots"]["main"]["content"]
-    section_match = re.search(
-        rf"^==\s*{re.escape(WIKI_SECTION)}\s*==\s*$(.*?)(?=^==\s|\Z)",
-        content,
-        flags=re.M | re.S,
-    )
-    if not section_match:
-        raise RuntimeError(f"Section not found in Wikipedia page: {WIKI_SECTION}")
-    trees = parse_wiki_templates(section_match.group(1))
-    if not trees:
-        raise RuntimeError(f"No trees parsed from Wikipedia section: {WIKI_SECTION}")
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    return {
-        "meta": {
-            "fetched_at": now,
-            "title": WIKI_TITLE,
-            "section": WIKI_SECTION,
-            "page_url": f"https://ca.wikipedia.org/wiki/{WIKI_TITLE.replace(' ', '_')}",
-            "license": "CC BY-SA 4.0 (text i imatges segons cada fitxa de Wikimedia Commons)",
-            "note": "Llista extreta de la Viquipèdia; les fitxes oficials de la Generalitat no són descarregables.",
-        },
-        "trees": trees,
-    }
+    last_error: Exception | None = None
+    for attempt in range(1, 4):
+        try:
+            response = session.get(
+                WIKI_API,
+                params={
+                    "action": "query",
+                    "prop": "revisions",
+                    "titles": WIKI_TITLE,
+                    "rvslots": "main",
+                    "rvprop": "content",
+                    "format": "json",
+                    "formatversion": "2",
+                },
+                timeout=60,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            pages = payload.get("query", {}).get("pages", [])
+            if not pages or "revisions" not in pages[0]:
+                raise RuntimeError(f"Wikipedia page not found: {WIKI_TITLE}")
+            content = pages[0]["revisions"][0]["slots"]["main"]["content"]
+            section_match = re.search(
+                rf"^==\s*{re.escape(WIKI_SECTION)}\s*==\s*$(.*?)(?=^==\s*|\Z)",
+                content,
+                flags=re.M | re.S,
+            )
+            if not section_match:
+                raise RuntimeError(f"Section not found in Wikipedia page: {WIKI_SECTION}")
+            trees = parse_wiki_templates(section_match.group(1))
+            if not trees:
+                raise RuntimeError(f"No trees parsed from Wikipedia section: {WIKI_SECTION}")
+            now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            return {
+                "meta": {
+                    "fetched_at": now,
+                    "title": WIKI_TITLE,
+                    "section": WIKI_SECTION,
+                    "page_url": f"https://ca.wikipedia.org/wiki/{WIKI_TITLE.replace(' ', '_')}",
+                    "license": "CC BY-SA 4.0 (text i imatges segons cada fitxa de Wikimedia Commons)",
+                    "note": "Llista extreta de la Viquipèdia; les fitxes oficials de la Generalitat no són descarregables.",
+                },
+                "trees": trees,
+            }
+        except Exception as error:  # noqa: BLE001 - retried below
+            last_error = error
+            if attempt < 3:
+                time.sleep(2 * attempt)
+    raise RuntimeError(f"Failed to fetch Wikipedia list: {last_error}")
+
+
+def write_files_atomic(files: dict[Path, bytes | str]) -> None:
+    staged: list[tuple[Path, Path]] = []
+    try:
+        for path, content in files.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            temporary = path.with_name(path.name + ".part")
+            if isinstance(content, bytes):
+                temporary.write_bytes(content)
+            else:
+                temporary.write_text(content, encoding="utf-8")
+            staged.append((temporary, path))
+        for temporary, path in staged:
+            temporary.replace(path)
+    finally:
+        for temporary, _ in staged:
+            if temporary.exists():
+                temporary.unlink()
 
 
 def main() -> int:
@@ -171,13 +198,12 @@ def main() -> int:
     session.headers.update({"User-Agent": "arbrat-barcelona-pipeline/0.1"})
     REF_DIR.mkdir(parents=True, exist_ok=True)
     manifest = {"updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "files": {}}
+    pending: dict[Path, bytes | str] = {}
 
     # 1. Administrative units (zip containing JSON layers)
     resources = package_resources("20170706-districtes-barris", session)
     resource = find_resource(resources, "Unitats_Administratives_BCN.geojson")
     archive_bytes = download_bytes(resource["url"], session)
-    archive_path = REF_DIR / "unitats-admin.zip"
-    archive_path.write_bytes(archive_bytes)
     with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
         json_names = [n for n in archive.namelist() if n.lower().endswith(".json")]
         if not json_names:
@@ -186,65 +212,63 @@ def main() -> int:
             (n for n in json_names if "POLIGONS" in n.upper()), json_names[0]
         )
         polygon_bytes = archive.read(polygon_name)
+    archive_path = REF_DIR / "unitats-admin.zip"
     polygons_path = REF_DIR / "unitats_admin_poligons.json"
-    polygons_path.write_bytes(polygon_bytes)
+    pending[archive_path] = archive_bytes
+    pending[polygons_path] = polygon_bytes
     manifest["files"]["unitats_admin_poligons.json"] = {
         "source": resource["url"],
         "resource_name": resource["name"],
-        "size": polygons_path.stat().st_size,
+        "size": len(polygon_bytes),
     }
-    print(f"Saved {polygons_path.relative_to(ROOT)} ({polygons_path.stat().st_size} bytes)")
 
     # 2. Local interest trees
     resources = package_resources("arbres-interes-local", session)
     resource = find_resource(resources, "opendatabcn_arbres.json")
     local_trees_bytes = download_bytes(resource["url"], session)
     local_trees_path = REF_DIR / "arbres_interes_local.json"
-    local_trees_path.write_bytes(local_trees_bytes)
+    pending[local_trees_path] = local_trees_bytes
     manifest["files"]["arbres_interes_local.json"] = {
         "source": resource["url"],
         "resource_name": resource["name"],
-        "size": local_trees_path.stat().st_size,
+        "size": len(local_trees_bytes),
     }
-    print(
-        f"Saved {local_trees_path.relative_to(ROOT)} "
-        f"({local_trees_path.stat().st_size} bytes)"
-    )
 
     # 3. Population registry 2026 by barri and census section
     resources = package_resources("pad_mdbas", session)
     resource = find_resource(resources, "2026_pad_mdbas.csv")
     population_bytes = download_bytes(resource["url"], session)
     population_path = REF_DIR / "pad_mdbas_2026.csv"
-    population_path.write_bytes(population_bytes)
+    pending[population_path] = population_bytes
     manifest["files"]["pad_mdbas_2026.csv"] = {
         "source": resource["url"],
         "resource_name": resource["name"],
-        "size": population_path.stat().st_size,
+        "size": len(population_bytes),
     }
-    print(f"Saved {population_path.relative_to(ROOT)} ({population_path.stat().st_size} bytes)")
 
     # 4. Monumental trees in the Barcelonès from the Catalan Wikipedia list.
     #    There is no official downloadable dataset from the Generalitat; the
     #    Wikipedia list is the most complete structured source (CC BY-SA).
     wiki = fetch_wiki_barcelones(session)
+    wiki_text = json.dumps(wiki, ensure_ascii=False, indent=2) + "\n"
     wiki_path = REF_DIR / "barcelones.wiki.json"
-    wiki_path.write_text(
-        json.dumps(wiki, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    pending[wiki_path] = wiki_text
     manifest["files"]["barcelones.wiki.json"] = {
         "source": wiki["meta"]["page_url"],
         "resource_name": wiki["meta"]["title"],
-        "size": wiki_path.stat().st_size,
+        "size": len(wiki_text.encode("utf-8")),
     }
-    print(
-        f"Saved {wiki_path.relative_to(ROOT)} ({wiki_path.stat().st_size} bytes, "
-        f"{len(wiki['trees'])} trees)"
-    )
 
     manifest_path = REF_DIR / "manifest.json"
-    manifest_path.write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+    pending[manifest_path] = manifest_text
+    write_files_atomic(pending)
+    print(f"Saved {polygons_path.relative_to(ROOT)} ({len(polygon_bytes)} bytes)")
+    print(f"Saved {local_trees_path.relative_to(ROOT)} ({len(local_trees_bytes)} bytes)")
+    print(f"Saved {population_path.relative_to(ROOT)} ({len(population_bytes)} bytes)")
+    print(
+        f"Saved {wiki_path.relative_to(ROOT)} "
+        f"({len(wiki_text.encode('utf-8'))} bytes, {len(wiki['trees'])} trees)"
     )
     print(f"Saved {manifest_path.relative_to(ROOT)}")
     return 0
