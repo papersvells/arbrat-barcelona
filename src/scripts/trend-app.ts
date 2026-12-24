@@ -1,3 +1,4 @@
+import { escapeHtml, formatNumber, formatSigned, formatSignedPercent, quarterLabel } from './format';
 import { loadSpeciesData } from './data-store';
 import { whenNearViewport } from './lazy';
 import {
@@ -38,33 +39,9 @@ const SERIES_STYLES = [
   { color: '#8a8a8a', dash: '2 3' },
 ];
 
-function escapeHtml(value: unknown): string {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
 
-function formatNumber(value: number): string {
-  return Math.round(value).toLocaleString('ca-ES');
-}
 
-function formatSigned(value: number): string {
-  const rounded = Math.round(value);
-  const sign = rounded > 0 ? '+' : rounded < 0 ? '−' : '';
-  return `${sign}${Math.abs(rounded).toLocaleString('ca-ES')}`;
-}
 
-function formatPercent(value: number): string {
-  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
-  const abs = Math.abs(value).toLocaleString('ca-ES', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  return `${sign}${abs} %`;
-}
 
 function formatAxis(value: number): string {
   if (Math.abs(value) >= 1000) {
@@ -73,9 +50,6 @@ function formatAxis(value: number): string {
   return Math.round(value).toLocaleString('ca-ES');
 }
 
-function quarterLabel(quarter: string): string {
-  return quarter.replace('_', ' ');
-}
 
 function speciesName(key: string, entry: SpeciesEntry): string {
   const common = (entry.catalan || '').trim();
@@ -126,7 +100,7 @@ async function initTrends() {
       const li = document.createElement('li');
       li.className = 'trend-legend__item';
       const pct = serie.start > 0 ? (serie.delta / serie.start) * 100 : 0;
-      li.innerHTML = `<svg class="trend-legend__swatch" viewBox="0 0 32 12" aria-hidden="true"><line x1="0" y1="6" x2="32" y2="6" stroke="${serie.style.color}" stroke-width="2"${serie.style.dash ? ` stroke-dasharray="${serie.style.dash}"` : ''} /></svg><span class="trend-legend__name">${escapeHtml(serie.name)}</span><span class="trend-legend__detail">${escapeHtml(formatNumber(serie.start))} → ${escapeHtml(formatNumber(serie.end))} exemplars (${escapeHtml(formatSigned(serie.delta))}, ${escapeHtml(formatPercent(pct))})</span>`;
+      li.innerHTML = `<svg class="trend-legend__swatch" viewBox="0 0 32 12" aria-hidden="true"><line x1="0" y1="6" x2="32" y2="6" stroke="${serie.style.color}" stroke-width="2"${serie.style.dash ? ` stroke-dasharray="${serie.style.dash}"` : ''} /></svg><span class="trend-legend__name">${escapeHtml(serie.name)}</span><span class="trend-legend__detail">${escapeHtml(formatNumber(serie.start))} → ${escapeHtml(formatNumber(serie.end))} exemplars (${escapeHtml(formatSigned(serie.delta))}, ${escapeHtml(formatSignedPercent(pct))})</span>`;
       legendContainer.appendChild(li);
     }
   };
@@ -330,7 +304,6 @@ async function initTrends() {
       const entry = speciesData.species[key] ?? {
         scientific: key,
         catalan: '',
-        castella: '',
         values: { viari: [], zona: [], parcs: [], total: [] },
       };
       candidates.push({

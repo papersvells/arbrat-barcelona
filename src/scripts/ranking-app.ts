@@ -1,3 +1,4 @@
+import { escapeHtml, formatNumber, formatSigned, formatSignedPercent, quarterLabel } from './format';
 import { loadScopeData, loadSpeciesData } from './data-store';
 import { whenNearViewport } from './lazy';
 import {
@@ -50,41 +51,14 @@ const CRITERION_LABELS: Record<Criterion, string> = {
   relative: 'variació percentual',
 };
 
-function escapeHtml(value: unknown): string {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : value == null ? '' : String(value).trim();
 }
 
-function formatNumber(value: number): string {
-  return Math.round(value).toLocaleString('ca-ES');
-}
 
-function formatSigned(value: number): string {
-  const rounded = Math.round(value);
-  const sign = rounded > 0 ? '+' : rounded < 0 ? '−' : '';
-  return `${sign}${Math.abs(rounded).toLocaleString('ca-ES')}`;
-}
 
-function formatSignedPercent(value: number): string {
-  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
-  const abs = Math.abs(value).toLocaleString('ca-ES', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  return `${sign}${abs} %`;
-}
 
-function quarterLabel(quarter: string): string {
-  return quarter.replace('_', ' ');
-}
 
 function speciesName(key: string, entry: SpeciesEntry | undefined): string {
   if (!entry) return key;

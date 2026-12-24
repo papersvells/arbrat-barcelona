@@ -10,8 +10,6 @@ dist/
 data-raw/
 dades/
 public/data/
-*.duckdb
-*.duckdb.wal
 
 # Configuració local i claus (no versionar)
 .env

@@ -1,3 +1,4 @@
+import { escapeHtml, formatNumber, formatSigned, formatSignedPercent, quarterLabel } from './format';
 import { loadScopeData } from './data-store';
 import { whenNearViewport } from './lazy';
 
@@ -13,33 +14,9 @@ interface Point {
   value: number;
 }
 
-function escapeHtml(value: unknown): string {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
 
-function formatNumber(value: number): string {
-  return Math.round(value).toLocaleString('ca-ES');
-}
 
-function formatSigned(value: number): string {
-  const rounded = Math.round(value);
-  const sign = rounded > 0 ? '+' : rounded < 0 ? '−' : '';
-  return `${sign}${Math.abs(rounded).toLocaleString('ca-ES')}`;
-}
 
-function formatSignedPercent(value: number): string {
-  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
-  const abs = Math.abs(value).toLocaleString('ca-ES', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  return `${sign}${abs} %`;
-}
 
 function formatAxis(value: number): string {
   if (Math.abs(value) >= 1000) {
@@ -48,9 +25,6 @@ function formatAxis(value: number): string {
   return Math.round(value).toLocaleString('ca-ES');
 }
 
-function quarterLabel(quarter: string): string {
-  return quarter.replace('_', ' ');
-}
 
 function changePhrase(start: number, end: number): string {
   const delta = end - start;

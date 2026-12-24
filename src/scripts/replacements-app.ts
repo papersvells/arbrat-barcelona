@@ -1,6 +1,7 @@
+import { escapeHtml as esc, quarterLabel } from './format';
 import type { GeoJSONSource, Map as MapLibreMap, Popup as MapLibrePopup } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { MAP_CONFIG, mapPerformanceOptions } from '../config/map';
+import { MAP_CONFIG, mapBaseOptions } from '../config/map';
 import { removePlaceLayers } from '../config/basemap';
 import { loadJson } from './data-store';
 import { whenNearViewport } from './lazy';
@@ -65,14 +66,6 @@ let mapScheduled = false;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-function esc(value: unknown): string {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
 
 function num(value: number | null | undefined): string {
   return value == null ? '—' : value.toLocaleString('ca-ES');
@@ -82,9 +75,6 @@ function pct(value: number | null | undefined): string {
   return value == null ? '—' : `${(value * 100).toLocaleString('ca-ES', { maximumFractionDigits: 1 })} %`;
 }
 
-function quarterLabel(q: string): string {
-  return q.replace('_', ' ');
-}
 
 function speciesLabel(name: string): string {
   if (!name) return 'Desconeguda';
@@ -354,14 +344,7 @@ async function initMap() {
     map = new maplibregl.Map({
       container: el,
       style,
-      center: MAP_CONFIG.center,
-      zoom: 11.5,
-      minZoom: MAP_CONFIG.minZoomFloor,
-      maxZoom: MAP_CONFIG.maxZoom,
-      bounds: MAP_CONFIG.bounds,
-      maxBounds: MAP_CONFIG.maxBounds,
-      fitBoundsOptions: { padding: 20 },
-      ...mapPerformanceOptions(),
+      ...mapBaseOptions({ fitBoundsOptions: { padding: 20 } }),
     });
     map.on('load', () => {
       map!.addSource('substitutions', { type: 'geojson', data: emptyFC() });

@@ -474,7 +474,6 @@ def main(argv: list[str] | None = None) -> int:
 
     species_catalan = load_species_catalan(out_dir / "species_timeseries.json")
     records = municipal_records(ref_dir, species_catalan)
-    source_counts = Counter({"municipal": len(records)})
 
     # Deduplicate Wikipedia trees against municipal records: same species and
     # within MATCH_WIKI_M (40 m). (The municipal and Wikipedia names for the
@@ -505,7 +504,6 @@ def main(argv: list[str] | None = None) -> int:
                 match["proteccio"] = f"{existing_match} · Monumental (AM previst)"
         else:
             records.append(record)
-            source_counts["wiki"] += 1
 
     curated = curated_records(Path(args.curated))
     for record in curated:
@@ -528,7 +526,6 @@ def main(argv: list[str] | None = None) -> int:
                 match["any_font"] = record["any_font"]
         else:
             records.append(record)
-            source_counts["curadoria"] += 1
 
     quarter, inventory = load_inventory(raw_dir, out_dir, args.quarter or None)
     matched_inventory = 0
@@ -594,7 +591,6 @@ def main(argv: list[str] | None = None) -> int:
             },
         }
         records.append(record)
-        source_counts["inventari"] += 1
 
     # Stable order: records with photos and description first, then name.
     records.sort(

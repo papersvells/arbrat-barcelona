@@ -1,3 +1,4 @@
+import { escapeHtml, normalizeSearch, formatNumber, formatSigned, formatPercent, formatSignedPercent, quarterLabel } from './format';
 import { BASE_URL } from '../config/paths';
 import { loadJson, loadSpeciesData } from './data-store';
 import { getTerritoryData, loadTerritoryData, type TerritoryData } from './territory-store';
@@ -44,49 +45,16 @@ const SCOPE_LABELS: Record<Exclude<ScopeKey, 'total'>, string> = {
   parcs: 'Parcs',
 };
 
-function escapeHtml(value: unknown): string {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : value == null ? '' : String(value).trim();
 }
 
-function normalizeSearch(value: unknown): string {
-  return String(value ?? '')
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim();
-}
 
-function formatNumber(value: number): string {
-  return Math.round(value).toLocaleString('ca-ES');
-}
 
-function formatSigned(value: number): string {
-  const rounded = Math.round(value);
-  const sign = rounded > 0 ? '+' : rounded < 0 ? '−' : '';
-  return `${sign}${Math.abs(rounded).toLocaleString('ca-ES')}`;
-}
 
-function formatPercent(value: number): string {
-  return value.toLocaleString('ca-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
 
-function formatSignedPercent(value: number): string {
-  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
-  return `${sign}${formatPercent(Math.abs(value))} %`;
-}
 
-function quarterLabel(quarter: string): string {
-  return quarter.replace('_', ' ');
-}
 
 function speciesDisplayName(key: string, entry: SpeciesEntry): string {
   const catalan = text(entry.catalan);

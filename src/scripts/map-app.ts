@@ -1,8 +1,9 @@
+import { normalizeSearch } from './format';
 import { loadSpeciesData } from './data-store';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Protocol } from 'pmtiles';
-import { MAP_CONFIG, mapPerformanceOptions } from '../config/map';
+import { MAP_CONFIG, mapBaseOptions } from '../config/map';
 import { removePlaceLayers } from '../config/basemap';
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
@@ -466,13 +467,6 @@ const SCIENTIFIC_SYNONYMS: Record<string, string[]> = {
   'melia azedarach': ['melia azederach'],
 };
 
-function normalizeSearch(value: unknown): string {
-  return String(value ?? '')
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim();
-}
 
 function scientificAliases(entry: SpeciesFilterEntry): string[] {
   const raw = [
@@ -702,21 +696,7 @@ async function initMap() {
     const map = new maplibregl.Map({
       container,
       style,
-      center: MAP_CONFIG.center,
-      zoom: 12.5,
-      minZoom: MAP_CONFIG.minZoomFloor,
-      maxZoom: MAP_CONFIG.maxZoom,
-      maxPitch: 0,
-      dragRotate: false,
-      pitchWithRotate: false,
-      touchPitch: false,
-      bounds: MAP_CONFIG.bounds,
-      maxBounds: MAP_CONFIG.maxBounds,
-      fitBoundsOptions: {
-        padding: MAP_CONFIG.fitPadding,
-        maxZoom: MAP_CONFIG.initialMaxZoom,
-      },
-      ...mapPerformanceOptions(),
+      ...mapBaseOptions({ zoom: 12.5 }),
     });
     map.touchZoomRotate.disableRotation();
     map.addControl(

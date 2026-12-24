@@ -1,3 +1,4 @@
+import { escapeHtml, quarterLabel } from './format';
 import { loadScopeData, loadSpeciesData } from './data-store';
 import { whenNearViewport } from './lazy';
 import {
@@ -56,14 +57,6 @@ const METRIC_LABELS: Record<Metric, string> = {
   index: 'índex (base 100)',
 };
 
-function escapeHtml(value: unknown): string {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
 
 function normalize(value: unknown): string {
   return String(value ?? '')
@@ -73,7 +66,7 @@ function normalize(value: unknown): string {
     .trim();
 }
 
-function formatNumber(value: number, metric: Metric): string {
+function formatMetricNumber(value: number, metric: Metric): string {
   if (metric === 'share') {
     return `${value.toLocaleString('ca-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
   }
@@ -90,9 +83,6 @@ function formatAxis(value: number, metric: Metric): string {
   return Math.round(value).toLocaleString('ca-ES');
 }
 
-function quarterLabel(quarter: string): string {
-  return quarter.replace('_', ' ');
-}
 
 async function initTimeline() {
   const root = document.getElementById('timeline');
@@ -354,7 +344,7 @@ async function initTimeline() {
         const cells = seriesToShow
           .map(({ values }) => {
             const value = values[index];
-            return `<td>${typeof value === 'number' ? escapeHtml(formatNumber(value, metric)) : '—'}</td>`;
+            return `<td>${typeof value === 'number' ? escapeHtml(formatMetricNumber(value, metric)) : '—'}</td>`;
           })
           .join('');
         return `<tr><th scope="row">${escapeHtml(quarterLabel(quarter))}</th>${cells}</tr>`;
@@ -487,7 +477,7 @@ async function initTimeline() {
           .map((serie) => {
             const value = serie.values[index];
             if (typeof value !== 'number' || !Number.isFinite(value)) return '';
-            return `<div class="timeline__tooltip-row"><span>${escapeHtml(speciesName(serie.key))}</span><strong>${escapeHtml(formatNumber(value, metric))}</strong></div>`;
+            return `<div class="timeline__tooltip-row"><span>${escapeHtml(speciesName(serie.key))}</span><strong>${escapeHtml(formatMetricNumber(value, metric))}</strong></div>`;
           })
           .filter(Boolean)
           .join('');

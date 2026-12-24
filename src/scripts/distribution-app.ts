@@ -1,3 +1,4 @@
+import { escapeHtml, formatNumber, formatPercent, quarterLabel } from './format';
 import { loadSpeciesData } from './data-store';
 import { whenNearViewport } from './lazy';
 import {
@@ -43,26 +44,9 @@ const SLICE_COLORS = [
   '#8a8a8a',
 ];
 
-function escapeHtml(value: unknown): string {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
 
-function formatNumber(value: number): string {
-  return Math.round(value).toLocaleString('ca-ES');
-}
 
-function formatPercent(value: number): string {
-  return value.toLocaleString('ca-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
 
-function quarterLabel(quarter: string): string {
-  return quarter.replace('_', ' ');
-}
 
 function speciesName(key: string, entry: SpeciesEntry): string {
   const common = (entry.catalan || '').trim();
@@ -209,7 +193,6 @@ async function initDistribution() {
           entry: speciesData!.species[key] ?? {
             scientific: key,
             catalan: '',
-            castella: '',
             values: {},
           },
           value,

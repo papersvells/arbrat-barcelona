@@ -1,8 +1,9 @@
+import { escapeHtml, formatNumber, quarterLabel } from './format';
 import { loadJson } from './data-store';
 import { whenNearViewport } from './lazy';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { MAP_CONFIG, mapPerformanceOptions } from '../config/map';
+import { MAP_CONFIG, mapBaseOptions } from '../config/map';
 import { removePlaceLayers } from '../config/basemap';
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
@@ -63,18 +64,7 @@ const METRIC_LABELS: Record<MetricKey, string> = {
 
 const FILL_COLORS = ['#efefef', '#c9c9c9', '#9d9d9d', '#6c6c6c', '#333333'];
 
-function escapeHtml(value: unknown): string {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
 
-function formatNumber(value: number): string {
-  return Math.round(value).toLocaleString('ca-ES');
-}
 
 function formatMetric(value: number | null, metric: MetricKey): string {
   if (value === null || !Number.isFinite(value)) return '—';
@@ -84,9 +74,6 @@ function formatMetric(value: number | null, metric: MetricKey): string {
   return value.toLocaleString('ca-ES', { maximumFractionDigits: 0 });
 }
 
-function quarterLabel(quarter: string): string {
-  return quarter.replace('_', ' ');
-}
 
 function quantileBreaks(values: number[], classes: number): number[] {
   const sorted = [...values].filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
@@ -382,18 +369,10 @@ async function initTerritoryMetrics() {
       map = new maplibregl.Map({
         container: mapContainer,
         style: basemapStyle,
-        center: MAP_CONFIG.center,
-        zoom: 11.5,
-        minZoom: 10,
-        maxZoom: 16,
-        maxPitch: 0,
-        dragRotate: false,
-        pitchWithRotate: false,
-        touchPitch: false,
-        bounds: MAP_CONFIG.bounds,
-        maxBounds: MAP_CONFIG.maxBounds,
-        fitBoundsOptions: { padding: 16, maxZoom: 11.5 },
-        ...mapPerformanceOptions(),
+        ...mapBaseOptions({
+          maxZoom: 16,
+          fitBoundsOptions: { padding: 16, maxZoom: 11.5 },
+        }),
       });
       map.touchZoomRotate.disableRotation();
       map.addControl(

@@ -70,3 +70,29 @@ export const MAP_CONFIG = {
   treeAttribution:
     'Dades: <a href="https://opendata-ajuntament.barcelona.cat/data/ca/dataset/arbrat-viari" target="_blank" rel="noreferrer">Ajuntament de Barcelona</a> (CC BY 4.0)',
 };
+
+export function mapBaseOptions(
+  overrides: {
+    zoom?: number;
+    maxZoom?: number;
+    fitBoundsOptions?: { padding: number; maxZoom?: number };
+  } = {},
+) {
+  return {
+    center: MAP_CONFIG.center,
+    zoom: overrides.zoom ?? 11.5,
+    minZoom: MAP_CONFIG.minZoomFloor,
+    maxZoom: overrides.maxZoom ?? MAP_CONFIG.maxZoom,
+    maxPitch: 0,
+    dragRotate: false,
+    pitchWithRotate: false,
+    touchPitch: false,
+    bounds: MAP_CONFIG.bounds,
+    maxBounds: MAP_CONFIG.maxBounds,
+    fitBoundsOptions: overrides.fitBoundsOptions ?? {
+      padding: MAP_CONFIG.fitPadding,
+      maxZoom: MAP_CONFIG.initialMaxZoom,
+    },
+    ...mapPerformanceOptions(),
+  };
+}

@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { loadJson } from './data-store';
-import { MAP_CONFIG, mapPerformanceOptions } from '../config/map';
+import { MAP_CONFIG, mapBaseOptions } from '../config/map';
 import { removePlaceLayers } from '../config/basemap';
 import { whenNearViewport } from './lazy';
 
@@ -456,18 +456,10 @@ async function initNotablesPage() {
       const map = new maplibregl.Map({
         container,
         style,
-        center: MAP_CONFIG.center,
-        zoom: 11.5,
-        minZoom: 10,
-        maxZoom: 17,
-        maxPitch: 0,
-        dragRotate: false,
-        pitchWithRotate: false,
-        touchPitch: false,
-        bounds: MAP_CONFIG.bounds,
-        maxBounds: MAP_CONFIG.maxBounds,
-        fitBoundsOptions: { padding: 20, maxZoom: 11.5 },
-        ...mapPerformanceOptions(),
+        ...mapBaseOptions({
+          maxZoom: 17,
+          fitBoundsOptions: { padding: 20, maxZoom: 11.5 },
+        }),
       });
       notablesMap = map;
       map.touchZoomRotate.disableRotation();

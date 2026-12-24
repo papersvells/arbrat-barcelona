@@ -1,3 +1,4 @@
+import { escapeHtml as esc, quarterLabel } from './format';
 import { loadJson, loadSpeciesData } from './data-store';
 import { withBase } from '../config/paths';
 
@@ -42,7 +43,6 @@ interface OriginData {
 interface SpeciesEntry {
   scientific: string;
   catalan: string;
-  castella: string;
   values: Record<string, Array<number | null>>;
 }
 
@@ -70,14 +70,6 @@ function safeOrigin(value: unknown): OriginKey {
   return ORDER.includes(value as OriginKey) ? (value as OriginKey) : 'desconeguda';
 }
 
-function esc(value: unknown): string {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
 
 function normalize(value: unknown): string {
   return String(value ?? '')
@@ -96,9 +88,6 @@ function pct(value: number): string {
   return `${(value * 100).toLocaleString('ca-ES', { maximumFractionDigits: 1 })} %`;
 }
 
-function quarterLabel(q: string): string {
-  return q.replace('_', ' ');
-}
 
 function speciesName(entry: SpeciesEntry, key: string): string {
   const catalan = (entry.catalan || '').trim();
