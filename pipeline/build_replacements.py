@@ -38,12 +38,23 @@ def parse_iso_date(raw: str) -> date | None:
     if not text or text.lower() in {"none", "null", "nan", "-"}:
         return None
     match = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})", text)
+    if match:
+        try:
+            return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        except ValueError:
+            return None
+    match = re.match(r"^(\d{1,2})[-/](\d{1,2})[-/](\d{4})", text)
     if not match:
         return None
     try:
-        return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        return date(int(match.group(3)), int(match.group(2)), int(match.group(1)))
     except ValueError:
         return None
+
+
+def crosses_tall_quarters(from_quarter: str, to_quarter: str) -> bool:
+    tall_key = base.parse_quarter(TALL_AFTER)
+    return base.parse_quarter(from_quarter) < tall_key <= base.parse_quarter(to_quarter)
 
 
 def quarter_end_date(quarter: str) -> date:
@@ -155,12 +166,15 @@ def analyze_quarters(
     window: int,
     tolerance: float,
 ) -> tuple[list[dict], list[dict], dict]:
-    index = {q: i for i, q in enumerate(quarters)}
-    tall_idx = index.get(TALL_AFTER, len(quarters))
+    tall_key = base.parse_quarter(TALL_AFTER)
+    tall_idx = next(
+        (idx for idx, q in enumerate(quarters) if base.parse_quarter(q) >= tall_key),
+        len(quarters),
+    )
     n = len(quarters)
 
     def crosses_tall(i: int, j: int) -> bool:
-        return i < tall_idx <= j
+        return crosses_tall_quarters(quarters[i], quarters[j])
 
     retirements = [(code, last[code]) for code in first if last[code] < n - 1]
     new_codes = [(code, first[code]) for code in first if first[code] > 0]
@@ -177,14 +191,14 @@ def analyze_quarters(
         if ok:
             eligible.append((code, i))
             eligible_by_quarter[i].append(code)
-        elif i < tall_idx and i + window >= tall_idx and index.get(TALL_AFTER) == i + 1:
+        elif i < tall_idx and i + window >= tall_idx and tall_idx == i + 1:
             excluded_tall += 1
 
     by_quarter_new: dict[int, list[str]] = defaultdict(list)
     for code, j in new_codes:
         by_quarter_new[j].append(code)
 
-    cell = 5.0
+    cell = max(5.0, tolerance)
     candidates: dict[tuple[str, str], dict] = {}
     old_candidate_count: Counter[str] = Counter()
     new_candidate_count: Counter[str] = Counter()
@@ -416,21 +430,26 @@ def aggregate_cases(
     ]
 
     timeseries = []
-    for prev, curr in zip(quarters, quarters[1:]):
-        pair_cases = by_pair.get((prev, curr), [])
-        pair_delays = sorted(c["delay_quarters"] for c in pair_cases)
-        timeseries.append(
-            {
-                "from": prev,
-                "to": curr,
-                "replaced": len(pair_cases),
-                "same_species": sum(1 for c in pair_cases if c["same_species"]),
-                "species_change": sum(1 for c in pair_cases if not c["same_species"]),
-                "mean_delay_quarters": round(sum(pair_delays) / len(pair_delays), 2) if pair_delays else None,
-                "confidence": dict(Counter(c["confidence"] for c in pair_cases)),
-                "crosses_tall": prev == TALL_BEFORE and curr == TALL_AFTER,
-            }
-        )
+    for i, prev in enumerate(quarters):
+        for delay in range(1, window + 1):
+            j = i + delay
+            if j >= len(quarters):
+                continue
+            curr = quarters[j]
+            pair_cases = by_pair.get((prev, curr), [])
+            pair_delays = sorted(c["delay_quarters"] for c in pair_cases)
+            timeseries.append(
+                {
+                    "from": prev,
+                    "to": curr,
+                    "replaced": len(pair_cases),
+                    "same_species": sum(1 for c in pair_cases if c["same_species"]),
+                    "species_change": sum(1 for c in pair_cases if not c["same_species"]),
+                    "mean_delay_quarters": round(sum(pair_delays) / len(pair_delays), 2) if pair_delays else None,
+                    "confidence": dict(Counter(c["confidence"] for c in pair_cases)),
+                    "crosses_tall": crosses_tall_quarters(prev, curr),
+                }
+            )
 
     validation_summary = None
     if validation:
