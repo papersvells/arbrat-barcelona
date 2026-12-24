@@ -54,7 +54,11 @@ for await (const rawLine of reader) {
   if (!line) continue;
   const feature = JSON.parse(line);
   features.push(feature);
-  const species = String(feature.properties?.cientific || '').trim().toLowerCase();
+  const species = String(
+    feature.properties?.cientific_key || feature.properties?.cientific || '',
+  )
+    .trim()
+    .toLowerCase();
   if (species) speciesCounts.set(species, (speciesCounts.get(species) || 0) + 1);
   const [lon, lat] = feature.geometry?.coordinates ?? [];
   if (Number.isFinite(lon) && Number.isFinite(lat)) {
@@ -74,7 +78,9 @@ const rareSpecies = new Set(
 function shouldKeep(feature, z) {
   const divisor = thinning[z] || 1;
   if (divisor === 1) return true;
-  const species = String(feature.tags?.cientific || '').trim().toLowerCase();
+  const species = String(feature.tags?.cientific_key || feature.tags?.cientific || '')
+    .trim()
+    .toLowerCase();
   if (rareSpecies.has(species)) return true;
   const key = String(feature.tags?.codi || feature.id || '');
   return hashString(key) % divisor === 0;

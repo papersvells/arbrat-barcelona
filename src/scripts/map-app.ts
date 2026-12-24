@@ -506,7 +506,9 @@ function setupSpeciesFilter(map: maplibregl.Map) {
     if (!map.getLayer('trees')) return;
     map.setFilter(
       'trees',
-      activeAliases ? (['in', ['downcase', ['get', 'cientific']], ['literal', activeAliases]] as any) : null,
+      activeAliases
+        ? (['in', ['downcase', ['coalesce', ['get', 'cientific_key'], ['get', 'cientific']]], ['literal', activeAliases]] as any)
+        : null,
     );
   };
   map.on('load', syncFilter);

@@ -27,12 +27,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from build import (
+    DEFAULT_SYNONYMS_PATH,
     SCOPES,
     canonical_fields,
     clean_taxon_name,
     iter_zip_rows,
+    load_synonyms,
     parse_quarter,
     pick,
+    species_key,
 )
 from coords import valid_lat_lon
 
@@ -136,6 +139,7 @@ def build_ndjson(
     scopes: tuple[str, ...],
     output: Path,
     polygons_path: Path,
+    synonyms: dict[str, str],
 ) -> tuple[int, dict[str, int], tuple[float, float, float, float]]:
     barri_names, district_names = load_territory_names(polygons_path)
     counts: Counter[str] = Counter()
@@ -170,10 +174,12 @@ def build_ndjson(
                 cd = fields["codi_districte"]
                 barri = barri_names.get(cb) or fields["nom_barri"]
                 districte = district_names.get(cd) or fields["nom_districte"]
+                species_key_value, _ = species_key(fields, synonyms)
                 properties = {
                     "codi": codi,
                     "ambit": scope,
                     "cientific": clean_taxon_name(fields["scientific"]),
+                    "cientific_key": species_key_value,
                     "catala": clean_taxon_name(fields["catalan"]),
                     "castella": clean_taxon_name(fields["castella"]),
                     "adreca": pick(row, "adreca", "ADRECA").strip(),
@@ -267,6 +273,7 @@ def pack_pmtiles(
                     "codi": "String",
                     "ambit": "String",
                     "cientific": "String",
+                    "cientific_key": "String",
                     "catala": "String",
                     "castella": "String",
                     "adreca": "String",
@@ -301,6 +308,7 @@ def main() -> int:
     parser.add_argument("--scopes", default=",".join(SCOPES))
     parser.add_argument("--polygons", default=str(DEFAULT_POLYGONS))
     parser.add_argument("--series", default=str(DEFAULT_SERIES))
+    parser.add_argument("--synonyms", default=str(DEFAULT_SYNONYMS_PATH))
     args = parser.parse_args()
 
     raw_dir = Path(args.raw_dir)
@@ -312,8 +320,9 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="arbrat-tiles-") as tmp:
         tmp_path = Path(tmp)
         ndjson_path = tmp_path / "trees.ndjson"
+        synonyms = load_synonyms(Path(args.synonyms))
         total, counts, bbox = build_ndjson(
-            raw_dir, quarter, scopes, ndjson_path, Path(args.polygons)
+            raw_dir, quarter, scopes, ndjson_path, Path(args.polygons), synonyms
         )
         print(f"Read {total:,} trees: " + ", ".join(f"{k}={v:,}" for k, v in counts.items()))
         validate_against_series(Path(args.series), quarter, total)
