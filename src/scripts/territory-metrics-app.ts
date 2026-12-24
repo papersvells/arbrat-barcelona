@@ -1,12 +1,11 @@
 import { escapeHtml, formatNumber, quarterLabel } from './format';
 import { loadJson } from './data-store';
 import { whenNearViewport } from './lazy';
-import * as maplibregl from 'maplibre-gl';
+import type { Map as MapLibreMap, GeoJSONSource } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { MAP_CONFIG, mapBaseOptions } from '../config/map';
 import { removePlaceLayers } from '../config/basemap';
 
-maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
 type Level = 'barris' | 'districtes';
 type MetricKey = 'trees_per_1000_inhabitants' | 'trees_per_km2';
@@ -114,7 +113,7 @@ async function initTerritoryMetrics() {
   let datasets: Partial<Record<Level, FeatureCollectionLike>> = {};
   let loading: Partial<Record<Level, Promise<void>>> = {};
   let ready: Promise<void> | null = null;
-  let map: maplibregl.Map | null = null;
+  let map: MapLibreMap | null = null;
   let mapReady = false;
 
   const GEO_FILES: Record<Level, string> = {
@@ -151,7 +150,7 @@ async function initTerritoryMetrics() {
     return loading[level];
   };
 
-  const renderLegend = (rows: MetricRow[], metric: MetricKey) => {
+  const renderLegend = (rows: MetricRow[], metric: MetricKey, breaksOverride?: number[]) => {
     const values = rows
       .map((row) => row[metric])
       .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
@@ -159,7 +158,7 @@ async function initTerritoryMetrics() {
       legend.innerHTML = '';
       return;
     }
-    const breaks = quantileBreaks(values, FILL_COLORS.length);
+    const breaks = breaksOverride ?? quantileBreaks(values, FILL_COLORS.length);
     const min = Math.min(...values);
     const max = Math.max(...values);
     const colors = FILL_COLORS.slice(0, breaks.length + 1);
@@ -207,6 +206,8 @@ async function initTerritoryMetrics() {
     tableContainer.innerHTML = `<div class="timeline-table-wrap"><table class="timeline-table"><caption class="visually-hidden">Arbrat per població i superfície per ${level === 'barris' ? 'barris' : 'districtes'}</caption><thead><tr><th scope="col">${level === 'barris' ? 'Barri' : 'Districte'}</th>${level === 'barris' ? '<th scope="col">Districte</th>' : ''}<th scope="col">Exemplars</th><th scope="col">Població</th><th scope="col">Àrea (km²)</th>${metricHeader('trees_per_1000_inhabitants')}${metricHeader('trees_per_km2')}</tr></thead><tbody>${body}</tbody></table></div>`;
   };
 
+  let renderedLevel: Level | null = null;
+
   const renderMapData = () => {
     if (!metrics || !map || !mapReady) return;
     const level = currentLevel();
@@ -223,12 +224,15 @@ async function initTerritoryMetrics() {
     breaks.forEach((value, index) => {
       expression.push(value, colors[index + 1] ?? colors[colors.length - 1]);
     });
-    const source = map.getSource('territory-metrics') as maplibregl.GeoJSONSource | undefined;
-    if (source) source.setData(collection as any);
+    const source = map.getSource('territory-metrics') as GeoJSONSource | undefined;
+    if (source && renderedLevel !== level) {
+      source.setData(collection as any);
+      renderedLevel = level;
+    }
     if (map.getLayer('territory-metrics-fill')) {
       map.setPaintProperty('territory-metrics-fill', 'fill-color', expression as any);
     }
-    renderLegend(rows, metric);
+    renderLegend(rows, metric, breaks);
     renderTable(rows, level, metric);
     if (subtitle) {
       const city = metrics.meta.totals.city;
@@ -352,14 +356,16 @@ async function initTerritoryMetrics() {
   ready = (async () => {
     try {
       const activeLevel = currentLevel();
-      const [metricsData, styleResponse, activeCollection] = await Promise.all([
+      const [metricsData, styleResponse, activeCollection, maplibregl] = await Promise.all([
         loadJson<MetricsData>('territory_metrics.json'),
         fetch(MAP_CONFIG.basemapStyleUrl, { headers: { Accept: 'application/json' } }),
         loadJson<FeatureCollectionLike>(GEO_FILES[activeLevel]),
+        import('maplibre-gl'),
       ]);
       if (!styleResponse.ok) {
         throw new Error('No s’ha pogut carregar l’estil del mapa');
       }
+      maplibregl.setWorkerUrl(maplibreWorkerUrl);
       metrics = metricsData;
       datasets = {
         [activeLevel]: mergeCollection(activeCollection, activeLevel),
