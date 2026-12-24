@@ -256,21 +256,31 @@ async function initTerritoryMetrics() {
     }
   };
 
+  let lastTooltipKey = '';
+  let tooltipWidth = 0;
+  let tooltipHeight = 0;
+
   const showTooltip = (clientX: number, clientY: number, props: Record<string, unknown>) => {
     if (!tooltip || !mapWrap) return;
     const metric = currentMetric();
     const level = currentLevel();
-    const name = String(props.nom ?? '');
-    const district = props.nom_districte ? ` (${String(props.nom_districte)})` : '';
-    const per1000 = props.trees_per_1000_inhabitants as number | null;
-    const perKm2 = props.trees_per_km2 as number | null;
-    const active = (key: MetricKey, label: string, value: number | null) =>
-      `<div class="timeline__tooltip-row${metric === key ? ' timeline__tooltip-total' : ''}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(formatMetric(value, key))}</strong></div>`;
-    tooltip.innerHTML = `<div class="timeline__tooltip-title">${escapeHtml(name)}${level === 'barris' ? escapeHtml(district) : ''}</div><div class="timeline__tooltip-row"><span>Exemplars</span><strong>${escapeHtml(formatNumber(Number(props.trees ?? 0)))}</strong></div><div class="timeline__tooltip-row"><span>Població</span><strong>${escapeHtml(formatNumber(Number(props.population ?? 0)))}</strong></div><div class="timeline__tooltip-row"><span>Àrea</span><strong>${escapeHtml(Number(props.area_km2 ?? 0).toLocaleString('ca-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))} km²</strong></div>${active('trees_per_1000_inhabitants', 'Arbres per 1.000 hab.', per1000)}${active('trees_per_km2', 'Arbres per km²', perKm2)}`;
-    tooltip.hidden = false;
+    const key = `${level}|${metric}|${String(props.codi ?? '')}|${String(props.nom ?? '')}`;
+    if (key !== lastTooltipKey) {
+      lastTooltipKey = key;
+      const name = String(props.nom ?? '');
+      const district = props.nom_districte ? ` (${String(props.nom_districte)})` : '';
+      const per1000 = props.trees_per_1000_inhabitants as number | null;
+      const perKm2 = props.trees_per_km2 as number | null;
+      const active = (key: MetricKey, label: string, value: number | null) =>
+        `<div class="timeline__tooltip-row${metric === key ? ' timeline__tooltip-total' : ''}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(formatMetric(value, key))}</strong></div>`;
+      tooltip.innerHTML = `<div class="timeline__tooltip-title">${escapeHtml(name)}${level === 'barris' ? escapeHtml(district) : ''}</div><div class="timeline__tooltip-row"><span>Exemplars</span><strong>${escapeHtml(formatNumber(Number(props.trees ?? 0)))}</strong></div><div class="timeline__tooltip-row"><span>Població</span><strong>${escapeHtml(formatNumber(Number(props.population ?? 0)))}</strong></div><div class="timeline__tooltip-row"><span>Àrea</span><strong>${escapeHtml(Number(props.area_km2 ?? 0).toLocaleString('ca-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))} km²</strong></div>${active('trees_per_1000_inhabitants', 'Arbres per 1.000 hab.', per1000)}${active('trees_per_km2', 'Arbres per km²', perKm2)}`;
+      tooltip.hidden = false;
+      tooltipWidth = tooltip.offsetWidth;
+      tooltipHeight = tooltip.offsetHeight;
+    } else {
+      tooltip.hidden = false;
+    }
     const rect = mapWrap.getBoundingClientRect();
-    const tooltipWidth = tooltip.offsetWidth;
-    const tooltipHeight = tooltip.offsetHeight;
     let left = clientX - rect.left + 12;
     let top = clientY - rect.top + 12;
     if (left + tooltipWidth > rect.width - 4) left = clientX - rect.left - tooltipWidth - 12;

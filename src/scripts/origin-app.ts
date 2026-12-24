@@ -351,19 +351,26 @@ function renderChart(
   const svg = container.querySelector('svg');
   const tooltip = container.querySelector<HTMLElement>('.origin-chart__tooltip');
   if (!svg || !tooltip || quarters.length === 0) return;
+  let lastIndex = -1;
+  let tooltipWidth = 160;
   svg.addEventListener('pointermove', (event) => {
     const rect = svg.getBoundingClientRect();
     const px = ((event.clientX - rect.left) / rect.width) * width;
     const ratio = Math.min(1, Math.max(0, (px - margin.left) / plotW));
     const index = Math.round(ratio * (quarters.length - 1));
-    tooltip.hidden = false;
-    tooltip.innerHTML =
-      `<strong>${esc(quarterLabel(quarters[index]))}</strong>` +
-      ORDER.map(
-        (origin) =>
-          `<span><i style="background:${COLORS[origin]}"></i>${esc(BADGES[origin])}: <strong>${esc(fmt(series[origin][index]))}</strong></span>`,
-      ).join('');
-    const tooltipWidth = tooltip.offsetWidth || 160;
+    if (index !== lastIndex) {
+      lastIndex = index;
+      tooltip.hidden = false;
+      tooltip.innerHTML =
+        `<strong>${esc(quarterLabel(quarters[index]))}</strong>` +
+        ORDER.map(
+          (origin) =>
+            `<span><i style="background:${COLORS[origin]}"></i>${esc(BADGES[origin])}: <strong>${esc(fmt(series[origin][index]))}</strong></span>`,
+        ).join('');
+      tooltipWidth = tooltip.offsetWidth || 160;
+    } else {
+      tooltip.hidden = false;
+    }
     const center = (x(index) / width) * rect.width;
     const left = Math.min(Math.max(0, rect.width - tooltipWidth), Math.max(0, center - tooltipWidth / 2));
     tooltip.style.left = `${left}px`;
