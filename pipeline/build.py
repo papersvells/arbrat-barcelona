@@ -387,17 +387,21 @@ def main() -> int:
     temp_dir_handle = tempfile.TemporaryDirectory(prefix="arbrat-build-")
     temp_dir = Path(temp_dir_handle.name)
     temp_files: dict[tuple[str, str], Path] = {}
+    raw_rows_by_file: dict[tuple[str, str], int] = {}
     codi_territory: dict[str, tuple[str, str]] = {}
     print("Pass 1: mapping codi -> territory")
     for scope, quarter, path in files:
         columns = set(zip_columns(path))
         if not (columns & {"codi_barri", "CODI_BARRI", "codi_districte", "CODI_DISTRICTE"}):
+            raw_rows_by_file[(scope, quarter)] = sum(1 for _ in iter_zip_rows(path))
             continue
         temp_path = temp_dir / f"{scope}_{quarter}.tsv"
         temp_files[(scope, quarter)] = temp_path
+        raw_rows = 0
         with temp_path.open("w", encoding="utf-8", newline="") as temp_handle:
             writer = csv.writer(temp_handle, delimiter="\t", lineterminator="\n")
             for row in iter_zip_rows(path):
+                raw_rows += 1
                 fields = canonical_fields(row)
                 writer.writerow([fields[name] for name in MINIMAL_FIELDS])
                 codi = fields["codi"]
@@ -413,6 +417,7 @@ def main() -> int:
                     codi_territory[codi] = (cb, existing[1])
                 elif cd and not existing[1]:
                     codi_territory[codi] = (existing[0], cd)
+        raw_rows_by_file[(scope, quarter)] = raw_rows
     print(f"  {len(codi_territory)} codis with territory")
 
     scope_counts: dict[tuple[str, str], int] = Counter()
@@ -751,21 +756,25 @@ def main() -> int:
 
     # quality_report.json
     validation = []
-    for (scope, quarter), raw_count in sorted(
-        scope_counts.items(), key=lambda item: (SCOPES.index(item[0][0]), quarter_index[item[0][1]])
-    ):
-        species_sum = sum(species_counts[(scope, quarter)].values())
+    for item in quality_files:
+        scope, quarter = item["scope"], item["quarter"]
+        raw_rows = raw_rows_by_file[(scope, quarter)]
+        scope_count = scope_counts.get((scope, quarter), 0)
+        species_sum = sum(species_counts.get((scope, quarter), Counter()).values())
         territory_sum = sum(
-            sum(counts.values()) for counts in territory_counts[(scope, quarter)].values()
+            sum(counts.values())
+            for counts in territory_counts.get((scope, quarter), {}).values()
         )
         validation.append(
             {
                 "scope": scope,
                 "quarter": quarter,
-                "scope_count": raw_count,
+                "raw_rows": raw_rows,
+                "rows_read": item["rows_read"],
+                "scope_count": scope_count,
                 "species_sum": species_sum,
                 "territory_sum": territory_sum,
-                "ok": raw_count == species_sum == territory_sum,
+                "ok": raw_rows == item["rows_read"] == scope_count == species_sum == territory_sum,
             }
         )
     provenance_totals: Counter = Counter()
@@ -848,6 +857,24 @@ def main() -> int:
         "species_origin": species_origin_summary,
     }
 
+    if not quality_report["all_valid"]:
+        if not counts_valid:
+            print(
+                "VALIDATION FAILED: totals mismatch between raw files, species and territories; "
+                "see validation details below",
+                file=sys.stderr,
+            )
+            for item in validation:
+                if not item["ok"]:
+                    print(f"  {item}", file=sys.stderr)
+        if not species_coverage_ok:
+            print(
+                f"VALIDATION FAILED: {unknown_species_total:,} rows ({unknown_species_ratio:.2%}) "
+                "without a recognisable species; see quality_report.json",
+                file=sys.stderr,
+            )
+        return 2
+
     def write_json(name: str, payload: dict) -> None:
         path = out_dir / name
         path.write_text(
@@ -869,16 +896,22 @@ def main() -> int:
     if notables_script.exists():
         import build_notables
 
-        build_notables.main(["--raw-dir", str(raw_dir), "--out-dir", str(out_dir)])
+        rc = build_notables.main(["--raw-dir", str(raw_dir), "--out-dir", str(out_dir)])
+        if rc not in (0, None):
+            print(f"build_notables failed with exit code {rc}", file=sys.stderr)
+            return rc
 
     metrics_script = ROOT / "pipeline" / "build_territory_metrics.py"
     population_ref = ROOT / "dades" / "pad_mdbas_2026.csv"
     if metrics_script.exists() and population_ref.exists():
         import build_territory_metrics
 
-        build_territory_metrics.main(
+        rc = build_territory_metrics.main(
             ["--data-dir", str(out_dir), "--ref-dir", str(ROOT / "dades")]
         )
+        if rc not in (0, None):
+            print(f"build_territory_metrics failed with exit code {rc}", file=sys.stderr)
+            return rc
     else:
         print(
             "Skipping territory metrics: cal `pipeline/fetch_reference.py` per tenir "
@@ -890,24 +923,13 @@ def main() -> int:
     if replacements_script.exists() and viari_raw.exists() and any(viari_raw.glob("*.zip")):
         import build_replacements
 
-        build_replacements.main(["--raw-dir", str(raw_dir), "--out-dir", str(out_dir)])
+        rc = build_replacements.main(["--raw-dir", str(raw_dir), "--out-dir", str(out_dir)])
+        if rc not in (0, None):
+            print(f"build_replacements failed with exit code {rc}", file=sys.stderr)
+            return rc
     else:
         print("Skipping replacements: calen els ZIP de `data-raw/viari/`")
 
-    if not quality_report["all_valid"]:
-        if not counts_valid:
-            print(
-                "VALIDATION FAILED: totals mismatch between files, species and territories; "
-                "see quality_report.json",
-                file=sys.stderr,
-            )
-        if not species_coverage_ok:
-            print(
-                f"VALIDATION FAILED: {unknown_species_total:,} rows ({unknown_species_ratio:.2%}) "
-                "without a recognisable species; see quality_report.json",
-                file=sys.stderr,
-            )
-        return 2
     print("Validation OK")
     return 0
 

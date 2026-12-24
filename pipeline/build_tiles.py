@@ -112,25 +112,36 @@ def format_date(raw: str) -> str:
     return value
 
 
-def validate_against_series(series_path: Path, quarter: str, total: int) -> None:
+def validate_against_series(
+    series_path: Path, quarter: str, total: int, skipped: int
+) -> None:
     if not series_path.exists():
-        return
+        raise RuntimeError(f"Missing series file: {series_path}")
     payload = json.loads(series_path.read_text(encoding="utf-8"))
     quarters = payload.get("quarters") or []
     if quarter not in quarters:
-        return
+        raise RuntimeError(
+            f"Quarter {quarter} not found in {series_path} (available: {', '.join(quarters)})"
+        )
     q_idx = quarters.index(quarter)
     expected = 0
     for scope in SCOPES:
         values = (payload.get("scopes") or {}).get(scope, {}).get("values") or []
         if q_idx < len(values) and values[q_idx] is not None:
             expected += int(values[q_idx])
-    if expected and expected != total:
+    if expected <= 0:
+        raise RuntimeError(
+            f"scope_timeseries.json has no positive total for {quarter} in selected scopes"
+        )
+    if expected != total:
         raise RuntimeError(
             f"Snapshot count {total:,} for {quarter} does not match "
-            f"scope_timeseries.json ({expected:,})"
+            f"scope_timeseries.json ({expected:,}); {skipped:,} rows skipped"
         )
-    print(f"Validated {total:,} trees against scope_timeseries.json ({quarter})")
+    print(
+        f"Validated {total:,} trees against scope_timeseries.json ({quarter}) "
+        f"({skipped:,} rows skipped)"
+    )
 
 
 def build_ndjson(
@@ -140,9 +151,10 @@ def build_ndjson(
     output: Path,
     polygons_path: Path,
     synonyms: dict[str, str],
-) -> tuple[int, dict[str, int], tuple[float, float, float, float]]:
+) -> tuple[int, dict[str, int], tuple[float, float, float, float], int]:
     barri_names, district_names = load_territory_names(polygons_path)
     counts: Counter[str] = Counter()
+    skipped = 0
     min_lon = min_lat = float("inf")
     max_lon = max_lat = float("-inf")
     feature_id = 0
@@ -158,11 +170,14 @@ def build_ndjson(
                     lat = float(fields["lat"])
                     lon = float(fields["lon"])
                 except (TypeError, ValueError):
+                    skipped += 1
                     continue
                 if not valid_lat_lon(lat, lon):
+                    skipped += 1
                     continue
                 codi = (fields["codi"] or "").strip()
                 if not codi:
+                    skipped += 1
                     continue
                 feature_id += 1
                 counts[scope] += 1
@@ -206,7 +221,7 @@ def build_ndjson(
     total = sum(counts.values())
     if total == 0:
         raise RuntimeError("No valid tree coordinates found")
-    return total, dict(counts), (min_lon, min_lat, max_lon, max_lat)
+    return total, dict(counts), (min_lon, min_lat, max_lon, max_lat), skipped
 
 
 def find_node() -> str:
@@ -321,11 +336,15 @@ def main() -> int:
         tmp_path = Path(tmp)
         ndjson_path = tmp_path / "trees.ndjson"
         synonyms = load_synonyms(Path(args.synonyms))
-        total, counts, bbox = build_ndjson(
+        total, counts, bbox, skipped = build_ndjson(
             raw_dir, quarter, scopes, ndjson_path, Path(args.polygons), synonyms
         )
-        print(f"Read {total:,} trees: " + ", ".join(f"{k}={v:,}" for k, v in counts.items()))
-        validate_against_series(Path(args.series), quarter, total)
+        print(
+            f"Read {total:,} trees: "
+            + ", ".join(f"{k}={v:,}" for k, v in counts.items())
+            + f" ({skipped:,} rows skipped)"
+        )
+        validate_against_series(Path(args.series), quarter, total, skipped)
 
         tiles_dir = tmp_path / "tiles"
         tiles_dir.mkdir()
