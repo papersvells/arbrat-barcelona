@@ -25,12 +25,13 @@ La secció de dades inclou un filtre territorial per districte i barri que afect
 
 ## Frontend
 
-Requereix Node.js i npm.
+Requereix Node.js >= 22.23.4 i npm.
 
 ```bash
 npm install
 npm run dev      # servidor de desenvolupament
 npm run build    # genera dist/ estàtic
+npm run check    # typecheck amb astro check
 npm run preview  # serveix la build
 ```
 
