@@ -240,7 +240,8 @@ function buildMatrix() {
       const tds = cols
         .map((c) => {
           const count = cells.get(`${r}→${c}`) ?? 0;
-          const alpha = count ? Math.max(0.12, count / max) : 0;
+          // El verd fosc amb text #1a1a1a no arriba a 4,5:1; el límit de 0,35 manté el contrast AA.
+          const alpha = count ? Math.min(0.35, Math.max(0.12, count / max)) : 0;
           return `<td class="replacements__cell${count ? ' is-clickable' : ''}" data-old="${esc(r)}" data-new="${esc(c)}" style="background: rgba(31, 122, 77, ${alpha.toFixed(2)})" title="${esc(speciesLabel(r))} → ${esc(speciesLabel(c))}: ${count}">${count || ''}</td>`;
         })
         .join('');
