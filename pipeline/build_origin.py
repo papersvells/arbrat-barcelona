@@ -130,6 +130,18 @@ def build_origin_payload(
     classified_species = 0
 
     for key in sorted(species_payload):
+        entry = species_payload[key]
+        if entry.get("marker"):
+            # Els marcadors i valors de prova no són espècies: es mantenen als
+            # recomptes d'exemplars com a origen desconegut, però no al catàleg.
+            if latest_index is not None:
+                total_values = entry.get("values", {}).get("total") or []
+                value = total_values[latest_index] if latest_index < len(total_values) else None
+                if isinstance(value, (int, float)):
+                    latest_total += value
+                    individuals_by_origin["desconeguda"] += value
+            continue
+
         info = classify_key(key, curated)
         entries[key] = info
         origin = info["origen"]
@@ -140,7 +152,7 @@ def build_origin_payload(
             invasive_species += 1
 
         if latest_index is not None:
-            total_values = species_payload[key].get("values", {}).get("total") or []
+            total_values = entry.get("values", {}).get("total") or []
             value = total_values[latest_index] if latest_index < len(total_values) else None
             if isinstance(value, (int, float)):
                 latest_total += value

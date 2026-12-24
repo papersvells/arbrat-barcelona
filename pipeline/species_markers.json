@@ -1,0 +1,48 @@
+{
+  "meta": {
+    "description": "Valors de prova i marcadors de l'inventari que no són espècies reals. Es mantenen als totals de l'inventari però es marquen i s'exclouen del catàleg, les cerques, els rànquings, els gràfics per espècie i la classificació d'origen.",
+    "updated": "2026-12-24"
+  },
+  "markers": {
+    "eliminar posició": {
+      "tipus": "marcador_inventari",
+      "nota": "Indicació interna de l'inventari per eliminar la posició."
+    },
+    "indeterminat arbre": {
+      "tipus": "marcador_inventari",
+      "nota": "Registre d'arbre sense espècie identificada."
+    },
+    "indeterminat especie": {
+      "tipus": "marcador_inventari",
+      "nota": "Registre sense espècie identificada."
+    },
+    "platanuss de prova ®": {
+      "tipus": "prova",
+      "nota": "Valor de prova de l'inventari."
+    },
+    "prova arbrat": {
+      "tipus": "prova",
+      "nota": "Valor de prova de l'inventari."
+    },
+    "prova desbrossament": {
+      "tipus": "prova",
+      "nota": "Valor de prova de l'inventari."
+    },
+    "prova prova 'prova xxx'": {
+      "tipus": "prova",
+      "nota": "Valor de prova de l'inventari."
+    },
+    "rosa 'falta nom jp107'": {
+      "tipus": "marcador_inventari",
+      "nota": "Registre pendent d'identificar."
+    },
+    "rosa indeterminada": {
+      "tipus": "marcador_inventari",
+      "nota": "Registre sense espècie identificada."
+    },
+    "sense planta": {
+      "tipus": "marcador_inventari",
+      "nota": "Registre sense planta."
+    }
+  }
+}

@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCOPES = ("viari", "zona", "parcs")
 SCOPE_LABELS = {"viari": "Viari", "zona": "Zona", "parcs": "Parcs"}
 DEFAULT_SYNONYMS_PATH = ROOT / "pipeline" / "species_synonyms.json"
+DEFAULT_MARKERS_PATH = ROOT / "pipeline" / "species_markers.json"
 DEFAULT_POLYGONS_PATH = ROOT / "dades" / "unitats_admin_poligons.json"
 
 
@@ -31,6 +32,28 @@ def load_synonyms(path: Path) -> dict[str, str]:
         return {}
     data = json.loads(path.read_text(encoding="utf-8"))
     return {normalize_whitespace(k).lower(): normalize_whitespace(v).lower() for k, v in data.items()}
+
+
+def load_species_markers(path: Path) -> dict[str, dict]:
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    raw = data.get("markers", {})
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path}: 'markers' must be an object")
+    markers: dict[str, dict] = {}
+    for key, value in raw.items():
+        normalized = normalize_scientific(clean_taxon_name(str(key)))
+        if not normalized:
+            continue
+        if isinstance(value, str):
+            entry = {"tipus": value}
+        elif isinstance(value, dict):
+            entry = value
+        else:
+            raise ValueError(f"{path}: marker {key!r} must be an object or string")
+        markers[normalized] = entry
+    return markers
 
 
 def normalize_whitespace(value: str) -> str:
@@ -283,11 +306,13 @@ def main() -> int:
     parser.add_argument("--polygons", default=str(DEFAULT_POLYGONS_PATH))
     parser.add_argument("--no-spatial-join", action="store_true")
     parser.add_argument("--synonyms", default=str(DEFAULT_SYNONYMS_PATH))
+    parser.add_argument("--markers", default=str(DEFAULT_MARKERS_PATH))
     args = parser.parse_args()
 
     raw_dir = Path(args.raw_dir)
     out_dir = Path(args.out_dir)
     synonyms = load_synonyms(Path(args.synonyms))
+    species_markers = load_species_markers(Path(args.markers))
     selected_scopes = [scope.strip() for scope in args.datasets.split(",") if scope.strip()]
     quarter_filter = {
         quarter.strip() for quarter in args.quarters.split(",") if quarter.strip()
@@ -390,6 +415,9 @@ def main() -> int:
                 key,
                 {"scientific": "", "catalan": "", "castella": ""},
             )
+            marker = species_markers.get(key)
+            if marker and "marker" not in meta:
+                meta["marker"] = marker
             scientific = clean_taxon_name(fields["scientific"])
             catalan = clean_taxon_name(fields["catalan"])
             castella = clean_taxon_name(fields["castella"])
@@ -530,12 +558,15 @@ def main() -> int:
                     values.append(None)
             arrays[scope] = values
         arrays["total"] = total
-        species_payload[key] = {
+        entry = {
             "scientific": meta["scientific"],
             "catalan": meta["catalan"],
             "castella": meta["castella"],
             "values": arrays,
         }
+        if meta.get("marker"):
+            entry["marker"] = meta["marker"]
+        species_payload[key] = entry
     species_planting_payload = {}
     planting_known_total = 0
     planting_missing_total = 0
@@ -562,12 +593,14 @@ def main() -> int:
         "species": species_planting_payload,
     }
 
+    marker_keys = [key for key in species_keys if species_meta[key].get("marker")]
     species_timeseries = {
         "meta": {
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "quarters": all_quarters,
             "scopes": {scope: SCOPE_LABELS[scope] for scope in SCOPES},
-            "note": "Valors alineats amb quarters; null = àmbit no disponible aquell trimestre.",
+            "markers": {key: species_meta[key]["marker"] for key in marker_keys},
+            "note": "Valors alineats amb quarters; null = àmbit no disponible aquell trimestre. Els valors amb marker són marcadors o proves de l'inventari i no espècies reals.",
         },
         "quarters": all_quarters,
         "species": species_payload,
@@ -634,6 +667,7 @@ def main() -> int:
             "quarters": all_quarters,
             "scopes": {scope: SCOPE_LABELS[scope] for scope in SCOPES},
             "species_index": species_keys,
+            "marker_species": marker_keys,
             "columns": ["territory_idx", "quarter_idx", "species_idx", "count"],
             "note": "Columnes paral·leles (rows_t, rows_q, rows_s, rows_n), ordenades per territori, trimestre i espècie. Territori pre-2021 derivat per herència de codi o spatial join; noms oficials presos de la cartografia si està disponible; veure quality_report.json.",
         },
@@ -728,6 +762,17 @@ def main() -> int:
     counts_valid = all(item["ok"] for item in validation)
     species_coverage_ok = unknown_species_ratio <= 0.005
     planting_rows_total = planting_known_total + planting_missing_total
+    marker_by_name = {
+        key: sum(counts.get(key, 0) for counts in species_counts.values())
+        for key in marker_keys
+    }
+    marker_total_rows = sum(marker_by_name.values())
+    marker_latest_rows = sum(
+        species_counts.get((scope, planting_quarter), Counter()).get(key, 0)
+        for scope in SCOPES
+        for key in marker_keys
+    )
+    real_species_keys = [key for key in species_keys if key not in set(marker_keys)]
     quality_report = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "files": quality_files,
@@ -735,7 +780,15 @@ def main() -> int:
         "counts_valid": counts_valid,
         "species_coverage_ok": species_coverage_ok,
         "all_valid": counts_valid and species_coverage_ok,
-        "species_count": len(species_keys),
+        "species_count": len(real_species_keys),
+        "species_markers": {
+            "count": len(marker_keys),
+            "names": marker_keys,
+            "total_rows": marker_total_rows,
+            "latest_quarter": planting_quarter,
+            "latest_quarter_rows": marker_latest_rows,
+            "by_name": marker_by_name,
+        },
         "unknown_species_total": unknown_species_total,
         "unknown_species_ratio": round(unknown_species_ratio, 6),
         "files_by_schema": dict(files_by_schema),

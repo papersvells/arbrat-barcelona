@@ -1,5 +1,5 @@
 import { BASE_URL } from '../config/paths';
-import { loadJson } from './data-store';
+import { loadJson, loadSpeciesData } from './data-store';
 import { getTerritoryData, loadTerritoryData, type TerritoryData } from './territory-store';
 
 type Value = number | null;
@@ -656,7 +656,7 @@ async function initSpeciesPage() {
   });
 
   try {
-    speciesData = await loadJson<SpeciesData>('species_timeseries.json');
+    speciesData = await loadSpeciesData<SpeciesData>();
     const lastIndex = speciesData.quarters.length - 1;
     cityTotal = Object.values(speciesData.species).reduce((sum, entry) => {
       const value = entry.values.total?.[lastIndex];

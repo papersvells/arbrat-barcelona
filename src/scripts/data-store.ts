@@ -21,7 +21,14 @@ export function loadJson<T = any>(file: string): Promise<T> {
 }
 
 export function loadSpeciesData<T = any>(): Promise<T> {
-  return loadJson<T>('species_timeseries.json');
+  return loadJson<T>('species_timeseries.json').then((data) => {
+    const species = (data as { species?: Record<string, { marker?: unknown }> } | null)?.species;
+    if (!species || typeof species !== 'object') return data;
+    for (const [key, entry] of Object.entries(species)) {
+      if (entry && typeof entry === 'object' && entry.marker) delete species[key];
+    }
+    return data;
+  });
 }
 
 export function loadScopeData<T = any>(): Promise<T> {

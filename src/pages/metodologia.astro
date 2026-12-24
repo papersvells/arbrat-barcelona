@@ -117,10 +117,19 @@ import { withBase } from '../config/paths';
             castellà.
           </li>
           <li>
-            Amb les dades actuals hi ha <strong>724 espècies</strong>; els registres sense espècie
+            Amb les dades actuals hi ha <strong>714 espècies</strong>; els registres sense espècie
             reconeixible es comptabilitzen a <code>quality_report.json</code>.
           </li>
         </ul>
+        <p>
+          Els valors de prova i marcadors de l’inventari que no són espècies reals (per exemple
+          «Eliminar posició», «Prova arbrat», «Indeterminat arbre» o «Sense planta») es
+          documenten a <code>pipeline/species_markers.json</code>. El pipeline els marca com a
+          tals i els exclou del catàleg, les cerques, els rànquings, els gràfics per espècie i la
+          classificació d’origen; els seus recomptes es mantenen als totals de l’inventari i es
+          detallen a <code>quality_report.json</code>. Amb les dades actuals són 10 marcadors
+          (4.339 registres històrics i 1 al 2026_3T).
+        </p>
       </section>
 
       <section class="page-section" aria-labelledby="territori">
@@ -269,7 +278,7 @@ import { withBase } from '../config/paths';
           La condició d’<strong>invasora</strong> és un camp independent, basat en el Catàleg espanyol
           d’espècies exòtiques invasores (RD 630/2013). No totes les espècies exòtiques són
           invasores. Les espècies no revisades queden com a desconegudes i no s’infereixen; amb les
-          dades actuals hi ha 224 espècies classificades de 724, que representen el 98,4 % dels
+          dades actuals hi ha 224 espècies classificades de 714, que representen el 98,4 % dels
           exemplars del darrer trimestre.
         </p>
       </section>

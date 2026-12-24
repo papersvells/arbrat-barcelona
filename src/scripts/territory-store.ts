@@ -32,6 +32,7 @@ interface RawTerritoryData {
   meta: {
     quarters: string[];
     species_index: string[];
+    marker_species?: string[];
     note?: string;
   };
   territories: RawTerritory[];
@@ -70,6 +71,7 @@ export class TerritoryData {
   readonly quarters: string[];
   readonly speciesKeys: string[];
   private speciesIndex: Map<string, number>;
+  private markerSpecies: Set<string>;
   private nodes: TerritoryNode[];
   private districts: DistrictOption[];
   private barriByCode: Map<string, BarriOption>;
@@ -78,6 +80,7 @@ export class TerritoryData {
     this.quarters = raw.meta.quarters ?? [];
     this.speciesKeys = raw.meta.species_index ?? [];
     this.speciesIndex = new Map(this.speciesKeys.map((key, index) => [key, index]));
+    this.markerSpecies = new Set(raw.meta.marker_species ?? []);
     const quarterCount = this.quarters.length;
 
     const rawToNode = new Map<number, TerritoryNode>();
@@ -175,7 +178,7 @@ export class TerritoryData {
     const nodes = this.resolveNodes(selection);
     const speciesIdx = this.speciesIndex.get(speciesKey);
     const out: Value[] = new Array(this.quarters.length).fill(null);
-    if (!nodes.length) return out;
+    if (!nodes.length || this.markerSpecies.has(speciesKey)) return out;
     for (let quarter = 0; quarter < this.quarters.length; quarter++) {
       let covered = false;
       let sum = 0;
@@ -223,7 +226,7 @@ export class TerritoryData {
       if (!map) continue;
       for (const [speciesIdx, count] of map) {
         const key = this.speciesKeys[speciesIdx];
-        if (!key) continue;
+        if (!key || this.markerSpecies.has(key)) continue;
         counts.set(key, (counts.get(key) ?? 0) + count);
       }
     }
@@ -256,7 +259,7 @@ export class TerritoryData {
     const result = new Map<string, Value[]>();
     for (const [speciesIdx, array] of accum) {
       const key = this.speciesKeys[speciesIdx];
-      if (!key) continue;
+      if (!key || this.markerSpecies.has(key)) continue;
       const values: Value[] = new Array(quarterCount);
       for (let quarter = 0; quarter < quarterCount; quarter++) {
         values[quarter] = coverage[quarter] ? array[quarter] : null;
@@ -276,7 +279,12 @@ export class TerritoryData {
   } {
     const allowed = resolveScopeList(scope);
     const speciesIdx = this.speciesIndex.get(speciesKey);
-    if (speciesIdx === undefined || quarterIndex < 0 || quarterIndex >= this.quarters.length) {
+    if (
+      speciesIdx === undefined ||
+      this.markerSpecies.has(speciesKey) ||
+      quarterIndex < 0 ||
+      quarterIndex >= this.quarters.length
+    ) {
       return { districts: [], barris: [] };
     }
     const districtTotals = new Map<string, { name: string; value: number }>();
