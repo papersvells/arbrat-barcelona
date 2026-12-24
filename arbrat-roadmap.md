@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.29"
+version: "1.30"
 created: 2026-12-17T21:06:00
-updated: 2026-12-24T09:10:00
+updated: 2026-12-24T15:09:23
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -473,7 +473,8 @@ AGENTS.md           # instruccions breus per a agents
 
 ### Fase 7 — Poliment i llançament
 
-- [ ] Accessibilitat, responsive, rendiment i SEO.
+- [x] Accessibilitat, responsive i rendiment. *(Corregit a les issues #12–#17, #21–#25, #35–#37; checklist reduïda a SEO i auditoria final.)*
+- [ ] SEO i auditoria final de poliment.
 - [ ] Textos interpretatius, documentació final i llicència/atribució.
 - [ ] Validació final de dades i enllaços.
 - [ ] Llançament i comunicació.
@@ -1014,11 +1015,11 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ### 24.4 Criteris d'acceptació
 
-- [ ] Es pot cercar i triar una espècie des del mapa.
-- [ ] En triar-la, només es veuen els punts d'aquella espècie.
-- [ ] Es pot netejar el filtre i recuperar tots els arbres.
-- [ ] Clicar un punt filtrat obre la fitxa correcta.
-- [ ] Funciona també en mòbil i amb teclat.
+- [x] Es pot cercar i triar una espècie des del mapa.
+- [x] En triar-la, només es veuen els punts d'aquella espècie.
+- [x] Es pot netejar el filtre i recuperar tots els arbres.
+- [x] Clicar un punt filtrat obre la fitxa correcta.
+- [x] Funciona també en mòbil i amb teclat.
 
 ---
 
@@ -1265,6 +1266,22 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **Dades regenerades:** `build.py` complet validat (`all_valid: true`, 724 espècies, 222.272 exemplars a 2026_3T, 284 substitucions). `build_tiles.py` no s'ha regenerat perquè les tiles no canvien.
 - **Issues:** obertes #39 (format columnar) i #40 (taules sense scroll); comentades #1, #6, #20, #22, #26, #27, #28, #29, #32, #35 i #36 amb la resta de troballes.
 
+
+## 43. Tancament de les issues #12–#41 i estat del backlog (2026-12-24)
+
+> Secció afegida a la versió 1.30. Actualitza el roadmap després de tancar totes les issues obertes de GitHub (#1–#41); no queden issues obertes.
+
+- **Corregit i tancat (issues #12–#41):**
+  - Substitucions: matriu renderitzada, hash i popup, contrast AA, retard 2 a la sèrie, graella segons tolerància, tall 2021 per trimestre i dates antigues; streaming amb finestra lliscant; finals de trimestre i percentils correctes.
+  - Arbres notables: hash robust, enllaços només http/https, navegació Enrere, alzina SVG quan falta foto, mapa propi amb `role` correcte i coordenades finites.
+  - Espècies i origen: marcadors/proves exclosos del catàleg (714 espècies reals), validació d’orígens i divisions per zero, variacions per índex relatiu, nom `-` filtrat al timeline, filtres amb debounce i cerques precomputades.
+  - Frontend i accessibilitat: jerarquia ARIA dels listbox, tooltips memòria cau, CSS per pàgines, preconnect només amb mapa, `prefers-reduced-motion`, favicon, pàgina 404, contenidors de taules amb scroll i helpers compartits a `format.ts`.
+  - Pipeline i dades: `build.py` amb TSV temporal de Pass 1, validació contra files crues del ZIP i gate abans d’escriure; `encode_trees.mjs` en streaming i indexació mandrosa; `build_tiles` amb clau canònica d’espècie i validació estricta; `fetch.py`/`fetch_reference.py` amb integritat de caché, reintents i escriptura atòmica; `build.py` i sub-scripts amb codi de sortida comprovat.
+  - Qualitat i publicació: `npm run check` amb `tsconfig` estricte, CI de GitHub Actions, `engines.node >=22.23.4`, `deploy-pages.mjs` valida `public/data` i `quality_report.all_valid`, i `territory_timeseries.json` en columnes.
+- **Fases completades:** Fase 0, Fase 1, Fase 2, Fase 3 i Fase 4 (amb els elements marcats `[-]` fora d’objectiu de la secció 37).
+- **Pendents reals:** Fase 5 (altes/baixes per codi, diversitat/concentració, arbres vs palmeres/categories/catalogació, tres nivells complets d’edat i distribució global, reg i aigua); Fase 6 (creuaments amb altres datasets, narratives i recerca continuada; l’origen ja està fet); Fase 7 (SEO i auditoria final, textos/documentació/llicències, validació final d’enllaços i llançament/comunicació).
+- **Deute documental:** les xifres i trimestres escrits a mà en pàgines i `totals-app.ts` caldrà derivar-los de les dades o actualitzar-los en el proper trimestre.
+
 ---
 
 ## Registre de canvis
@@ -1299,3 +1316,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-24 00:27h:** Versió 1.27. Actualitzat el frontmatter (`version: "1.27"` i `updated: 2026-12-24T00:27:00`). Afegida la secció 40: les espècies amb ≤100 exemplars es conserven a tots els zooms de les tessel·les PMTiles; regenerades i validades.
 - **2026-12-24 00:29h:** Versió 1.28. Actualitzat el frontmatter (`version: "1.28"` i `updated: 2026-12-24T00:29:00`). Afegida la secció 41: arbres notables retirats del mapa principal i mapa propi a `/arbres-notables/`.
 - **2026-12-24 09:10h:** Versió 1.29. Actualitzat el frontmatter (`version: "1.29"` i `updated: 2026-12-24T09:10:00`). Afegida la secció 42: revisió completa del repositori, format columnar de `territory_timeseries.json` (#39), taules amb scroll (#40) i correccions #1–#11, #28 parcial i #29.
+- **2026-12-24 15:09h:** Versió 1.30. Marquen fets els criteris d’acceptació de la secció 24.4 i l’apartat d’accessibilitat/responsive/rendiment de la Fase 7; afegida la secció 43 amb el tancament de les issues #1–#41 i el llistat de pendents reals (Fases 5–7).
