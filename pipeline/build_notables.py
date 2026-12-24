@@ -166,6 +166,14 @@ def load_inventory(raw_dir: Path, out_dir: Path, quarter: str | None):
             raise RuntimeError(f"No CSV found in {viari_dir / f'{chosen}.zip'}")
         with archive.open(names[0]) as handle:
             reader = csv.DictReader(io.TextIOWrapper(handle, encoding="utf-8-sig", newline=""))
+            column_names = {name.strip().lower() for name in (reader.fieldnames or [])}
+            if "catalogacio" not in column_names:
+                print(
+                    f"Warning: l'inventari {chosen} no té columna catalogacio/CATALOGACIO; "
+                    "no s'hi poden identificar arbres d'interès local.",
+                    file=sys.stderr,
+                )
+                return chosen, []
             for row in reader:
                 if "interes local" not in ascii_fold(
                     pick(row, "catalogacio", "CATALOGACIO")
