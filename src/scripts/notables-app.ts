@@ -67,7 +67,6 @@ const PAGE_SIZE = 48;
 const SOURCE_LABELS: Record<string, string> = {
   municipal: 'Fitxa municipal',
   wiki: 'Viquipèdia',
-  curadoria: 'Curadoria',
   inventari: 'Inventari viari',
 };
 

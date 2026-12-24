@@ -17,7 +17,7 @@ La pàgina `/origen/` classifica les espècies per origen (autòctones de la con
 
 La pàgina `/diversitat/` calcula la diversitat d'espècies per ciutat i per districte amb els índexs de Shannon i Simpson, la riquesa, l'equitat de Pielou i la quota de les cinc espècies principals, amb sèrie temporal, mapa coroplètic de districtes i explicació dels càlculs.
 
-La pàgina `/arbres-notables/` recull el llistat i les fitxes dels arbres notables, emblemàtics i monumentals (dataset municipal d’interès local, llista de la Viquipèdia, curadoria pròpia i inventari viari), amb fotos remotes i atribució per imatge i un mapa propi amb tots els punts.
+La pàgina `/arbres-notables/` recull el llistat i les fitxes dels arbres notables, emblemàtics i monumentals (dataset municipal d’interès local, llista de la Viquipèdia i inventari viari), amb fotos remotes i atribució per imatge i un mapa propi amb tots els punts.
 
 La pàgina `/metodologia/` recull les fonts, la normalització, el tall del 2021, les definicions dels càlculs, les limitacions i la reproducibilitat del pipeline.
 

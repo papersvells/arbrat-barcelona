@@ -114,7 +114,6 @@ Conclusió: els plàtans baixen en absolut; els lledoners es mantenen i guanyen 
   1. Els 208 arbres d'interès local del dataset municipal (amb descripció i imatges).
   2. Els arbres monumentals de la Generalitat al Barcelonès (via Viquipèdia, per manca de dataset oficial).
   3. Els 674 marcats `INTERÈS LOCAL` a l'inventari viari (només posició i espècie).
-  4. Altres arbres emblemàtics incorporats per curació manual.
 - **Fitxa per arbre:** espècie, adreça, barri, coordenades, edat en els tres nivells de la secció 3, protecció/catalogació, descripció, font i enllaç al mapa.
 - **Fotos:** integrar imatges amb llicència i atribució (Wikimedia Commons via API, enllaços a Street View o fotos pròpies). Evitar copiar imatges sense permís.
 - Destacar-los al mapa general i permetre filtrar-los com a capa pròpia.
@@ -123,7 +122,6 @@ Conclusió: els plàtans baixen en absolut; els lledoners es mantenen i guanyen 
 ### 4.3 Casos emblemàtics documentats
 
 - **El ginjoler del carrer Arimon:** exemplar catalogat d'interès local, «nascut cap al 1857», present al dataset municipal amb coordenades (Arimon 14 al dataset, Arimon 7 a la Viquipèdia; mateixes coordenades).
-- **L'alzina de Mossèn Cinto (passeig de Gràcia):** l'original que Verdaguer va lloar el 1903 es va arrencar el 1908; l'actual substitut, ja centenari, és davant del Palau Robert (Pg. Gràcia 103 a l'inventari viari, sense data ni marca de catàleg, i no és al dataset municipal d'interès local; sí que és als inventaris d'Art públic i «Petits paisatges de Barcelona»). El 2012 es va arranjar l'entorn amb un escocell hexagonal i una llosa amb la cita de Verdaguer.
 
 ---
 
@@ -1143,8 +1141,8 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 > Secció afegida a la versió 1.20. Implementa la secció 4 i la tasca de la Fase 4 d'arbres notables/emblemàtics.
 
-- **Fonts integrades i desduplicació:** dataset municipal d'arbres d'interès local (208), llista d'arbres monumentals de Catalunya secció Barcelonès via Viquipèdia (4, integrats als municipals corresponents per espècie i proximitat), curadoria pròpia (`pipeline/notables_curated.json`, alzina de Mossèn Cinto) i inventari viari amb `catalogacio = INTERÈS LOCAL` (682 files, 603 fusionades amb les fitxes existents i 79 afegides com a complement sense descripció ni foto).
-- **Pipeline:** `pipeline/fetch_reference.py` descarrega el wikitext de la Viquipèdia i en desa la secció Barcelonès a `dades/barcelones.wiki.json`; nou `pipeline/build_notables.py` genera `public/data/notable_trees.json` (288 registres; 160 amb foto, 209 amb descripció i 141 amb any estimat) i anota els recomptes a `quality_report.json`; `pipeline/build.py` el crida automàticament.
+- **Fonts integrades i desduplicació:** dataset municipal d'arbres d'interès local (208), llista d'arbres monumentals de Catalunya secció Barcelonès via Viquipèdia (4, integrats als municipals corresponents per espècie i proximitat) i inventari viari amb `catalogacio = INTERÈS LOCAL` (682 files, 603 fusionades amb les fitxes existents i 79 afegides com a complement sense descripció ni foto).
+- **Pipeline:** `pipeline/fetch_reference.py` descarrega el wikitext de la Viquipèdia i en desa la secció Barcelonès a `dades/barcelones.wiki.json`; nou `pipeline/build_notables.py` genera `public/data/notable_trees.json` (287 registres; 160 amb foto, 208 amb descripció i 141 amb any estimat) i anota els recomptes a `quality_report.json`; `pipeline/build.py` el crida automàticament.
 - **Fitxa:** espècie, adreça, barri/districte, coordenades, any estimat amb font, protecció/codi, dimensions, codi d'inventari, descripció, fotos amb autoria/llicència i enllaços a les fonts.
 - **Fotos i llicències:** enllaços remots a Open Data BCN (llicència indicada per imatge; les fitxes municipals porten camps buits) i a Wikimedia Commons (CC BY-SA 4.0); cada foto mostra la seva atribució i enllaç a l'origen.
 - **Web:** nova pàgina `/arbres-notables/` amb llistat de targetes, cerca, filtres per districte/protecció/font, fitxa amb URL compartible `#id` i enllaç creuat des de la fitxa d'espècie (`/arbres-notables/?especie=`). Nova capa commutable «Arbres notables» al mapa general, clicable, amb fitxa resumida dins del panell i suport a `?notable=id`.

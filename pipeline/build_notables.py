@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Build the notable / emblematic trees dataset for the web.
 
-Merges four sources, deduplicating by proximity and keeping provenance:
+Merges three sources, deduplicating by proximity and keeping provenance:
 - Municipal local-interest trees dataset (dades/arbres_interes_local.json).
 - Monumental trees in the Barcelonès from the Catalan Wikipedia
   (dades/barcelones.wiki.json).
-- Curated emblematic trees (pipeline/notables_curated.json).
 - Inventory trees flagged `catalogacio = INTERÈS LOCAL` in the latest
   available viari quarter (data-raw/viari), used to enrich matched records
   and added as a bare complement when unmatched.
@@ -398,45 +397,6 @@ def wiki_records(ref_dir: Path, species_catalan: dict[str, str]) -> list[dict]:
     return records
 
 
-def curated_records(path: Path) -> list[dict]:
-    if not path.exists():
-        return []
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    records = []
-    for item in raw:
-        lat = to_float(item.get("lat"))
-        lon = to_float(item.get("lon"))
-        if not valid_lat_lon(lat, lon):
-            continue
-        records.append(
-            {
-                "id": item.get("id") or f"cur-{slugify(item.get('nom', 'arbre'))}",
-                "nom": item.get("nom", ""),
-                "cientific": item.get("especie_scientific", ""),
-                "catala": item.get("especie_catala", ""),
-                "lat": lat,
-                "lon": lon,
-                "adreca": item.get("adreca", ""),
-                "barri": item.get("barri", ""),
-                "districte": item.get("districte", ""),
-                "tipus": "arbre",
-                "unitats": item.get("unitats", 1),
-                "any_estimat": item.get("any_estimat"),
-                "any_font": item.get("any_font", "No informat"),
-                "proteccio": item.get("proteccio", "Emblemàtic"),
-                "descripcio": item.get("descripcio", ""),
-                "fotos": item.get("fotos") or [],
-                "fonts": item.get("fonts") or [],
-                "codi_inventari": item.get("codi_inventari", ""),
-                "catalog_number": None,
-                "catalog_year": None,
-                "dimensions": None,
-                "font_principal": "curadoria",
-            }
-        )
-    return records
-
-
 def enrich_from_inventory(record: dict, row: dict) -> None:
     if not record.get("codi_inventari"):
         record["codi_inventari"] = row["codi"]
@@ -471,7 +431,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--raw-dir", default=str(ROOT / "data-raw"))
     parser.add_argument("--ref-dir", default=str(ROOT / "dades"))
     parser.add_argument("--out-dir", default=str(ROOT / "public" / "data"))
-    parser.add_argument("--curated", default=str(ROOT / "pipeline" / "notables_curated.json"))
     parser.add_argument("--quarter", default="")
     args = parser.parse_args(argv)
 
@@ -510,28 +469,6 @@ def main(argv: list[str] | None = None) -> int:
             existing_match = match.get("proteccio") or ""
             if "Monumental" not in existing_match:
                 match["proteccio"] = f"{existing_match} · Monumental (AM previst)"
-        else:
-            records.append(record)
-
-    curated = curated_records(Path(args.curated))
-    for record in curated:
-        match = next(
-            (
-                existing
-                for existing in records
-                if species_match(record["cientific"], existing["cientific"])
-                and haversine_m(record["lat"], record["lon"], existing["lat"], existing["lon"])
-                <= 25.0
-            ),
-            None,
-        )
-        if match:
-            if record["codi_inventari"] and not match.get("codi_inventari"):
-                match["codi_inventari"] = record["codi_inventari"]
-            match["fonts"].extend(record["fonts"])
-            if record["any_estimat"] and not match.get("any_estimat"):
-                match["any_estimat"] = record["any_estimat"]
-                match["any_font"] = record["any_font"]
         else:
             records.append(record)
 
@@ -616,7 +553,6 @@ def main(argv: list[str] | None = None) -> int:
             "sources": {
                 "municipal": "Dataset municipal d'arbres d'interès local (Open Data BCN, CC BY 4.0)",
                 "wiki": "Llista d'arbres monumentals de Catalunya, secció Barcelonès (Viquipèdia, CC BY-SA 4.0)",
-                "curadoria": "Curadoria manual documentada (pipeline/notables_curated.json)",
                 "inventari": (
                     f"Inventari viari {quarter} amb catalogacio = INTERÈS LOCAL "
                     "(Open Data BCN, CC BY 4.0)"
