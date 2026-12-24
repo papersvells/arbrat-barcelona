@@ -30,7 +30,6 @@ interface ScopeData {
 interface Candidate {
   key: string;
   name: string;
-  scientific: string;
   start: number;
   end: number;
   delta: number;
@@ -381,7 +380,6 @@ async function initRanking() {
       candidates.push({
         key,
         name: speciesName(key, entry),
-        scientific: text(entry?.scientific),
         start: startValue,
         end: endValue,
         delta,
@@ -487,6 +485,10 @@ async function initRanking() {
       } catch (error) {
         console.error(error);
         setStatus('No s’han pogut carregar les dades territorials. Torna-ho a provar més tard.');
+        winnersContainer.innerHTML = '';
+        losersContainer.innerHTML = '';
+        scatterContainer.innerHTML = '';
+        tableContainer.innerHTML = '';
         return;
       }
     }

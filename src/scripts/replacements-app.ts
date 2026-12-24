@@ -1,4 +1,4 @@
-import type { Map as MapLibreMap, Popup as MapLibrePopup } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MapLibreMap, Popup as MapLibrePopup } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { MAP_CONFIG, mapPerformanceOptions } from '../config/map';
 import { removePlaceLayers } from '../config/basemap';
@@ -117,10 +117,13 @@ function applyFilters(resetPage = true) {
   if (f.oldSpecies) params.set('retirada', f.oldSpecies);
   if (f.newSpecies) params.set('nova', f.newSpecies);
   const query = params.toString();
-  history.replaceState(null, '', query ? `?${query}` : location.pathname);
+  const url = new URL(location.href);
+  url.search = query;
+  history.replaceState(null, '', url);
   const status = $('repl-filter-status');
   status.textContent = `${filtered.length.toLocaleString('ca-ES')} casos amb els filtres actuals.`;
   renderFlows();
+  buildMatrix();
   renderTable();
   renderMap();
 }
@@ -145,23 +148,24 @@ function renderSummary() {
   $('repl-stats').innerHTML = stats
     .map(
       ([label, value]) =>
-        `<li class="species-stats__item"><span class="species-stats__label">${esc(label)}</span><strong class="species-stats__value">${esc(value)}</strong></li>`,
+        `<li class="species-stat"><span class="species-stat__label">${esc(label)}</span><strong class="species-stat__value">${esc(value)}</strong></li>`,
     )
     .join('');
   $('repl-summary-intro').textContent =
     `Inventari viari (2018_1T–2026_3T), tolerància de ${data!.params.tolerance_m} m i finestra de ` +
     `${data!.params.window_quarters} trimestres. El tall 2020_4T→2021_1T queda exclòs de l’emparellament.`;
 
+  const verdicts = v?.verdicts ?? {};
   const validation = $('repl-validation');
   if (v) {
     validation.innerHTML = `
       <ul class="species-stats">
-        <li class="species-stats__item"><span class="species-stats__label">Casos revisats</span><strong class="species-stats__value">${v.reviewed} / ${v.sample_size}</strong></li>
-        <li class="species-stats__item"><span class="species-stats__label">Substitució clara</span><strong class="species-stats__value">${v.verdicts.substitucio_clara ?? 0}</strong></li>
-        <li class="species-stats__item"><span class="species-stats__label">Dubte</span><strong class="species-stats__value">${v.verdicts.dubte ?? 0}</strong></li>
-        <li class="species-stats__item"><span class="species-stats__label">Error d’inventari</span><strong class="species-stats__value">${v.verdicts.error_inventari ?? 0}</strong></li>
-        <li class="species-stats__item"><span class="species-stats__label">Precisió (clares / revisades)</span><strong class="species-stats__value">${pct(v.precision)}</strong></li>
-        <li class="species-stats__item"><span class="species-stats__label">Alta / mitjana / baixa</span><strong class="species-stats__value">${pct(v.by_confidence.alta)} / ${pct(v.by_confidence.mitjana)} / ${pct(v.by_confidence.baixa)}</strong></li>
+        <li class="species-stat"><span class="species-stat__label">Casos revisats</span><strong class="species-stat__value">${v.reviewed ?? 0} / ${v.sample_size ?? 0}</strong></li>
+        <li class="species-stat"><span class="species-stat__label">Substitució clara</span><strong class="species-stat__value">${verdicts.substitucio_clara ?? 0}</strong></li>
+        <li class="species-stat"><span class="species-stat__label">Dubte</span><strong class="species-stat__value">${verdicts.dubte ?? 0}</strong></li>
+        <li class="species-stat"><span class="species-stat__label">Error d’inventari</span><strong class="species-stat__value">${verdicts.error_inventari ?? 0}</strong></li>
+        <li class="species-stat"><span class="species-stat__label">Precisió (clares / revisades)</span><strong class="species-stat__value">${pct(v.precision)}</strong></li>
+        <li class="species-stat"><span class="species-stat__label">Alta / mitjana / baixa</span><strong class="species-stat__value">${pct(v.by_confidence?.alta)} / ${pct(v.by_confidence?.mitjana)} / ${pct(v.by_confidence?.baixa)}</strong></li>
       </ul>
       <p class="method-note">
         La precisió baixa reflecteix que molts casos són grups de canvis simultanis en una mateixa via
@@ -222,8 +226,10 @@ function buildMatrix() {
   const cols = [...topNew, ...(newCounts.size > topNew.length ? ['Altres'] : [])];
   const max = Math.max(1, ...cells.values());
   const container = $('repl-matrix');
+  const status = $('repl-matrix-status');
   if (!filtered.length) {
     container.innerHTML = '<p class="control-note">Cap cas amb aquests filtres.</p>';
+    if (status) status.textContent = '';
     return;
   }
   const header = cols
@@ -242,6 +248,9 @@ function buildMatrix() {
     })
     .join('');
   container.innerHTML = `<table class="replacements__matrix"><thead><tr><th>Retirada ↓ / Nova →</th>${header}</tr></thead><tbody>${body}</tbody></table>`;
+  if (status) {
+    status.textContent = `${filtered.length.toLocaleString('ca-ES')} casos en ${rows.length} files × ${cols.length} columnes; les espècies menys freqüents s’agrupen a «Altres».`;
+  }
   container.querySelectorAll<HTMLTableCellElement>('td.is-clickable').forEach((cell) => {
     cell.addEventListener('click', () => {
       const oldName = cell.dataset.old!;
@@ -300,12 +309,12 @@ function renderFlows() {
     )
     .join('');
   container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Diagrama de fluxos entre espècies retirades i noves">${paths}${leftLabels}${rightLabels}</svg>`;
-  table.innerHTML = `<table class="timeline-table"><thead><tr><th>Espècie retirada</th><th>Espècie nova</th><th>Casos</th></tr></thead><tbody>${flows
+  table.innerHTML = `<div class="timeline-table-wrap"><table class="timeline-table"><thead><tr><th>Espècie retirada</th><th>Espècie nova</th><th>Casos</th></tr></thead><tbody>${flows
     .map(
       (f) =>
         `<tr><td>${esc(speciesLabel(f.from))}</td><td>${esc(speciesLabel(f.to))}</td><td>${f.count}</td></tr>`,
     )
-    .join('')}</tbody></table>`;
+    .join('')}</tbody></table></div>`;
 }
 
 function renderTable() {
@@ -316,14 +325,14 @@ function renderTable() {
   if (!slice.length) {
     table.innerHTML = '<p class="control-note">Cap cas amb aquests filtres.</p>';
   } else {
-    table.innerHTML = `<table class="timeline-table replacements__table">
+    table.innerHTML = `<div class="timeline-table-wrap"><table class="timeline-table replacements__table">
       <thead><tr><th>Quarters</th><th>Espècie retirada</th><th>Espècie nova</th><th>Dist.</th><th>Retard</th><th>Confiança</th><th>Adreça</th><th>Marcadors</th></tr></thead>
       <tbody>${slice
         .map(
           (c) =>
             `<tr><td>${esc(quarterLabel(c.from_quarter))} → ${esc(quarterLabel(c.to_quarter))}</td><td>${esc(speciesLabel(c.old_species))}</td><td>${esc(speciesLabel(c.new_species))}</td><td>${c.distance_m} m</td><td>${c.delay_quarters} trim.</td><td>${esc(CONFIDENCE_LABELS[c.confidence] ?? c.confidence)}</td><td>${esc(c.new_address || c.old_address || '—')}</td><td>${esc(c.flags.map((f) => FLAG_LABELS[f] ?? f).join(', ') || '—')}</td></tr>`,
         )
-        .join('')}</tbody></table>`;
+        .join('')}</tbody></table></div>`;
   }
   $('repl-page-info').textContent = `Pàgina ${page + 1} de ${pages} · ${filtered.length} casos`;
   ($('repl-prev') as HTMLButtonElement).disabled = page === 0;
@@ -346,6 +355,7 @@ async function initMap() {
       style,
       center: MAP_CONFIG.center,
       zoom: 11.5,
+      minZoom: MAP_CONFIG.minZoomFloor,
       maxZoom: MAP_CONFIG.maxZoom,
       bounds: MAP_CONFIG.bounds,
       fitBoundsOptions: { padding: 20 },
@@ -403,7 +413,9 @@ function emptyFC(): GeoJSON.FeatureCollection {
 
 function renderMap() {
   if (!map || !map.isStyleLoaded()) return;
-  const source = map.getSource('substitutions') as maplibregl.GeoJSONSource | undefined;
+  popup?.remove();
+  popup = null;
+  const source = map.getSource('substitutions') as GeoJSONSource | undefined;
   if (!source) return;
   source.setData({
     type: 'FeatureCollection',
@@ -457,9 +469,10 @@ async function init() {
       whenNearViewport($('repl-map'), () => void initMap());
     }
   } catch (error) {
+    console.error(error);
     $('repl-headline').textContent = 'No s’han pogut carregar les dades de substitucions.';
     $('repl-status').hidden = false;
-    $('repl-status').textContent = String(error);
+    $('repl-status').textContent = 'Torna-ho a provar més tard.';
   }
 }
 

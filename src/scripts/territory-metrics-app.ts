@@ -125,6 +125,8 @@ async function initTerritoryMetrics() {
 
   let metrics: MetricsData | null = null;
   let datasets: Partial<Record<Level, FeatureCollectionLike>> = {};
+  let loading: Partial<Record<Level, Promise<void>>> = {};
+  let ready: Promise<void> | null = null;
   let map: maplibregl.Map | null = null;
   let mapReady = false;
 
@@ -147,11 +149,19 @@ async function initTerritoryMetrics() {
     return collection;
   };
 
-  const ensureLevelData = async (level: Level) => {
-    if (!metrics) return;
-    if (datasets[level]) return;
-    const collection = await loadJson<FeatureCollectionLike>(GEO_FILES[level]);
-    datasets[level] = mergeCollection(collection, level);
+  const ensureLevelData = (level: Level): Promise<void> => {
+    if (!metrics || datasets[level]) return Promise.resolve();
+    if (!loading[level]) {
+      loading[level] = loadJson<FeatureCollectionLike>(GEO_FILES[level])
+        .then((collection) => {
+          datasets[level] = mergeCollection(collection, level);
+        })
+        .catch((error) => {
+          delete loading[level];
+          throw error;
+        });
+    }
+    return loading[level];
   };
 
   const renderLegend = (rows: MetricRow[], metric: MetricKey) => {
@@ -323,6 +333,8 @@ async function initTerritoryMetrics() {
   };
 
   levelSelect.addEventListener('change', async () => {
+    if (ready) await ready;
+    if (!metrics) return;
     const level = currentLevel();
     if (!datasets[level]) {
       setStatus('Carregant cartografia…');
@@ -335,56 +347,63 @@ async function initTerritoryMetrics() {
       }
       setStatus('');
     }
+    if (currentLevel() !== level) return;
     renderMapData();
   });
   metricSelect.addEventListener('change', renderMapData);
 
-  try {
-    const activeLevel = currentLevel();
-    const [metricsData, styleResponse, activeCollection] = await Promise.all([
-      loadJson<MetricsData>('territory_metrics.json'),
-      fetch(MAP_CONFIG.basemapStyleUrl, { headers: { Accept: 'application/json' } }),
-      loadJson<FeatureCollectionLike>(GEO_FILES[activeLevel]),
-    ]);
-    if (!styleResponse.ok) {
-      throw new Error('No s’ha pogut carregar l’estil del mapa');
+  ready = (async () => {
+    try {
+      const activeLevel = currentLevel();
+      const [metricsData, styleResponse, activeCollection] = await Promise.all([
+        loadJson<MetricsData>('territory_metrics.json'),
+        fetch(MAP_CONFIG.basemapStyleUrl, { headers: { Accept: 'application/json' } }),
+        loadJson<FeatureCollectionLike>(GEO_FILES[activeLevel]),
+      ]);
+      if (!styleResponse.ok) {
+        throw new Error('No s’ha pogut carregar l’estil del mapa');
+      }
+      metrics = metricsData;
+      datasets = {
+        [activeLevel]: mergeCollection(activeCollection, activeLevel),
+      };
+      const basemapStyle = removePlaceLayers(await styleResponse.json());
+
+      map = new maplibregl.Map({
+        container: mapContainer,
+        style: basemapStyle,
+        center: MAP_CONFIG.center,
+        zoom: 11.5,
+        minZoom: 10,
+        maxZoom: 16,
+        maxPitch: 0,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+        bounds: MAP_CONFIG.bounds,
+        fitBoundsOptions: { padding: 16, maxZoom: 11.5 },
+        ...mapPerformanceOptions(),
+      });
+      map.touchZoomRotate.disableRotation();
+      map.addControl(
+        new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }),
+        'top-right',
+      );
+      map.on('load', setupMapLayers);
+      map.on('error', (event) => console.error('MapLibre error:', event.error));
+
+      setStatus('');
+      const level = currentLevel();
+      if (level !== activeLevel) {
+        await ensureLevelData(level);
+        if (mapReady) renderMapData();
+      }
+    } catch (error) {
+      console.error(error);
+      setStatus('No s’han pogut carregar el mapa temàtic. Torna-ho a provar més tard.');
     }
-    metrics = metricsData;
-    datasets = {
-      [activeLevel]: mergeCollection(activeCollection, activeLevel),
-    };
-    const basemapStyle = removePlaceLayers(await styleResponse.json());
-
-    map = new maplibregl.Map({
-      container: mapContainer,
-      style: basemapStyle,
-      center: MAP_CONFIG.center,
-      zoom: 11.5,
-      minZoom: 10,
-      maxZoom: 16,
-      maxPitch: 0,
-      dragRotate: false,
-      pitchWithRotate: false,
-      touchPitch: false,
-      attributionControl: true,
-      bounds: MAP_CONFIG.bounds,
-      fitBoundsOptions: { padding: 16, maxZoom: 11.5 },
-      ...mapPerformanceOptions(),
-    });
-    map.touchZoomRotate.disableRotation();
-    map.addControl(
-      new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }),
-      'top-right',
-    );
-    map.on('load', setupMapLayers);
-    map.on('error', (event) => console.error('MapLibre error:', event.error));
-    window.addEventListener('resize', () => map?.resize());
-
-    setStatus('');
-  } catch (error) {
-    console.error(error);
-    setStatus('No s’han pogut carregar el mapa temàtic. Torna-ho a provar més tard.');
-  }
+  })();
+  await ready;
 }
 
 const start = () =>

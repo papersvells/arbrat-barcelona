@@ -197,7 +197,6 @@ function setupTreeSheet(map: maplibregl.Map) {
 
   const selectTree = (feature: TreeFeature) => {
     const props = feature.properties || {};
-    if (details) details.hidden = false;
     setField('codi', props.codi);
     setField('especie', text(props.catala) || text(props.cientific));
     setField('cientific', props.cientific);
@@ -441,7 +440,7 @@ function setupStreetSearch(map: maplibregl.Map) {
   });
 
   input.addEventListener('input', () => {
-    if (results && !results.hidden) closeResults();
+    if (!results.hidden) closeResults();
     if (!input.value.trim()) setNote('Cerca una adreça de Barcelona (carrer i número)');
   });
   input.addEventListener('keydown', (event) => {
@@ -650,7 +649,6 @@ function setupSpeciesFilter(map: maplibregl.Map) {
           {
             scientific?: string;
             catalan?: string;
-            castella?: string;
             values?: { total?: Array<number | null> };
           }
         >;
@@ -703,7 +701,6 @@ async function initMap() {
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
-      attributionControl: true,
       bounds: MAP_CONFIG.bounds,
       fitBoundsOptions: {
         padding: MAP_CONFIG.fitPadding,
@@ -711,9 +708,6 @@ async function initMap() {
       },
       ...mapPerformanceOptions(),
     });
-    // El zoom mínim s'ajusta a la mida de la finestra perquè tot Barcelona
-    // quedi visible sense poder-se allunyar més enllà dels límits municipals.
-    map.setMinZoom(MAP_CONFIG.minZoomFloor);
     map.touchZoomRotate.disableRotation();
     map.addControl(
       new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }),

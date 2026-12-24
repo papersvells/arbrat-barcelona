@@ -12,7 +12,6 @@ type ScopeKey = 'viari' | 'zona' | 'parcs' | 'total';
 interface SpeciesEntry {
   scientific: string;
   catalan: string;
-  castella: string;
   values: Record<ScopeKey, Value[]>;
 }
 
@@ -22,7 +21,6 @@ interface SpeciesData {
 }
 
 interface TrendSerie {
-  key: string;
   name: string;
   start: number;
   end: number;
@@ -304,7 +302,7 @@ async function initTrends() {
       valuesFor = (key) => speciesData!.species[key]?.values.total ?? [];
     }
 
-    const candidates: TrendSerie[] = [];
+    const candidates: Array<Omit<TrendSerie, 'style'>> = [];
     for (const key of keys) {
       const raw = valuesFor(key);
       const values: number[] = [];
@@ -336,13 +334,11 @@ async function initTrends() {
         values: { viari: [], zona: [], parcs: [], total: [] },
       };
       candidates.push({
-        key,
         name: speciesName(key, entry),
         start,
         end,
         delta: end - start,
         values,
-        style: SERIES_STYLES[0],
       });
     }
 
@@ -374,9 +370,18 @@ async function initTrends() {
     }
     if (!speciesData) return;
     setStatus('');
-    updateSeries();
-    updateMethodNote();
-    render();
+    try {
+      updateSeries();
+      updateMethodNote();
+      render();
+    } catch (error) {
+      console.error(error);
+      setStatus('No s’han pogut calcular les espècies en tendència. Torna-ho a provar més tard.');
+      headline.textContent = '';
+      legendContainer.replaceChildren();
+      chartContainer.innerHTML = '';
+      tableContainer.replaceChildren();
+    }
   });
 
   try {

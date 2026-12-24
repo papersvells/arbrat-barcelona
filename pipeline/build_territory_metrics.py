@@ -9,6 +9,7 @@ Outputs to public/data/:
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 from collections import defaultdict
@@ -18,9 +19,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REF_DIR = ROOT / "dades"
 DATA_DIR = ROOT / "public" / "data"
-POLYGONS_PATH = REF_DIR / "unitats_admin_poligons.json"
-POPULATION_PATH = REF_DIR / "pad_mdbas_2026.csv"
-TERRITORY_PATH = DATA_DIR / "territory_timeseries.json"
 
 
 def parse_area_m2(raw: str) -> float:
@@ -55,11 +53,11 @@ def pad_code(value: str) -> str:
     return f"{number:02d}"
 
 
-def load_population():
+def load_population(path: Path):
     barris = defaultdict(lambda: {"population": 0.0, "nom_barri": "", "nom_districte": ""})
     districtes = defaultdict(lambda: {"population": 0.0, "nom": ""})
     reference_dates = set()
-    with POPULATION_PATH.open(encoding="utf-8-sig", newline="") as handle:
+    with path.open(encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle):
             district = pad_code(row.get("Codi_Districte", ""))
             barri = pad_code(row.get("Codi_Barri", ""))
@@ -81,8 +79,8 @@ def load_population():
     return barris, districtes, sorted(date for date in reference_dates if date)
 
 
-def load_trees():
-    payload = json.loads(TERRITORY_PATH.read_text(encoding="utf-8"))
+def load_trees(path: Path):
+    payload = json.loads(path.read_text(encoding="utf-8"))
     quarters = payload["meta"]["quarters"]
     quarter_index = len(quarters) - 1
     quarter = quarters[quarter_index]
@@ -91,7 +89,9 @@ def load_trees():
     district_trees = defaultdict(int)
     total_trees = 0
     excluded = 0
-    for territory_idx, q_idx, _species_idx, count in payload["rows"]:
+    for territory_idx, q_idx, count in zip(
+        payload["rows_t"], payload["rows_q"], payload["rows_n"]
+    ):
         if q_idx != quarter_index:
             continue
         total_trees += count
@@ -116,70 +116,90 @@ def ratio_fields(trees: int, population: float, area_km2: float) -> dict:
     }
 
 
-def main() -> int:
-    for path in (POLYGONS_PATH, POPULATION_PATH, TERRITORY_PATH):
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", default=str(DATA_DIR))
+    parser.add_argument("--ref-dir", default=str(REF_DIR))
+    args = parser.parse_args(argv)
+    data_dir = Path(args.data_dir)
+    ref_dir = Path(args.ref_dir)
+    polygons_path = ref_dir / "unitats_admin_poligons.json"
+    population_path = ref_dir / "pad_mdbas_2026.csv"
+    territory_path = data_dir / "territory_timeseries.json"
+
+    for path in (polygons_path, population_path, territory_path):
         if not path.exists():
-            raise SystemExit(f"Missing required file: {path.relative_to(ROOT)}")
+            raise SystemExit(f"Missing required file: {path}")
 
-    population_barris, population_districtes, reference_dates = load_population()
-    quarter, barri_trees, district_trees, total_trees, excluded = load_trees()
+    population_barris, population_districtes, reference_dates = load_population(population_path)
+    quarter, barri_trees, district_trees, total_trees, excluded = load_trees(territory_path)
 
-    geometry = json.loads(POLYGONS_PATH.read_text(encoding="utf-8"))
+    geometry = json.loads(polygons_path.read_text(encoding="utf-8"))
+    features = geometry.get("features", [])
     barri_features = []
     districte_features = []
-    barri_area: dict[str, float] = {}
-    districte_area: dict[str, float] = {}
+    barri_area_m2: dict[str, float] = {}
+    districte_area_m2: dict[str, float] = {}
     barri_names: dict[str, str] = {}
     district_names: dict[str, str] = {}
 
-    for feature in geometry.get("features", []):
+    # Els districtes poden aparèixer després dels barris al fitxer oficial.
+    for feature in features:
         props = feature.get("properties") or {}
-        kind = props.get("TIPUS_UA")
         geom = feature.get("geometry")
-        if not geom or kind not in ("BARRI", "DISTRICTE"):
+        if not geom or props.get("TIPUS_UA") != "DISTRICTE":
             continue
-        area_m2 = parse_area_m2(props.get("AREA", ""))
         district = pad_code(str(props.get("DISTRICTE", "")))
-        if kind == "DISTRICTE":
-            if not district:
-                continue
-            nom = str(props.get("NOM") or "").strip()
-            district_names[district] = nom or district_names.get(district, "")
-            districte_area[district] = area_m2 / 1_000_000
-            districte_features.append(
-                {
-                    "type": "Feature",
-                    "properties": {"codi": district, "nom": nom},
-                    "geometry": {
-                        "type": geom["type"],
-                        "coordinates": round_coordinates(geom["coordinates"]),
-                    },
-                }
-            )
-        elif kind == "BARRI":
-            barri = pad_code(str(props.get("BARRI", "")))
-            if not district or not barri:
-                continue
-            nom = str(props.get("NOM") or "").strip()
-            barri_names[barri] = nom or barri_names.get(barri, "")
-            barri_area[barri] = (barri_area.get(barri, 0.0) + area_m2) / 1_000_000
-            barri_features.append(
-                {
-                    "type": "Feature",
-                    "properties": {
-                        "codi": barri,
-                        "nom": nom,
-                        "codi_districte": district,
-                        "nom_districte": district_names.get(district, ""),
-                    },
-                    "geometry": {
-                        "type": geom["type"],
-                        "coordinates": round_coordinates(geom["coordinates"]),
-                    },
-                }
-            )
+        if not district:
+            continue
+        nom = str(props.get("NOM") or "").strip()
+        district_names[district] = nom or district_names.get(district, "")
+        districte_area_m2[district] = districte_area_m2.get(district, 0.0) + parse_area_m2(
+            props.get("AREA", "")
+        )
+        districte_features.append(
+            {
+                "type": "Feature",
+                "properties": {"codi": district, "nom": nom},
+                "geometry": {
+                    "type": geom["type"],
+                    "coordinates": round_coordinates(geom["coordinates"]),
+                },
+            }
+        )
 
-    barri_area = {code: area for code, area in barri_area.items()}
+    for feature in features:
+        props = feature.get("properties") or {}
+        geom = feature.get("geometry")
+        if not geom or props.get("TIPUS_UA") != "BARRI":
+            continue
+        district = pad_code(str(props.get("DISTRICTE", "")))
+        barri = pad_code(str(props.get("BARRI", "")))
+        if not district or not barri:
+            continue
+        nom = str(props.get("NOM") or "").strip()
+        barri_names[barri] = nom or barri_names.get(barri, "")
+        barri_area_m2[barri] = barri_area_m2.get(barri, 0.0) + parse_area_m2(
+            props.get("AREA", "")
+        )
+        barri_features.append(
+            {
+                "type": "Feature",
+                "properties": {
+                    "codi": barri,
+                    "nom": nom,
+                    "codi_districte": district,
+                    "nom_districte": district_names.get(district, ""),
+                },
+                "geometry": {
+                    "type": geom["type"],
+                    "coordinates": round_coordinates(geom["coordinates"]),
+                },
+            }
+        )
+
+    barri_area = {code: area / 1_000_000 for code, area in barri_area_m2.items()}
+    districte_area = {code: area / 1_000_000 for code, area in districte_area_m2.items()}
 
     barris_payload = {}
     for barri in sorted(population_barris):
@@ -244,7 +264,7 @@ def main() -> int:
         "districtes": districtes_payload,
     }
 
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    data_dir.mkdir(parents=True, exist_ok=True)
     outputs = {
         "territory_metrics.json": metrics,
         "territoris_barris.geojson": {
@@ -257,9 +277,10 @@ def main() -> int:
         },
     }
     for name, payload in outputs.items():
-        path = DATA_DIR / name
+        path = data_dir / name
         path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        print(f"Wrote {path.relative_to(ROOT)} ({path.stat().st_size / 1024:.1f} KiB)")
+        shown = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+        print(f"Wrote {shown} ({path.stat().st_size / 1024:.1f} KiB)")
 
     print(
         f"Barris: {len(barris_payload)}, districtes: {len(districtes_payload)}, "

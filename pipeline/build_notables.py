@@ -75,6 +75,14 @@ def clean_species_scientific(value: str) -> str:
     return value.lower() if value else ""
 
 
+def pick(row: dict, *keys: str) -> str:
+    for key in keys:
+        value = row.get(key)
+        if value not in (None, ""):
+            return str(value).strip()
+    return ""
+
+
 def html_to_text(raw: str) -> str:
     if not raw:
         return ""
@@ -148,42 +156,39 @@ def load_inventory(raw_dir: Path, out_dir: Path, quarter: str | None):
     rows = []
     with zipfile.ZipFile(viari_dir / f"{chosen}.zip") as archive:
         names = [n for n in archive.namelist() if n.lower().endswith(".csv")]
+        if not names:
+            raise RuntimeError(f"No CSV found in {viari_dir / f'{chosen}.zip'}")
         with archive.open(names[0]) as handle:
             reader = csv.DictReader(io.TextIOWrapper(handle, encoding="utf-8-sig", newline=""))
             for row in reader:
-                if "interes local" not in ascii_fold(row.get("catalogacio") or ""):
+                if "interes local" not in ascii_fold(
+                    pick(row, "catalogacio", "CATALOGACIO")
+                ):
                     continue
 
-                def pick(*keys: str) -> str:
-                    for key in keys:
-                        value = row.get(key)
-                        if value not in (None, ""):
-                            return str(value).strip()
-                    return ""
-
-                lat = to_float(pick("latitud", "LATITUD_WGS84"))
-                lon = to_float(pick("longitud", "LONGITUD_WGS84"))
+                lat = to_float(pick(row, "latitud", "LATITUD_WGS84"))
+                lon = to_float(pick(row, "longitud", "LONGITUD_WGS84"))
                 if lat is None or lon is None:
                     continue
-                scientific = pick("cat_nom_cientific", "nom_cientific", "NOM_CIENTIFIC")
-                catalan = pick("cat_nom_catala", "nom_catala", "NOM_CATALA")
-                barri_code = pick("codi_barri", "CODI_BARRI")
+                scientific = pick(row, "cat_nom_cientific", "nom_cientific", "NOM_CIENTIFIC")
+                catalan = pick(row, "cat_nom_catala", "nom_catala", "NOM_CATALA")
+                barri_code = pick(row, "codi_barri", "CODI_BARRI")
                 nom_barri, nom_districte = territories.get(barri_code, ("", ""))
                 rows.append(
                     {
-                        "codi": pick("codi", "CODI"),
+                        "codi": pick(row, "codi", "CODI"),
                         "lat": lat,
                         "lon": lon,
                         "cientific": scientific,
                         "catala": catalan,
-                        "adreca": re.sub(r"\bC\\\s*", "C. ", pick("adreca", "ADRECA")),
-                        "barri": nom_barri or pick("nom_barri", "NOM_BARRI"),
-                        "districte": nom_districte or pick("nom_districte", "NOM_DISTRICTE"),
-                        "catalogacio": pick("catalogacio", "CATALOGACIO"),
-                        "categoria": pick("categoria_arbrat", "CATEGORIA_ARBRAT"),
-                        "data_plantacio": pick("data_plantacio", "DATA_PLANTACIO"),
-                        "tipus_reg": pick("tipus_reg", "TIPUS_REG"),
-                        "tipus_aigua": pick("tipus_aigua", "TIPUS_AIGUA"),
+                        "adreca": re.sub(r"\bC\\\s*", "C. ", pick(row, "adreca", "ADRECA")),
+                        "barri": nom_barri or pick(row, "nom_barri", "NOM_BARRI"),
+                        "districte": nom_districte or pick(row, "nom_districte", "NOM_DISTRICTE"),
+                        "catalogacio": pick(row, "catalogacio", "CATALOGACIO"),
+                        "categoria": pick(row, "categoria_arbrat", "CATEGORIA_ARBRAT"),
+                        "data_plantacio": pick(row, "data_plantacio", "DATA_PLANTACIO"),
+                        "tipus_reg": pick(row, "tipus_reg", "TIPUS_REG"),
+                        "tipus_aigua": pick(row, "tipus_aigua", "TIPUS_AIGUA"),
                     }
                 )
     return chosen, rows
@@ -203,14 +208,12 @@ def municipal_photos(record: dict) -> list[dict]:
         if not url or url in seen:
             continue
         seen.add(url)
-        thumb = item.get("image_optimized") or item.get("image") or item.get("image_thumb")
         author = normalize_whitespace(item.get("author") or "")
         title = normalize_whitespace(item.get("title") or "")
         license_value = normalize_whitespace(item.get("type_license") or "")
         photos.append(
             {
                 "url": url,
-                "thumb": thumb,
                 "autor": author or "Ajuntament de Barcelona (Open Data BCN)",
                 "llicencia": license_value or MUNICIPAL_PHOTO_LICENSE,
                 "origen": "Open Data BCN",
@@ -445,14 +448,14 @@ def enrich_from_inventory(record: dict, row: dict) -> None:
     )
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw-dir", default=str(ROOT / "data-raw"))
     parser.add_argument("--ref-dir", default=str(ROOT / "dades"))
     parser.add_argument("--out-dir", default=str(ROOT / "public" / "data"))
     parser.add_argument("--curated", default=str(ROOT / "pipeline" / "notables_curated.json"))
     parser.add_argument("--quarter", default="")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     raw_dir = Path(args.raw_dir)
     ref_dir = Path(args.ref_dir)
@@ -464,8 +467,9 @@ def main() -> int:
     source_counts = Counter({"municipal": len(records)})
 
     # Deduplicate Wikipedia trees against municipal records: same species and
-    # within 30 m. (The municipal and Wikipedia names for the same tree differ,
-    # and the Jardí Botànic Històric has many trees close together.)
+    # within MATCH_WIKI_M (40 m). (The municipal and Wikipedia names for the
+    # same tree differ, and the Jardí Botànic Històric has many trees close
+    # together.)
     def species_match(a: str, b: str) -> bool:
         return bool(a and b) and clean_species_scientific(a) == clean_species_scientific(b)
 
@@ -618,7 +622,7 @@ def main() -> int:
             "note": (
                 "El dataset municipal són llocs/equipaments (de vegades arbredes o grups d'arbres), "
                 "no sempre un exemplar individual. Els registres de l'inventari s'han desduplicat "
-                "per proximitat (≤40 m) respecte de les altres fonts; la resta s'afegeix com a "
+                "per proximitat (≤50 m) respecte de les altres fonts; la resta s'afegeix com a "
                 "complement sense descripció ni foto."
             ),
         },

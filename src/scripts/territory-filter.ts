@@ -1,4 +1,5 @@
 import { loadJson } from './data-store';
+import { whenNearViewport } from './lazy';
 import { setTerritorySelection } from './territory-store';
 
 interface DistrictOption {
@@ -174,20 +175,7 @@ async function initTerritoryFilter() {
     applySelection();
   });
 
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          observer.disconnect();
-          void ensureLoaded();
-        }
-      },
-      { rootMargin: '300px 0px' },
-    );
-    observer.observe(root);
-  } else {
-    void ensureLoaded();
-  }
+  whenNearViewport(root, () => void ensureLoaded());
 }
 
 if (document.readyState === 'loading') {

@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.28"
+version: "1.29"
 created: 2026-12-17T21:06:00
-updated: 2026-12-24T00:29:00
+updated: 2026-12-24T09:10:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -1244,6 +1244,29 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 42. Revisió completa del repositori i primera tongada de correccions (2026-12-24)
+
+> Secció afegida a la versió 1.29. Recull la revisió dels 66 fitxers versionats i les correccions aplicades (issues #1–#11, #28 parcial i #29, més les noves #39 i #40).
+
+- **Pipeline:**
+  - `species_key()` neteja el nom científic amb `clean_taxon_name()` i `normalize_scientific()` compara els marcadors buits sense distingir majúscules (#5).
+  - `build.py` salta els 23 fitxers pre-2021 a la Pass 1 (no tenen columnes de barri ni districte), detecta l'esquema per la capçalera (`zip_columns`) i passa `--raw-dir`/`--out-dir` a `build_notables` i `--data-dir`/`--ref-dir` a `build_territory_metrics` (#3; atall de la #26).
+  - `territory_timeseries.json` passa a quatre columnes paral·leles (`rows_t`, `rows_q`, `rows_s`, `rows_n`): 3,6 MB en disc i 0,17 MB gzip en lloc d'1,01 MB (#39).
+  - `build_territory_metrics.py` acumula àrees en m² i recull noms i àrees dels districtes abans dels barris (`nom_districte` ja no surt buit a `territoris_barris.geojson`) (#6).
+  - `build_notables.py` filtra `catalogacio`/`CATALOGACIO` amb un `pick()` comú, alinea la nota de deduplicació amb el llindar real (≤50 m) i deixa d'escriure un `thumb` idèntic a `url` (#4, #7).
+  - Codi mort: noms de reserva redundants a la Pass 1, pre-check de ZIP a `build_tiles.py`, `import sys`, i `duckdb` fora de `requirements.txt` perquè cap script l'importa (#28).
+- **Frontend:**
+  - Classes d'estadística corregides a Origen i Substitucions (`species-stat*`) i regla `.timeline__axis-label` per als eixos del gràfic d'origen (#1).
+  - La matriu de substitucions ja es renderitza (`buildMatrix()` dins `applyFilters`), amb estat propi i guàrdies de validació; els filtres conserven el hash i tanquen el popup obert (#10, #29).
+  - Els contenidors es netegen quan falla la càrrega territorial a distribució, tendències, rànquing i timeline (#8), i la condició de cursa en canviar de nivell al mapa de territoris queda resolta amb una promesa compartida per nivell (#9).
+  - `?especie=__proto__` ja no trenca la fitxa d'espècie (#11). S'han corregit els errors de tipus que quedaven (el projecte passa un `tsc --strict --noUnusedLocals` puntual sense errors).
+  - Mapa de substitucions amb `minZoom`, taules amb `.timeline-table-wrap` (#40), `attributionControl: true` redundant tret, `setMinZoom` redundant tret, CSS mort eliminat i `whenNearViewport` reutilitzat al filtre territorial (#28).
+  - `deploy-pages.mjs` neteja el directori temporal amb `finally` i no falla si no hi ha canvis per commitar (#2).
+- **Dades regenerades:** `build.py` complet validat (`all_valid: true`, 724 espècies, 222.272 exemplars a 2026_3T, 284 substitucions). `build_tiles.py` no s'ha regenerat perquè les tiles no canvien.
+- **Issues:** obertes #39 (format columnar) i #40 (taules sense scroll); comentades #1, #6, #20, #22, #26, #27, #28, #29, #32, #35 i #36 amb la resta de troballes.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1275,3 +1298,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-24 00:17h:** Versió 1.26. Actualitzat el frontmatter (`version: "1.26"` i `updated: 2026-12-24T00:17:00`). Afegida la secció 39: `/origen/` només amb espècies presents a 2026_3T, 18 duplicats de format/errata unificats a `species_synonyms.json`, pàgina en wireframe sense colors i llista responsive sense scroll horitzontal.
 - **2026-12-24 00:27h:** Versió 1.27. Actualitzat el frontmatter (`version: "1.27"` i `updated: 2026-12-24T00:27:00`). Afegida la secció 40: les espècies amb ≤100 exemplars es conserven a tots els zooms de les tessel·les PMTiles; regenerades i validades.
 - **2026-12-24 00:29h:** Versió 1.28. Actualitzat el frontmatter (`version: "1.28"` i `updated: 2026-12-24T00:29:00`). Afegida la secció 41: arbres notables retirats del mapa principal i mapa propi a `/arbres-notables/`.
+- **2026-12-24 09:10h:** Versió 1.29. Actualitzat el frontmatter (`version: "1.29"` i `updated: 2026-12-24T09:10:00`). Afegida la secció 42: revisió completa del repositori, format columnar de `territory_timeseries.json` (#39), taules amb scroll (#40) i correccions #1–#11, #28 parcial i #29.

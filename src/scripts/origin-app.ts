@@ -160,7 +160,7 @@ async function init() {
   stats.innerHTML = statItems
     .map(
       ([label, value]) =>
-        `<li class="species-stats__item"><span class="species-stats__label">${esc(label)}</span><strong class="species-stats__value">${esc(value)}</strong></li>`,
+        `<li class="species-stat"><span class="species-stat__label">${esc(label)}</span><strong class="species-stat__value">${esc(value)}</strong></li>`,
     )
     .join('');
 
@@ -376,7 +376,7 @@ function renderChartTable(
       return `<tr><th scope="row">${esc(quarterLabel(q))}</th>${ORDER.map((origin) => `<td>${esc(fmt(series[origin][i]))}</td>`).join('')}<td>${esc(fmt(total))}</td></tr>`;
     })
     .join('');
-  container.innerHTML = `<table class="timeline-table"><caption class="visually-hidden">Exemplars per origen i trimestre</caption><thead><tr><th scope="col">Trimestre</th>${ORDER.map((origin) => `<th scope="col">${esc(BADGES[origin])}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>${rows}</tbody></table>`;
+  container.innerHTML = `<div class="timeline-table-wrap"><table class="timeline-table"><caption class="visually-hidden">Exemplars per origen i trimestre</caption><thead><tr><th scope="col">Trimestre</th>${ORDER.map((origin) => `<th scope="col">${esc(BADGES[origin])}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 if (document.readyState === 'loading') {

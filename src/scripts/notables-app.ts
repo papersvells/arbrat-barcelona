@@ -1,7 +1,6 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { loadJson } from './data-store';
-import { withBase } from '../config/paths';
 import { MAP_CONFIG, mapPerformanceOptions } from '../config/map';
 import { removePlaceLayers } from '../config/basemap';
 import { whenNearViewport } from './lazy';
@@ -128,7 +127,7 @@ async function initNotablesPage() {
   let mapScheduled = false;
   let selectedSource: any = null;
 
-  const selectedFC = (tree: NotableTree | null) =>
+  const selectedFC = (tree: NotableTree | null): GeoJSON.FeatureCollection =>
     tree && Number.isFinite(tree.lat) && Number.isFinite(tree.lon)
       ? {
           type: 'FeatureCollection',
@@ -403,7 +402,6 @@ async function initNotablesPage() {
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
-        attributionControl: true,
         bounds: MAP_CONFIG.bounds,
         fitBoundsOptions: { padding: 20, maxZoom: 11.5 },
         ...mapPerformanceOptions(),
@@ -415,13 +413,13 @@ async function initNotablesPage() {
         'top-right',
       );
       map.on('load', () => {
-        const fc = {
+        const fc: GeoJSON.FeatureCollection = {
           type: 'FeatureCollection',
           features: trees
             .filter((tree) => Number.isFinite(tree.lat) && Number.isFinite(tree.lon))
             .map((tree) => ({
-              type: 'Feature' as const,
-              geometry: { type: 'Point' as const, coordinates: [tree.lon, tree.lat] },
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: [tree.lon, tree.lat] },
               properties: { id: tree.id, nom: tree.nom },
             })),
         };

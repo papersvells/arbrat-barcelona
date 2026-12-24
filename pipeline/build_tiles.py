@@ -21,9 +21,7 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
-import zipfile
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -149,10 +147,6 @@ def build_ndjson(
             path = raw_dir / scope / f"{quarter}.zip"
             if not path.exists():
                 raise RuntimeError(f"Missing {path}")
-            with zipfile.ZipFile(path) as archive:
-                names = [name for name in archive.namelist() if name.lower().endswith(".csv")]
-                if not names:
-                    raise RuntimeError(f"No CSV found in {path}")
             for row in iter_zip_rows(path):
                 fields = canonical_fields(row)
                 try:

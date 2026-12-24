@@ -13,7 +13,6 @@ type Value = number | null;
 interface SpeciesEntry {
   scientific: string;
   catalan: string;
-  castella: string;
   values: Record<ScopeKey, Value[]>;
 }
 
@@ -140,12 +139,13 @@ async function initTimeline() {
     const selection = getTerritorySelection();
     if (selection && territory) return territory.getTotals(scope, selection);
     if (!scopeData) return [];
-    if (scope !== 'total') return scopeData.scopes[scope].values;
-    return scopeData.quarters.map((_, index) => {
+    const data = scopeData;
+    if (scope !== 'total') return data.scopes[scope].values;
+    return data.quarters.map((_, index) => {
       let sum = 0;
       let hasValue = false;
       for (const item of SCOPES) {
-        const value = scopeData.scopes[item].values[index];
+        const value = data.scopes[item].values[index];
         if (typeof value === 'number') {
           sum += value;
           hasValue = true;
@@ -534,6 +534,8 @@ async function initTimeline() {
       } catch (error) {
         console.error(error);
         setStatus('No s’han pogut carregar les dades territorials. Torna-ho a provar més tard.');
+        chartContainer.innerHTML = '';
+        tableContainer.innerHTML = '';
         return;
       }
     }

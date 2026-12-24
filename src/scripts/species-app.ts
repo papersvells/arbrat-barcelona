@@ -8,7 +8,6 @@ type ScopeKey = 'viari' | 'zona' | 'parcs' | 'total';
 interface SpeciesEntry {
   scientific: string;
   catalan: string;
-  castella: string;
   values: Partial<Record<ScopeKey, Value[]>>;
 }
 
@@ -379,7 +378,7 @@ async function initSpeciesPage() {
 
   const renderProfile = (key: string) => {
     if (!speciesData) return;
-    const entry = speciesData.species[key];
+    const entry = Object.hasOwn(speciesData.species, key) ? speciesData.species[key] : undefined;
     if (!entry) {
       profile.hidden = true;
       setNote('Aquesta espècie no existeix a les dades.');
@@ -576,7 +575,8 @@ async function initSpeciesPage() {
         const viari = entry.values.viari?.[index];
         const zona = entry.values.zona?.[index];
         const parcs = entry.values.parcs?.[index];
-        const cell = (value: Value) => (typeof value === 'number' ? formatNumber(value) : '—');
+        const cell = (value: Value | undefined) =>
+          typeof value === 'number' ? formatNumber(value) : '—';
         return `<tr><th scope="row">${escapeHtml(quarterLabel(quarter))}</th><td>${escapeHtml(cell(viari))}</td><td>${escapeHtml(cell(zona))}</td><td>${escapeHtml(cell(parcs))}</td><td>${escapeHtml(cell(total))}</td></tr>`;
       })
       .join('');
@@ -676,7 +676,7 @@ async function initSpeciesPage() {
     });
 
     const requested = new URLSearchParams(window.location.search).get('especie');
-    if (requested && speciesData.species[requested]) {
+    if (requested && Object.hasOwn(speciesData.species, requested)) {
       activeKey = requested;
       const entry = entries.find((item) => item.key === requested);
       if (entry) input.value = entry.name;

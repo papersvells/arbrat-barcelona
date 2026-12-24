@@ -31,12 +31,19 @@ mkdirSync(workDir, { recursive: true });
 cpSync(dist, workDir, { recursive: true });
 
 const run = (args) => execFileSync('git', args, { cwd: workDir, stdio: 'inherit' });
-run(['init', '-b', 'gh-pages']);
-run(['config', 'user.name', name]);
-run(['config', 'user.email', email]);
-run(['add', '-A']);
-run(['commit', '-m', `Deploy ${new Date().toISOString()}`]);
-run(['push', '--force', remote, 'HEAD:refs/heads/gh-pages']);
-
-rmSync(workDir, { recursive: true, force: true });
+try {
+  run(['init', '-b', 'gh-pages']);
+  run(['config', 'user.name', name]);
+  run(['config', 'user.email', email]);
+  run(['add', '-A']);
+  let hasChanges = true;
+  try {
+    execFileSync('git', ['diff', '--cached', '--quiet'], { cwd: workDir, stdio: 'ignore' });
+    hasChanges = false;
+  } catch {}
+  if (hasChanges) run(['commit', '-m', `Deploy ${new Date().toISOString()}`]);
+  run(['push', '--force', remote, 'HEAD:refs/heads/gh-pages']);
+} finally {
+  rmSync(workDir, { recursive: true, force: true });
+}
 console.log('Publicat a la branca gh-pages.');

@@ -11,7 +11,6 @@ type Value = number | null;
 interface SpeciesEntry {
   scientific: string;
   catalan: string;
-  castella: string;
   values: Partial<Record<'viari' | 'zona' | 'parcs' | 'total', Value[]>>;
 }
 
@@ -21,7 +20,6 @@ interface SpeciesData {
 }
 
 interface Slice {
-  key: string;
   name: string;
   value: number;
   share: number;
@@ -234,7 +232,6 @@ async function initDistribution() {
       const namedKeys = new Set(named.map((row) => row.key));
       const others = rows.filter((row) => !namedKeys.has(row.key));
       const slices: Slice[] = named.map((row, index) => ({
-        key: row.key,
         name: speciesName(row.key, row.entry),
         value: row.value,
         share: row.value / total,
@@ -243,7 +240,6 @@ async function initDistribution() {
       const othersValue = others.reduce((sum, row) => sum + row.value, 0);
       if (othersValue > 0) {
         slices.push({
-          key: '__altres__',
           name: `Altres (${others.length} espècies)`,
           value: othersValue,
           share: othersValue / total,
@@ -277,6 +273,9 @@ async function initDistribution() {
       } catch (error) {
         console.error(error);
         setStatus('No s’han pogut carregar les dades territorials. Torna-ho a provar més tard.');
+        chartContainer.innerHTML = '';
+        legendContainer.innerHTML = '';
+        tableContainer.innerHTML = '';
         return;
       }
     }

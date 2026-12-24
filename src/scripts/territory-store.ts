@@ -1,4 +1,4 @@
-import { dataUrl } from '../config/paths';
+import { loadJson } from './data-store';
 
 export type TerritoryScope = 'viari' | 'zona' | 'parcs' | 'total';
 export type Value = number | null;
@@ -35,7 +35,10 @@ interface RawTerritoryData {
     note?: string;
   };
   territories: RawTerritory[];
-  rows: number[][];
+  rows_t: number[];
+  rows_q: number[];
+  rows_s: number[];
+  rows_n: number[];
 }
 
 interface TerritoryNode {
@@ -50,11 +53,6 @@ interface TerritoryNode {
 }
 
 const SCOPES: Array<Exclude<TerritoryScope, 'total'>> = ['viari', 'zona', 'parcs'];
-const SCOPE_ALLOWED: Record<Exclude<TerritoryScope, 'total'>, string> = {
-  viari: 'Viari',
-  zona: 'Zona',
-  parcs: 'Parcs',
-};
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : value == null ? '' : String(value).trim();
@@ -74,7 +72,6 @@ export class TerritoryData {
   private speciesIndex: Map<string, number>;
   private nodes: TerritoryNode[];
   private districts: DistrictOption[];
-  private barris: BarriOption[];
   private barriByCode: Map<string, BarriOption>;
 
   constructor(raw: RawTerritoryData) {
@@ -108,11 +105,11 @@ export class TerritoryData {
       nodes.push(node);
     });
 
-    for (const row of raw.rows ?? []) {
-      const territoryIdx = Number(row[0]);
-      const quarterIdx = Number(row[1]);
-      const speciesIdx = Number(row[2]);
-      const count = Number(row[3]);
+    for (let row = 0; row < raw.rows_t.length; row++) {
+      const territoryIdx = raw.rows_t[row];
+      const quarterIdx = raw.rows_q[row];
+      const speciesIdx = raw.rows_s[row];
+      const count = raw.rows_n[row];
       const node = rawToNode.get(territoryIdx);
       if (!node || !Number.isInteger(quarterIdx) || quarterIdx < 0 || quarterIdx >= quarterCount) {
         continue;
@@ -149,23 +146,7 @@ export class TerritoryData {
     this.districts = [...districtMap.entries()]
       .map(([code, name]) => ({ code, name }))
       .sort((a, b) => a.code.localeCompare(b.code));
-    this.barris = [...barriMap.values()].sort(
-      (a, b) => a.districtCode.localeCompare(b.districtCode) || a.name.localeCompare(b.name, 'ca'),
-    );
     this.barriByCode = barriMap;
-  }
-
-  listDistricts(): DistrictOption[] {
-    return this.districts;
-  }
-
-  listBarris(districtCode?: string): BarriOption[] {
-    if (!districtCode) return this.barris;
-    return this.barris.filter((barri) => barri.districtCode === districtCode);
-  }
-
-  getBarri(code: string): BarriOption | undefined {
-    return this.barriByCode.get(code);
   }
 
   getSelectionLabel(selection: TerritorySelection): string {
@@ -335,10 +316,6 @@ export class TerritoryData {
       .sort((a, b) => b.value - a.value);
     return { districts, barris };
   }
-
-  getScopeLabel(scope: TerritoryScope): string {
-    return scope === 'total' ? 'Tota la ciutat' : SCOPE_ALLOWED[scope];
-  }
 }
 
 let data: TerritoryData | null = null;
@@ -348,13 +325,9 @@ let selection: TerritorySelection | null = null;
 export function loadTerritoryData(): Promise<TerritoryData> {
   if (data) return Promise.resolve(data);
   if (!loadPromise) {
-    loadPromise = fetch(dataUrl('territory_timeseries.json'))
-      .then((response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json();
-      })
+    loadPromise = loadJson<RawTerritoryData>('territory_timeseries.json')
       .then((raw) => {
-        data = new TerritoryData(raw as RawTerritoryData);
+        data = new TerritoryData(raw);
         return data;
       })
       .catch((error) => {
@@ -379,10 +352,4 @@ export function setTerritorySelection(next: TerritorySelection | null): void {
       ? { codiDistricte: next.codiDistricte ?? '', codiBarri: next.codiBarri ?? '' }
       : null;
   document.dispatchEvent(new CustomEvent('territorychange', { detail: selection }));
-}
-
-export function onTerritoryChange(
-  callback: (selection: TerritorySelection | null) => void,
-): void {
-  document.addEventListener('territorychange', () => callback(selection));
 }

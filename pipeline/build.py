@@ -58,11 +58,11 @@ def clean_taxon_name(raw: str) -> str:
 
 def normalize_scientific(raw: str) -> str:
     value = unicodedata.normalize("NFC", raw or "").strip()
-    if not value or value in {"-", "—", "N/A", "NA"}:
-        return ""
     value = value.replace("×", "x")
-    value = normalize_whitespace(value).lower()
-    return value
+    value = normalize_whitespace(value)
+    if not value or value.lower() in EMPTY_NAME_MARKERS:
+        return ""
+    return value.lower()
 
 
 def pick(row: dict, *keys: str) -> str:
@@ -115,6 +115,17 @@ def iter_zip_rows(path: Path):
                 yield row
 
 
+def zip_columns(path: Path) -> list[str]:
+    """Capçalera del CSV del ZIP (serveix per detectar l'esquema sense llegir files)."""
+    with zipfile.ZipFile(path) as archive:
+        csv_names = [name for name in archive.namelist() if name.lower().endswith(".csv")]
+        if not csv_names:
+            raise RuntimeError(f"No CSV found in {path}")
+        with archive.open(csv_names[0]) as raw_handle:
+            header = io.TextIOWrapper(raw_handle, encoding="utf-8-sig", newline="").readline()
+    return next(csv.reader([header]), [])
+
+
 def detect_schema(header_keys) -> str:
     """Detecta la variant d'esquema a partir de les capçaleres del CSV.
 
@@ -160,8 +171,8 @@ def canonical_fields(row: dict) -> dict:
 
 
 def species_key(fields: dict, synonyms: dict[str, str]) -> tuple[str, str]:
-    scientific = normalize_scientific(fields["scientific"])
-    catalan = normalize_whitespace(fields["catalan"])
+    scientific = normalize_scientific(clean_taxon_name(fields["scientific"]))
+    catalan = clean_taxon_name(fields["catalan"])
     if scientific:
         return synonyms.get(scientific, scientific), scientific
     fallback = normalize_scientific(catalan)
@@ -322,9 +333,13 @@ def main() -> int:
     scope_available = {scope: set() for scope in SCOPES}
 
     # Pass 1: territory mapping by codi from snapshots that carry barri/districte.
+    # Els fitxers anteriors al 2021 no tenen aquestes columnes i es poden saltar.
     codi_territory: dict[str, tuple[str, str]] = {}
     print("Pass 1: mapping codi -> territory")
     for scope, quarter, path in files:
+        columns = set(zip_columns(path))
+        if not (columns & {"codi_barri", "CODI_BARRI", "codi_districte", "CODI_DISTRICTE"}):
+            continue
         for row in iter_zip_rows(path):
             fields = canonical_fields(row)
             codi = fields["codi"]
@@ -340,10 +355,6 @@ def main() -> int:
                 codi_territory[codi] = (cb, existing[1])
             elif cd and not existing[1]:
                 codi_territory[codi] = (existing[0], cd)
-            if cb and fields["nom_barri"]:
-                fallback_barri_names[cb][normalize_whitespace(fields["nom_barri"])] += 1
-            if cd and fields["nom_districte"]:
-                fallback_district_names[cd][normalize_whitespace(fields["nom_districte"])] += 1
     print(f"  {len(codi_territory)} codis with territory")
 
     scope_counts: dict[tuple[str, str], int] = Counter()
@@ -365,13 +376,11 @@ def main() -> int:
         rows_read = 0
         missing_species = 0
         schema_counts: Counter = Counter()
-        file_schema = None
+        file_schema = detect_schema(zip_columns(path))
         spatial_checks = 0
         spatial_cache: dict[tuple[str, str], tuple[str, str] | None] = {}
         for row in iter_zip_rows(path):
             rows_read += 1
-            if file_schema is None:
-                file_schema = detect_schema(row.keys())
             schema_counts[file_schema] += 1
             fields = canonical_fields(row)
             key, _ = species_key(fields, synonyms)
@@ -582,7 +591,10 @@ def main() -> int:
 
     territory_catalog = []
     territory_lookup: dict[tuple[str, str, str], int] = {}
-    rows = []
+    rows_t: list[int] = []
+    rows_q: list[int] = []
+    rows_s: list[int] = []
+    rows_n: list[int] = []
     for (scope, quarter), territories in sorted(
         territory_counts.items(),
         key=lambda item: (
@@ -609,8 +621,13 @@ def main() -> int:
                     }
                 )
             t_idx = territory_lookup[key_t]
-            for key, count in counts.items():
-                rows.append([t_idx, q_idx, species_index[key], count])
+            for s_idx, count in sorted(
+                (species_index[key], count) for key, count in counts.items()
+            ):
+                rows_t.append(t_idx)
+                rows_q.append(q_idx)
+                rows_s.append(s_idx)
+                rows_n.append(count)
     territory_timeseries = {
         "meta": {
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -618,10 +635,13 @@ def main() -> int:
             "scopes": {scope: SCOPE_LABELS[scope] for scope in SCOPES},
             "species_index": species_keys,
             "columns": ["territory_idx", "quarter_idx", "species_idx", "count"],
-            "note": "Territori pre-2021 derivat per herència de codi o spatial join; noms oficials presos de la cartografia si està disponible; veure quality_report.json.",
+            "note": "Columnes paral·leles (rows_t, rows_q, rows_s, rows_n), ordenades per territori, trimestre i espècie. Territori pre-2021 derivat per herència de codi o spatial join; noms oficials presos de la cartografia si està disponible; veure quality_report.json.",
         },
         "territories": territory_catalog,
-        "rows": rows,
+        "rows_t": rows_t,
+        "rows_q": rows_q,
+        "rows_s": rows_s,
+        "rows_n": rows_n,
     }
 
     # territories.json (catàleg lleuger per als selectors)
@@ -756,14 +776,16 @@ def main() -> int:
     if notables_script.exists():
         import build_notables
 
-        build_notables.main()
+        build_notables.main(["--raw-dir", str(raw_dir), "--out-dir", str(out_dir)])
 
     metrics_script = ROOT / "pipeline" / "build_territory_metrics.py"
     population_ref = ROOT / "dades" / "pad_mdbas_2026.csv"
     if metrics_script.exists() and population_ref.exists():
         import build_territory_metrics
 
-        build_territory_metrics.main()
+        build_territory_metrics.main(
+            ["--data-dir", str(out_dir), "--ref-dir", str(ROOT / "dades")]
+        )
     else:
         print(
             "Skipping territory metrics: cal `pipeline/fetch_reference.py` per tenir "

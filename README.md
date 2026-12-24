@@ -76,14 +76,14 @@ L'única URL de l'estil del mapa base és `basemapStyleUrl` a `src/config/map.ts
 - `scope_timeseries.json`: recompte de registres per àmbit i trimestre.
 - `species_timeseries.json`: evolució per espècie (`viari`, `zona`, `parcs` i `total`).
 - `species_planting.json`: recompte per espècie i any de plantació declarat a l'últim trimestre, amb informats i no informats.
-- `territory_timeseries.json`: files compactes per àmbit, barri/districte, trimestre i espècie.
+- `territory_timeseries.json`: files compactes per àmbit, barri/districte, trimestre i espècie, en quatre columnes paral·leles (`rows_t`, `rows_q`, `rows_s`, `rows_n`).
 - `territories.json`: catàleg lleuger de barris i districtes per als selectors territorials.
 - `territory_metrics.json`: població, àrea, exemplars i ràtios per barri i districte (padró 2026).
 - `territoris_barris.geojson` i `territoris_districtes.geojson`: cartografia web dels dos nivells.
 - `quality_report.json`: validació, esquemes detectats, cobertura d'espècies, dates de plantació i procedència del territori.
 - `replacements.json`: resum, sèrie per trimestre, matriu de transicions, fluxos, estabilitat de codis i validació de les substitucions inferides a l’inventari viari (3 m, 2 trimestres, tall 2021 exclòs).
 - `replacement_cases.json` i `replacement_sample.json`: casos individuals i mostra estratificada de 60 casos per validar.
-- `notable_trees.json`: arbres notables/emblemàtics/monumentals amb fotos i atribució (es genera amb `pipeline/build_notables.py`, que també crida `build.py`).
+- `notable_trees.json`: arbres notables/emblemàtics/monumentals amb fotos i atribució (es genera amb `pipeline/build_notables.py`, que crida `build.py`).
 
 Les substitucions també es poden generar soles amb `.venv/bin/python pipeline/build_replacements.py` (opcions `--window`, `--tolerance`, `--sample-size`, `--seed`). Els veredictes de la mostra són a `pipeline/replacement_validation.json` i la pàgina és `/substitucions/`.
 
