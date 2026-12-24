@@ -59,10 +59,30 @@ def base_species_key(key: str) -> str:
     return value
 
 
+def validate_curation(curation: dict, source: str) -> dict:
+    species = curation.get("species", {})
+    if not isinstance(species, dict):
+        raise ValueError(f"{source}: 'species' must be an object")
+    invalid = []
+    for key, entry in species.items():
+        if not isinstance(entry, dict):
+            raise ValueError(f"{source}: entry {key!r} must be an object")
+        origin = entry.get("origen", "desconeguda")
+        if origin not in ORIGIN_LABELS:
+            invalid.append(f"{key!r}={origin!r}")
+    if invalid:
+        expected = ", ".join(ORIGIN_LABELS)
+        raise ValueError(
+            f"{source}: unknown origin values ({', '.join(invalid[:10])}); expected one of: {expected}"
+        )
+    return curation
+
+
 def load_curation(path: Path = CURATION_PATH) -> dict:
     if not path.exists():
         return {"meta": {}, "species": {}}
-    return json.loads(path.read_text(encoding="utf-8"))
+    curation = json.loads(path.read_text(encoding="utf-8"))
+    return validate_curation(curation, str(path))
 
 
 def classify_key(key: str, curated: dict) -> dict:
@@ -95,7 +115,7 @@ def build_origin_payload(
     *,
     latest_quarter: str | None = None,
 ) -> tuple[dict, dict]:
-    curation = curation or load_curation()
+    curation = validate_curation(curation or load_curation(), "curation")
     curated = curation.get("species", {})
     latest_quarter = latest_quarter or (quarters[-1] if quarters else None)
     latest_index = quarters.index(latest_quarter) if latest_quarter in quarters else None

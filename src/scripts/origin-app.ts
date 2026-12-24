@@ -66,6 +66,10 @@ const BADGES: Record<OriginKey, string> = {
 };
 const PAGE_SIZE = 100;
 
+function safeOrigin(value: unknown): OriginKey {
+  return ORDER.includes(value as OriginKey) ? (value as OriginKey) : 'desconeguda';
+}
+
 function esc(value: unknown): string {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -147,14 +151,15 @@ async function init() {
   if (subtitle) {
     subtitle.textContent = `${quarterLabel(summary.quarter)} · tots els àmbits · ${fmt(summary.latest_total)} exemplars`;
   }
-  headline.textContent = `El ${pct(summary.latest_by_origin.autoctona / summary.latest_total)} de l’arbrat és autòcton de la conca mediterrània, el ${pct(summary.latest_by_origin.exotica / summary.latest_total)} és exòtic i el ${pct(summary.latest_by_origin.hibrida / summary.latest_total)} és híbrid o cultivar.`;
+  const total = summary.latest_total || 1;
+  headline.textContent = `El ${pct(summary.latest_by_origin.autoctona / total)} de l’arbrat és autòcton de la conca mediterrània, el ${pct(summary.latest_by_origin.exotica / total)} és exòtic i el ${pct(summary.latest_by_origin.hibrida / total)} és híbrid o cultivar.`;
 
   const statItems: Array<[string, string]> = [
     ['Exemplars total', fmt(summary.latest_total)],
-    ['Autòctones', `${fmt(summary.latest_by_origin.autoctona)} (${pct(summary.latest_by_origin.autoctona / summary.latest_total)})`],
-    ['Exòtiques', `${fmt(summary.latest_by_origin.exotica)} (${pct(summary.latest_by_origin.exotica / summary.latest_total)})`],
-    ['Híbrides o cultivars', `${fmt(summary.latest_by_origin.hibrida)} (${pct(summary.latest_by_origin.hibrida / summary.latest_total)})`],
-    ['Desconegudes', `${fmt(summary.latest_by_origin.desconeguda)} (${pct(summary.latest_by_origin.desconeguda / summary.latest_total)})`],
+    ['Autòctones', `${fmt(summary.latest_by_origin.autoctona)} (${pct(summary.latest_by_origin.autoctona / total)})`],
+    ['Exòtiques', `${fmt(summary.latest_by_origin.exotica)} (${pct(summary.latest_by_origin.exotica / total)})`],
+    ['Híbrides o cultivars', `${fmt(summary.latest_by_origin.hibrida)} (${pct(summary.latest_by_origin.hibrida / total)})`],
+    ['Desconegudes', `${fmt(summary.latest_by_origin.desconeguda)} (${pct(summary.latest_by_origin.desconeguda / total)})`],
     ['Exòtiques invasores', `${fmt(summary.invasive_individuals)} (${pct(summary.invasive_ratio)})`],
   ];
   stats.innerHTML = statItems
@@ -172,7 +177,7 @@ async function init() {
     desconeguda: new Array(quarters.length).fill(0),
   };
   for (const [key, entry] of Object.entries(speciesData.species)) {
-    const origin = originData.species[key]?.origen || 'desconeguda';
+    const origin = safeOrigin(originData.species[key]?.origen);
     const values = entry.values.total || [];
     for (let i = 0; i < quarters.length; i++) {
       const value = values[i];
@@ -194,15 +199,15 @@ async function init() {
   const lastIndex = quarters.length - 1;
   const rows = Object.entries(speciesData.species)
     .map(([key, entry]) => {
-      const info = originData.species[key] || { origen: 'desconeguda' as OriginKey, invasora: null, confianca: null };
+      const info = originData.species[key];
       const lastValue = entry.values.total?.[lastIndex];
       return {
         key,
         name: speciesName(entry, key),
         scientific: (entry.scientific || key).trim(),
-        origin: info.origen,
-        invasive: info.invasora,
-        note: info.nota || '',
+        origin: safeOrigin(info?.origen),
+        invasive: info?.invasora ?? null,
+        note: info?.nota || '',
         count: typeof lastValue === 'number' && Number.isFinite(lastValue) ? lastValue : 0,
       };
     })
