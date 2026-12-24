@@ -112,61 +112,50 @@ def load_quarter(raw_dir: Path, quarter: str, synonyms: dict[str, str]) -> dict[
     return records
 
 
-def load_quarters(raw_dir: Path, synonyms: dict[str, str]) -> tuple[list[str], dict[str, dict[str, dict]]]:
-    quarters = sorted(
+def scan_quarters(raw_dir: Path) -> list[str]:
+    return sorted(
         p.stem
         for p in (raw_dir / "viari").glob("*.zip")
         if re.match(r"^\d{4}_[1-4]T$", p.stem)
     )
-    data: dict[str, dict[str, dict]] = {}
-    for quarter in quarters:
-        data[quarter] = load_quarter(raw_dir, quarter, synonyms)
-        print(f"Loaded viari {quarter}: {len(data[quarter]):,} codes")
-    return quarters, data
 
 
-def code_stability(quarters: list[str], data: dict[str, dict[str, dict]]) -> list[dict]:
-    rows = []
-    for prev, curr in zip(quarters, quarters[1:]):
-        a, b = data[prev], data[curr]
-        common = a.keys() & b.keys()
-        disps = []
-        for code in common:
-            pa, pb = a[code], b[code]
-            disps.append(math.hypot(pa["x"] - pb["x"], pa["y"] - pb["y"]))
-        disps.sort()
-        n = len(disps)
-        moved = sum(1 for d in disps if d > 1.0)
-        rows.append(
-            {
-                "from": prev,
-                "to": curr,
-                "previous_codes": len(a),
-                "current_codes": len(b),
-                "retained": n,
-                "retention_rate": round(n / len(a), 4) if a else 0.0,
-                "displacement_p50_m": round(disps[(n - 1) // 2], 2) if n else None,
-                "displacement_p95_m": round(disps[math.ceil(n * 0.95) - 1], 2) if n else None,
-                "displacement_max_m": round(disps[-1], 2) if n else None,
-                "moved_over_1m": moved,
-            }
-        )
-    return rows
-
-
-def detect_cases(
-    quarters: list[str],
-    data: dict[str, dict[str, dict]],
-    window: int,
-    tolerance: float,
-) -> tuple[list[dict], dict]:
-    index = {q: i for i, q in enumerate(quarters)}
+def load_code_bounds(
+    raw_dir: Path, quarters: list[str]
+) -> tuple[dict[str, int], dict[str, int]]:
     first: dict[str, int] = {}
     last: dict[str, int] = {}
-    for i, q in enumerate(quarters):
-        for code in data[q]:
-            first.setdefault(code, i)
+    for i, quarter in enumerate(quarters):
+        path = raw_dir / "viari" / f"{quarter}.zip"
+        if not path.exists():
+            raise FileNotFoundError(f"Missing {path}")
+        for row in base.iter_zip_rows(path):
+            code = base.pick(row, "codi", "CODI").strip()
+            if not code:
+                continue
+            try:
+                x = float(base.pick(row, "x_etrs89", "X_ETRS89"))
+                y = float(base.pick(row, "y_etrs89", "Y_ETRS89"))
+            except (TypeError, ValueError):
+                continue
+            if not (math.isfinite(x) and math.isfinite(y)):
+                continue
+            if code not in first:
+                first[code] = i
             last[code] = i
+    return first, last
+
+
+def analyze_quarters(
+    raw_dir: Path,
+    quarters: list[str],
+    synonyms: dict[str, str],
+    first: dict[str, int],
+    last: dict[str, int],
+    window: int,
+    tolerance: float,
+) -> tuple[list[dict], list[dict], dict]:
+    index = {q: i for i, q in enumerate(quarters)}
     tall_idx = index.get(TALL_AFTER, len(quarters))
     n = len(quarters)
 
@@ -177,6 +166,7 @@ def detect_cases(
     new_codes = [(code, first[code]) for code in first if first[code] > 0]
 
     eligible = []
+    eligible_by_quarter: dict[int, list[str]] = defaultdict(list)
     excluded_tall = 0
     for code, i in retirements:
         horizon = min(i + window, n - 1)
@@ -186,6 +176,7 @@ def detect_cases(
             ok = min(horizon, tall_idx - 1) > i
         if ok:
             eligible.append((code, i))
+            eligible_by_quarter[i].append(code)
         elif i < tall_idx and i + window >= tall_idx and index.get(TALL_AFTER) == i + 1:
             excluded_tall += 1
 
@@ -194,50 +185,85 @@ def detect_cases(
         by_quarter_new[j].append(code)
 
     cell = 5.0
-    grid_cache: dict[int, dict[tuple[int, int], list[str]]] = {}
-    for j, codes in by_quarter_new.items():
-        grid: dict[tuple[int, int], list[str]] = defaultdict(list)
-        for code in codes:
-            p = data[quarters[j]][code]
-            grid[(int(p["x"] // cell), int(p["y"] // cell))].append(code)
-        grid_cache[j] = grid
-
     candidates: dict[tuple[str, str], dict] = {}
     old_candidate_count: Counter[str] = Counter()
     new_candidate_count: Counter[str] = Counter()
+    stability: list[dict] = []
+    old_recent: dict[int, list[tuple[str, dict]]] = {}
+    prev_xy: dict[str, tuple[float, float]] | None = None
 
-    for old_code, i in eligible:
-        old = data[quarters[i]][old_code]
-        if old["species_key"] == "invalid":
-            continue
-        for j in range(i + 1, min(i + window, n - 1) + 1):
-            if crosses_tall(i, j):
+    for j, quarter in enumerate(quarters):
+        records = load_quarter(raw_dir, quarter, synonyms)
+        print(f"Loaded viari {quarter}: {len(records):,} codes")
+        curr_xy = {code: (rec["x"], rec["y"]) for code, rec in records.items()}
+        if prev_xy is not None:
+            disps = sorted(
+                math.hypot(xa - curr_xy[code][0], ya - curr_xy[code][1])
+                for code, (xa, ya) in prev_xy.items()
+                if code in curr_xy
+            )
+            ncommon = len(disps)
+            moved = sum(1 for d in disps if d > 1.0)
+            stability.append(
+                {
+                    "from": quarters[j - 1],
+                    "to": quarter,
+                    "previous_codes": len(prev_xy),
+                    "current_codes": len(records),
+                    "retained": ncommon,
+                    "retention_rate": round(ncommon / len(prev_xy), 4) if prev_xy else 0.0,
+                    "displacement_p50_m": round(disps[(ncommon - 1) // 2], 2) if ncommon else None,
+                    "displacement_p95_m": round(disps[math.ceil(ncommon * 0.95) - 1], 2) if ncommon else None,
+                    "displacement_max_m": round(disps[-1], 2) if ncommon else None,
+                    "moved_over_1m": moved,
+                }
+            )
+
+        new_grid: dict[tuple[int, int], list[tuple[str, dict]]] = defaultdict(list)
+        for code in by_quarter_new.get(j, ()):
+            rec = records.get(code)
+            if not rec or rec["species_key"] == "invalid":
                 continue
-            grid = grid_cache[j]
-            cx, cy = int(old["x"] // cell), int(old["y"] // cell)
-            for dx in (-1, 0, 1):
-                for dy in (-1, 0, 1):
-                    for new_code in grid.get((cx + dx, cy + dy), ()):
-                        new = data[quarters[j]][new_code]
-                        if new["species_key"] == "invalid":
-                            continue
-                        dist = math.hypot(old["x"] - new["x"], old["y"] - new["y"])
-                        if dist > tolerance:
-                            continue
-                        if old["barri"] and new["barri"] and old["barri"] != new["barri"]:
-                            continue
-                        candidates[(old_code, new_code)] = {
-                            "old_code": old_code,
-                            "new_code": new_code,
-                            "old_i": i,
-                            "new_j": j,
-                            "distance": dist,
-                            "delay": j - i,
-                            "old": old,
-                            "new": new,
-                        }
-                        old_candidate_count[old_code] += 1
-                        new_candidate_count[new_code] += 1
+            new_grid[(int(rec["x"] // cell), int(rec["y"] // cell))].append((code, rec))
+        if new_grid and old_recent:
+            for i in range(max(0, j - window), j):
+                if crosses_tall(i, j):
+                    continue
+                for old_code, old in old_recent.get(i, ()):
+                    cx, cy = int(old["x"] // cell), int(old["y"] // cell)
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            for new_code, new in new_grid.get((cx + dx, cy + dy), ()):
+                                dist = math.hypot(
+                                    old["x"] - new["x"], old["y"] - new["y"]
+                                )
+                                if dist > tolerance:
+                                    continue
+                                if old["barri"] and new["barri"] and old["barri"] != new["barri"]:
+                                    continue
+                                candidates[(old_code, new_code)] = {
+                                    "old_code": old_code,
+                                    "new_code": new_code,
+                                    "old_i": i,
+                                    "new_j": j,
+                                    "distance": dist,
+                                    "delay": j - i,
+                                    "old": old,
+                                    "new": new,
+                                }
+                                old_candidate_count[old_code] += 1
+                                new_candidate_count[new_code] += 1
+
+        old_at_j: list[tuple[str, dict]] = []
+        for code in eligible_by_quarter.get(j, ()):
+            rec = records.get(code)
+            if rec and rec["species_key"] != "invalid":
+                old_at_j.append((code, rec))
+        old_recent[j] = old_at_j
+        for stale in [key for key in old_recent if key <= j - window]:
+            del old_recent[stale]
+        prev_xy = curr_xy
+        del records, new_grid
 
     ordered = sorted(
         candidates.values(),
@@ -346,7 +372,7 @@ def detect_cases(
         "ambiguous_new": sum(1 for v in new_candidate_count.values() if v > 1),
         "ambiguous_cases": sum(1 for c in out if "ambigu" in c["flags"]),
     }
-    return out, stats
+    return stability, out, stats
 
 
 def aggregate_cases(
@@ -489,9 +515,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     synonyms = base.load_synonyms(base.DEFAULT_SYNONYMS_PATH)
-    quarters, data = load_quarters(args.raw_dir, synonyms)
-    stability = code_stability(quarters, data)
-    cases, stats = detect_cases(quarters, data, args.window, args.tolerance)
+    quarters = scan_quarters(args.raw_dir)
+    first, last = load_code_bounds(args.raw_dir, quarters)
+    stability, cases, stats = analyze_quarters(
+        args.raw_dir, quarters, synonyms, first, last, args.window, args.tolerance
+    )
     sample = make_sample(cases, args.sample_size, args.seed)
 
     validation_path = ROOT / "pipeline" / "replacement_validation.json"
