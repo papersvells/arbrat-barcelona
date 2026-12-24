@@ -390,9 +390,12 @@ function setupStreetSearch(map: maplibregl.Map) {
     }
     for (const item of items) {
       const li = document.createElement('li');
+      li.setAttribute('role', 'presentation');
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'search-result';
+      button.setAttribute('role', 'option');
+      button.setAttribute('aria-selected', 'false');
       button.textContent = text(item.display_name);
       button.addEventListener('click', () => chooseResult(item));
       li.appendChild(button);
@@ -575,6 +578,7 @@ function setupSpeciesFilter(map: maplibregl.Map) {
     results.replaceChildren();
     if (!matches.length) {
       const li = document.createElement('li');
+      li.setAttribute('role', 'presentation');
       li.className = 'control-note species-filter-empty';
       li.textContent = 'Cap espècie trobada.';
       results.appendChild(li);
@@ -584,6 +588,7 @@ function setupSpeciesFilter(map: maplibregl.Map) {
     }
     matches.forEach((entry, index) => {
       const li = document.createElement('li');
+      li.setAttribute('role', 'presentation');
       const button = document.createElement('button');
       button.type = 'button';
       button.id = `species-filter-option-${index}`;

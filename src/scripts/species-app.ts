@@ -212,6 +212,7 @@ async function initSpeciesPage() {
     results.replaceChildren();
     if (!matches.length) {
       const li = document.createElement('li');
+      li.setAttribute('role', 'presentation');
       li.className = 'control-note';
       li.textContent = 'Cap espècie trobada.';
       results.appendChild(li);
@@ -221,6 +222,7 @@ async function initSpeciesPage() {
     }
     matches.forEach((entry, index) => {
       const li = document.createElement('li');
+      li.setAttribute('role', 'presentation');
       const button = document.createElement('button');
       button.type = 'button';
       button.id = `species-page-option-${index}`;

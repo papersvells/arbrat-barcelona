@@ -270,6 +270,7 @@ async function initTimeline() {
     }
     for (const key of matches) {
       const li = document.createElement('li');
+      li.setAttribute('role', 'presentation');
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'timeline__result';
