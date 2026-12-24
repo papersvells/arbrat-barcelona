@@ -30,16 +30,14 @@ async function initTerritoryFilter() {
   if (!root || !districtSelect || !barriSelect) return;
 
   let catalog: TerritoryCatalog | null = null;
+  let barriByCode = new Map<string, BarriOption>();
+  let districtByCode = new Map<string, DistrictOption>();
   let loading = false;
   let loaded = false;
 
   const setNote = (message: string) => {
     if (note) note.textContent = message;
   };
-
-  const barriByCode = () => new Map((catalog?.barris ?? []).map((item) => [item.codi, item]));
-  const districtByCode = () =>
-    new Map((catalog?.districtes ?? []).map((item) => [item.codi, item]));
 
   const updateNote = () => {
     const districtCode = districtSelect.value;
@@ -50,14 +48,14 @@ async function initTerritoryFilter() {
       return;
     }
     if (barriCode) {
-      const barri = barriByCode().get(barriCode);
+      const barri = barriByCode.get(barriCode);
       if (barri) {
         setNote(`Territori: ${barri.nom} (${barri.nom_districte})`);
         if (resetButton) resetButton.hidden = false;
         return;
       }
     }
-    const district = districtByCode().get(districtCode);
+    const district = districtByCode.get(districtCode);
     setNote(district ? `Districte: ${district.nom}` : DEFAULT_NOTE);
     if (resetButton) resetButton.hidden = !district;
   };
@@ -130,6 +128,8 @@ async function initTerritoryFilter() {
     setNote('Carregant territoris…');
     try {
       catalog = await loadJson<TerritoryCatalog>('territories.json');
+      barriByCode = new Map(catalog.barris.map((item) => [item.codi, item]));
+      districtByCode = new Map(catalog.districtes.map((item) => [item.codi, item]));
       loaded = true;
       populateDistricts();
       updateNote();
@@ -159,7 +159,7 @@ async function initTerritoryFilter() {
   });
   barriSelect.addEventListener('change', () => {
     if (barriSelect.value && catalog) {
-      const barri = barriByCode().get(barriSelect.value);
+      const barri = barriByCode.get(barriSelect.value);
       if (barri && districtSelect.value !== barri.codi_districte) {
         districtSelect.value = barri.codi_districte;
         populateBarris();

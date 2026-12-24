@@ -454,7 +454,9 @@ function setupStreetSearch(map: maplibregl.Map) {
 interface SpeciesFilterEntry {
   key: string;
   name: string;
+  nameSearch: string;
   scientific: string;
+  scientificSearch: string;
   search: string;
   total: number;
 }
@@ -568,8 +570,8 @@ function setupSpeciesFilter(map: maplibregl.Map) {
       matches = entries
         .filter((entry) => tokens.every((token) => entry.search.includes(token)))
         .sort((a, b) => {
-          const aStarts = normalizeSearch(a.name).startsWith(query) ? 0 : 1;
-          const bStarts = normalizeSearch(b.name).startsWith(query) ? 0 : 1;
+          const aStarts = a.nameSearch.startsWith(query) ? 0 : 1;
+          const bStarts = b.nameSearch.startsWith(query) ? 0 : 1;
           return aStarts - bStarts || b.total - a.total || a.name.localeCompare(b.name, 'ca');
         })
         .slice(0, 12);
@@ -598,7 +600,7 @@ function setupSpeciesFilter(map: maplibregl.Map) {
       const name = document.createElement('span');
       name.textContent = entry.name;
       button.appendChild(name);
-      if (entry.scientific && normalizeSearch(entry.scientific) !== normalizeSearch(entry.name)) {
+      if (entry.scientific && entry.scientificSearch !== entry.nameSearch) {
         const sci = document.createElement('span');
         sci.className = 'search-result__sci';
         sci.textContent = entry.scientific;
@@ -667,7 +669,9 @@ function setupSpeciesFilter(map: maplibregl.Map) {
         return {
           key,
           name,
+          nameSearch: normalizeSearch(name),
           scientific,
+          scientificSearch: normalizeSearch(scientific),
           search: normalizeSearch([catalan, scientific, key].join(' ')),
           total: typeof last === 'number' && Number.isFinite(last) ? last : 0,
         };

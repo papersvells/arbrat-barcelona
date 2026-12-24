@@ -30,7 +30,9 @@ interface SpeciesPlanting {
 interface SearchEntry {
   key: string;
   name: string;
+  nameSearch: string;
   scientific: string;
+  scientificSearch: string;
   catalan: string;
   search: string;
   total: number;
@@ -203,8 +205,8 @@ async function initSpeciesPage() {
       matches = entries
         .filter((entry) => tokens.every((token) => entry.search.includes(token)))
         .sort((a, b) => {
-          const aStarts = normalizeSearch(a.name).startsWith(query) ? 0 : 1;
-          const bStarts = normalizeSearch(b.name).startsWith(query) ? 0 : 1;
+          const aStarts = a.nameSearch.startsWith(query) ? 0 : 1;
+          const bStarts = b.nameSearch.startsWith(query) ? 0 : 1;
           return aStarts - bStarts || b.total - a.total || a.name.localeCompare(b.name, 'ca');
         })
         .slice(0, 12);
@@ -233,7 +235,7 @@ async function initSpeciesPage() {
       const name = document.createElement('span');
       name.textContent = entry.name;
       button.appendChild(name);
-      if (entry.scientific && normalizeSearch(entry.scientific) !== normalizeSearch(entry.name)) {
+      if (entry.scientific && entry.scientificSearch !== entry.nameSearch) {
         const sci = document.createElement('span');
         sci.className = 'search-result__sci';
         sci.textContent = entry.scientific;
@@ -676,7 +678,9 @@ async function initSpeciesPage() {
       return {
         key,
         name,
+        nameSearch: normalizeSearch(name),
         scientific,
+        scientificSearch: normalizeSearch(scientific),
         catalan,
         search: normalizeSearch([catalan, scientific, key].join(' ')),
         total: typeof last === 'number' && Number.isFinite(last) ? last : 0,

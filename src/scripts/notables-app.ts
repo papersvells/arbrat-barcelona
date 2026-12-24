@@ -139,6 +139,7 @@ async function initNotablesPage() {
 
   let trees: NotableTree[] = [];
   let filtered: NotableTree[] = [];
+  let searchHaystack = new Map<string, string>();
   let shown = 0;
   let activeId = '';
   let notablesMap: MapLibreMap | null = null;
@@ -545,9 +546,7 @@ async function initNotablesPage() {
       if (protection && tree.proteccio !== protection) return false;
       if (source && tree.font_principal !== source) return false;
       if (!tokens.length) return true;
-      const haystack = normalize(
-        [tree.nom, tree.cientific, tree.catala, tree.adreca, tree.barri, tree.districte].join(' '),
-      );
+      const haystack = searchHaystack.get(tree.id) ?? '';
       return tokens.every((token) => haystack.includes(token));
     });
     renderList(true);
@@ -596,6 +595,14 @@ async function initNotablesPage() {
   try {
     const data = await loadJson<NotableData>('notable_trees.json');
     trees = data.trees || [];
+    searchHaystack = new Map(
+      trees.map((tree) => [
+        tree.id,
+        normalize(
+          [tree.nom, tree.cientific, tree.catala, tree.adreca, tree.barri, tree.districte].join(' '),
+        ),
+      ]),
+    );
     const districts = [...new Set(trees.map((tree) => tree.districte).filter(Boolean))].sort((a, b) =>
       a.localeCompare(b, 'ca'),
     );
