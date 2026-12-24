@@ -124,6 +124,7 @@ async function initTimeline() {
   let scopeData: ScopeData | null = null;
   let selected: string[] = [];
   let searchResults: string[] = [];
+  let searchIndex: Array<{ key: string; name: string; fields: string[] }> = [];
 
   const setStatus = (message: string) => {
     status.textContent = message;
@@ -155,7 +156,12 @@ async function initTimeline() {
     });
   };
 
-  const metricValues = (key: string, scope: ScopeKey, metric: Metric): Value[] => {
+  const metricValues = (
+    key: string,
+    scope: ScopeKey,
+    metric: Metric,
+    totals: Value[] | null = null,
+  ): Value[] => {
     if (!speciesData) return [];
     const entry = speciesData.species[key];
     if (!entry) return [];
@@ -167,10 +173,12 @@ async function initTimeline() {
         : (entry.values[scope] ?? []);
     if (metric === 'absolute') return raw;
     if (metric === 'share') {
-      const totals = scopeTotals(scope);
+      const resolvedTotals = totals ?? scopeTotals(scope);
       return raw.map((value, index) =>
-        typeof value === 'number' && typeof totals[index] === 'number' && totals[index]! > 0
-          ? (value / totals[index]!) * 100
+        typeof value === 'number' &&
+        typeof resolvedTotals[index] === 'number' &&
+        resolvedTotals[index]! > 0
+          ? (value / resolvedTotals[index]!) * 100
           : null,
       );
     }
@@ -301,6 +309,20 @@ async function initTimeline() {
     renderChart();
   };
 
+  const prepareSearchIndex = () => {
+    if (!speciesData) return;
+    searchIndex = Object.keys(speciesData.species)
+      .map((key) => {
+        const entry = speciesData!.species[key];
+        return {
+          key,
+          name: speciesName(key),
+          fields: [normalize(entry.catalan), normalize(entry.scientific), normalize(key)],
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, 'ca'));
+  };
+
   const updateSearch = () => {
     if (!speciesData) return;
     const query = normalize(input.value);
@@ -308,33 +330,30 @@ async function initTimeline() {
       renderSearchResults([]);
       return;
     }
-    const matches = Object.keys(speciesData.species)
-      .filter((key) => !selected.includes(key))
-      .filter((key) => {
-        const entry = speciesData!.species[key];
-        return [entry.catalan, entry.scientific, key].some((value) =>
-          normalize(value).includes(query),
-        );
-      })
-      .sort((a, b) => speciesName(a).localeCompare(speciesName(b), 'ca'))
+    const matches = searchIndex
+      .filter((item) => !selected.includes(item.key) && item.fields.some((field) => field.includes(query)))
+      .map((item) => item.key)
       .slice(0, 12);
     renderSearchResults(matches);
   };
 
-  const renderTable = (quarters: string[], keys: string[], scope: ScopeKey, metric: Metric) => {
-    if (!keys.length) {
+  const renderTable = (
+    quarters: string[],
+    seriesToShow: Array<{ key: string; values: Value[] }>,
+    metric: Metric,
+  ) => {
+    if (!seriesToShow.length) {
       tableContainer.innerHTML = '<p class="control-note">No hi ha cap espècie seleccionada.</p>';
       return;
     }
-    const valuesByKey = new Map(keys.map((key) => [key, metricValues(key, scope, metric)]));
-    const headers = keys
-      .map((key) => `<th scope="col">${escapeHtml(speciesName(key))}</th>`)
+    const headers = seriesToShow
+      .map(({ key }) => `<th scope="col">${escapeHtml(speciesName(key))}</th>`)
       .join('');
     const rows = quarters
       .map((quarter, index) => {
-        const cells = keys
-          .map((key) => {
-            const value = valuesByKey.get(key)?.[index];
+        const cells = seriesToShow
+          .map(({ values }) => {
+            const value = values[index];
             return `<td>${typeof value === 'number' ? escapeHtml(formatNumber(value, metric)) : '—'}</td>`;
           })
           .join('');
@@ -353,15 +372,16 @@ async function initTimeline() {
     if (!selected.length) {
       chartContainer.innerHTML =
         '<p class="timeline__empty">Selecciona alguna espècie per veure’n l’evolució.</p>';
-      if (updateTable) renderTable([], [], scope, metric);
+      if (updateTable) renderTable([], [], metric);
       return;
     }
 
     const quarters = speciesData.quarters;
+    const totals = scopeTotals(scope);
     const series = selected.map((key) => ({
       key,
       style: styleFor(key),
-      values: metricValues(key, scope, metric),
+      values: metricValues(key, scope, metric, totals),
     }));
     const allValues = series.flatMap((serie) =>
       serie.values.filter((value): value is number => typeof value === 'number' && Number.isFinite(value)),
@@ -369,7 +389,7 @@ async function initTimeline() {
     if (!allValues.length) {
       const suffix = getTerritorySelection() ? ' i territori' : '';
       chartContainer.innerHTML = `<p class="timeline__empty">No hi ha dades per a aquesta selecció, àmbit${suffix}.</p>`;
-      if (updateTable) renderTable(quarters, selected, scope, metric);
+      if (updateTable) renderTable(quarters, series, metric);
       return;
     }
 
@@ -501,7 +521,7 @@ async function initTimeline() {
       });
     }
 
-    if (updateTable) renderTable(quarters, selected, scope, metric);
+    if (updateTable) renderTable(quarters, series, metric);
   };
 
   metricSelect.addEventListener('change', () => renderChart());
@@ -552,6 +572,7 @@ async function initTimeline() {
       loadScopeData<ScopeData>(),
     ]);
     if (getTerritorySelection()) await loadTerritoryData();
+    prepareSearchIndex();
     selected = DEFAULT_SPECIES.filter((key) => key in speciesData!.species).slice(0, MAX_SPECIES);
     setStatus('');
     renderSelected();
