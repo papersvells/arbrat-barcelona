@@ -180,13 +180,14 @@ async function initTimeline() {
   const speciesName = (key: string): string => {
     const entry = speciesData?.species[key];
     if (!entry) return key;
-    return entry.catalan || entry.scientific || key;
+    const common = entry.catalan && entry.catalan !== '-' ? entry.catalan : '';
+    return common || entry.scientific || key;
   };
 
   const speciesTooltipName = (key: string): string => {
     const entry = speciesData?.species[key];
     if (!entry) return key;
-    const common = entry.catalan;
+    const common = entry.catalan && entry.catalan !== '-' ? entry.catalan : '';
     return common && entry.scientific ? `${common} (${entry.scientific})` : entry.scientific || common || key;
   };
 
@@ -307,7 +308,11 @@ async function initTimeline() {
         return {
           key,
           name: speciesName(key),
-          fields: [normalize(entry.catalan), normalize(entry.scientific), normalize(key)],
+          fields: [
+            normalize(entry.catalan === '-' ? '' : entry.catalan),
+            normalize(entry.scientific),
+            normalize(key),
+          ],
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name, 'ca'));

@@ -389,8 +389,7 @@ async function initSpeciesPage() {
     const rank = current > 0 && rankIndex >= 0 ? rankIndex + 1 : null;
     const share = cityTotal > 0 ? (current / cityTotal) * 100 : 0;
 
-    const variationFor = (targetQuarter: string): string => {
-      const targetIndex = quarters.indexOf(targetQuarter);
+    const variationFor = (targetIndex: number): string => {
       if (targetIndex < 0) return '—';
       const thenValue = totalValues[targetIndex];
       if (typeof thenValue !== 'number' || !Number.isFinite(thenValue) || thenValue <= 0) {
@@ -404,8 +403,8 @@ async function initSpeciesPage() {
       { label: `Exemplars (${quarterLabel(lastQuarter)})`, value: formatNumber(current) },
       { label: 'Quota a la ciutat', value: `${formatPercent(share)} %` },
       { label: 'Rànquing', value: rank ? `#${rank} de ${entries.length}` : '—' },
-      { label: 'Variació en 1 any', value: variationFor('2025_3T') },
-      { label: 'Variació en 3 anys', value: variationFor('2023_3T') },
+      { label: 'Variació en 1 any', value: variationFor(lastIndex - 4) },
+      { label: 'Variació en 3 anys', value: variationFor(lastIndex - 12) },
     ];
     stats.innerHTML = statItems
       .map(
