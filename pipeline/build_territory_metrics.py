@@ -54,8 +54,7 @@ def pad_code(value: str) -> str:
 
 
 def load_population(path: Path):
-    barris = defaultdict(lambda: {"population": 0.0, "nom_barri": "", "nom_districte": ""})
-    districtes = defaultdict(lambda: {"population": 0.0, "nom": ""})
+    rows = []
     reference_dates = set()
     with path.open(encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle):
@@ -67,16 +66,27 @@ def load_population(path: Path):
                 value = float(row.get("Valor", "") or 0)
             except ValueError:
                 continue
-            reference_dates.add((row.get("Data_Referencia") or "").strip())
-            item = barris[barri]
-            item["population"] += value
-            item["nom_barri"] = (row.get("Nom_Barri") or "").strip() or item["nom_barri"]
-            item["nom_districte"] = (row.get("Nom_Districte") or "").strip() or item["nom_districte"]
-            item["codi_districte"] = district
-            district_item = districtes[district]
-            district_item["population"] += value
-            district_item["nom"] = (row.get("Nom_Districte") or "").strip() or district_item["nom"]
-    return barris, districtes, sorted(date for date in reference_dates if date)
+            reference = (row.get("Data_Referencia") or "").strip()
+            if reference:
+                reference_dates.add(reference)
+            rows.append((reference, district, barri, value, row))
+
+    # El padró pot incloure més d'una data de referència: només se suma la més recent.
+    latest_reference = max(reference_dates) if reference_dates else ""
+    barris = defaultdict(lambda: {"population": 0.0, "nom_barri": "", "nom_districte": ""})
+    districtes = defaultdict(lambda: {"population": 0.0, "nom": ""})
+    for reference, district, barri, value, row in rows:
+        if reference != latest_reference:
+            continue
+        item = barris[barri]
+        item["population"] += value
+        item["nom_barri"] = (row.get("Nom_Barri") or "").strip() or item["nom_barri"]
+        item["nom_districte"] = (row.get("Nom_Districte") or "").strip() or item["nom_districte"]
+        item["codi_districte"] = district
+        district_item = districtes[district]
+        district_item["population"] += value
+        district_item["nom"] = (row.get("Nom_Districte") or "").strip() or district_item["nom"]
+    return barris, districtes, latest_reference
 
 
 def load_trees(path: Path):
@@ -131,7 +141,9 @@ def main(argv: list[str] | None = None) -> int:
         if not path.exists():
             raise SystemExit(f"Missing required file: {path}")
 
-    population_barris, population_districtes, reference_dates = load_population(population_path)
+    population_barris, population_districtes, population_reference = load_population(
+        population_path
+    )
     quarter, barri_trees, district_trees, total_trees, excluded = load_trees(territory_path)
 
     geometry = json.loads(polygons_path.read_text(encoding="utf-8"))
@@ -240,7 +252,7 @@ def main(argv: list[str] | None = None) -> int:
         "meta": {
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "quarter": quarter,
-            "population_reference": reference_dates[0] if reference_dates else "2026",
+            "population_reference": population_reference or "2026",
             "population_source": "Padró municipal 2026 (Open Data BCN, dataset pad_mdbas)",
             "area_source": "Cartografia oficial d'unitats administratives (camp AREA)",
             "note": "Exemplars de tots els àmbits disponibles al darrer trimestre. Les ràtios per habitant fan servir el padró 2026 i no s'apliquen retrospectivament. Els territoris sense barri conegut queden exclosos.",
