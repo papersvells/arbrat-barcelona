@@ -46,6 +46,12 @@ export const MAP_CONFIG = {
     [2.0523, 41.317],
     [2.2281, 41.4684],
   ] as [[number, number], [number, number]],
+  // Límit de desplaçament: una mica més ampli que la ciutat per poder-ne veure
+  // la vora, però prou ajustat per evitar que un gest accidental surti de Barcelona.
+  maxBounds: [
+    [2.0323, 41.297],
+    [2.2481, 41.4884],
+  ] as [[number, number], [number, number]],
   center: [2.14, 41.3927] as [number, number],
   minZoomFloor: 10,
   maxZoom: 19,

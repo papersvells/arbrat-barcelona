@@ -358,6 +358,7 @@ async function initMap() {
       minZoom: MAP_CONFIG.minZoomFloor,
       maxZoom: MAP_CONFIG.maxZoom,
       bounds: MAP_CONFIG.bounds,
+      maxBounds: MAP_CONFIG.maxBounds,
       fitBoundsOptions: { padding: 20 },
       ...mapPerformanceOptions(),
     });

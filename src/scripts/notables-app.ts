@@ -403,6 +403,7 @@ async function initNotablesPage() {
         pitchWithRotate: false,
         touchPitch: false,
         bounds: MAP_CONFIG.bounds,
+        maxBounds: MAP_CONFIG.maxBounds,
         fitBoundsOptions: { padding: 20, maxZoom: 11.5 },
         ...mapPerformanceOptions(),
       });

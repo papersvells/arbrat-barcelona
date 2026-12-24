@@ -702,6 +702,7 @@ async function initMap() {
       pitchWithRotate: false,
       touchPitch: false,
       bounds: MAP_CONFIG.bounds,
+      maxBounds: MAP_CONFIG.maxBounds,
       fitBoundsOptions: {
         padding: MAP_CONFIG.fitPadding,
         maxZoom: MAP_CONFIG.initialMaxZoom,
