@@ -1,0 +1,30 @@
+---
+import Base from '../../layouts/Base.astro';
+import SpeciesSearch from '../../components/SpeciesSearch.astro';
+import SpeciesProfile from '../../components/SpeciesProfile.astro';
+import '../../styles/pages/species.css';
+import { withBase } from '../../config/paths';
+---
+
+<Base
+  title="Espècies"
+  description="Cercador i fitxa de les espècies d’arbres i palmeres de l’arbrat de Barcelona."
+>
+  <div class="container species-page">
+    <header class="page-content__header">
+      <h1 class="page-content__title">Espècies</h1>
+      <p>
+        Cerca una espècie per nom català o científic i consulta’n l’evolució, la quota, el rànquing,
+        on és més abundant i l’edat estimada a partir de l’any de plantació declarat. També pots
+        consultar la <a href={withBase('metodologia/')}>metodologia</a> de les dades i els càlculs.
+      </p>
+    </header>
+
+    <SpeciesSearch />
+    <SpeciesProfile />
+  </div>
+</Base>
+
+<script>
+  import '../../scripts/species-app';
+</script>

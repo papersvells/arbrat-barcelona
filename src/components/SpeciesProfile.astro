@@ -1,0 +1,120 @@
+---
+import { withBase } from '../config/paths';
+
+interface StatItem {
+  label: string;
+  value: string;
+}
+
+interface Props {
+  visible?: boolean;
+  heading?: 'h1' | 'h2';
+  name?: string;
+  names?: string;
+  summary?: string;
+  stats?: StatItem[];
+  keyValue?: string;
+  notablesHref?: string | null;
+  mapHref?: string;
+}
+
+const {
+  visible = false,
+  heading = 'h2',
+  name = '',
+  names = '',
+  summary = '',
+  stats = [],
+  keyValue,
+  notablesHref = null,
+  mapHref = withBase('#mapa'),
+} = Astro.props;
+---
+
+<section
+  class="species-profile"
+  id="species-profile"
+  aria-labelledby="species-profile-name"
+  hidden={!visible}
+  data-species-key={keyValue}
+>
+  <header class="species-profile__header">
+    <p class="species-profile__eyebrow">Fitxa d’espècie</p>
+    {
+      heading === 'h1' ? (
+        <h1 class="species-profile__name" id="species-profile-name">{name}</h1>
+      ) : (
+        <h2 class="species-profile__name" id="species-profile-name">{name}</h2>
+      )
+    }
+    <p class="species-profile__names" id="species-profile-names">{names}</p>
+    {summary && <p class="species-profile__summary">{summary}</p>}
+    <p>
+      <a
+        class="button"
+        id="species-notables-link"
+        href={notablesHref ?? '#'}
+        hidden={!notablesHref}
+      >
+        Arbres notables d’aquesta espècie
+      </a>
+    </p>
+  </header>
+
+  <p class="control-note" id="species-profile-status" role="status" aria-live="polite" hidden></p>
+
+  <div id="species-profile-body">
+    <ul class="species-stats" id="species-stats" aria-label="Resum de l’espècie">
+      {
+        stats.map((item) => (
+          <li class="species-stat">
+            <span class="species-stat__label">{item.label}</span>
+            <strong class="species-stat__value">{item.value}</strong>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="species-block">
+      <h3>Evolució del nombre d’exemplars</h3>
+      <div class="timeline__chart" id="species-chart"></div>
+      <p class="control-note" id="species-chart-note"></p>
+    </div>
+
+    <div class="species-profile__grid">
+      <div class="species-block">
+        <h3>Per àmbit (darrer trimestre)</h3>
+        <div id="species-scopes"></div>
+      </div>
+      <div class="species-block">
+        <h3>Districtes on és més abundant</h3>
+        <div id="species-districts"></div>
+      </div>
+      <div class="species-block">
+        <h3>Barris on és més abundant</h3>
+        <div id="species-barris"></div>
+      </div>
+      <div class="species-block">
+        <h3>Any de plantació i edat estimada</h3>
+        <div id="species-planting"></div>
+      </div>
+    </div>
+
+    <p>
+      <a class="button" id="species-map-link" href={mapHref}>Veure aquesta espècie al mapa</a>
+    </p>
+
+    <details class="timeline__table-wrap">
+      <summary>Veure les dades en taula</summary>
+      <div id="species-table"></div>
+    </details>
+
+    <p class="method-note" id="species-method-note">
+      Les dades provenen dels inventaris trimestrals de l’Ajuntament. L’evolució suma tots els
+      àmbits disponibles de cada trimestre; la quota es calcula sobre el total de la ciutat del
+      darrer trimestre i els rànquings territorials exclouen els registres sense barri conegut.
+      L’edat és una estimació a partir de l’any de plantació declarat i només inclou els
+      exemplars amb data informada. El tall metodològic del 23/03/2021 es marca al gràfic.
+    </p>
+  </div>
+</section>

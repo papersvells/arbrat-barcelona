@@ -1,6 +1,7 @@
 import { escapeHtml as esc, quarterLabel } from './format';
 import { loadJson, loadSpeciesData } from './data-store';
 import { withBase } from '../config/paths';
+import { speciesSlug } from '../lib/species-slug';
 
 type OriginKey = 'autoctona' | 'exotica' | 'hibrida' | 'desconeguda';
 
@@ -223,7 +224,7 @@ async function init() {
       item.className = 'origin-item';
       const invasiveLabel = row.invasive === true ? 'Sí' : row.invasive === false ? 'No' : '—';
       item.innerHTML =
-        `<div class="origin-item__head"><a href="${withBase(`especies/?especie=${encodeURIComponent(row.key)}`)}"><strong>${esc(row.name)}</strong></a>` +
+        `<div class="origin-item__head"><a href="${withBase(`especies/${speciesSlug(row.key)}/`)}"><strong>${esc(row.name)}</strong></a>` +
         (normalize(row.scientific) !== normalize(row.name) ? `<span class="origin-item__sci">${esc(row.scientific)}</span>` : '') +
         `</div>` +
         `<dl class="origin-item__meta">` +

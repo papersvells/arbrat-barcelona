@@ -1,0 +1,73 @@
+---
+import Base from '../../layouts/Base.astro';
+import SpeciesSearch from '../../components/SpeciesSearch.astro';
+import SpeciesProfile from '../../components/SpeciesProfile.astro';
+import '../../styles/pages/species.css';
+import { withBase } from '../../config/paths';
+import { loadSpeciesBuildData, type SpeciesBuildPage } from '../../lib/species-build';
+
+export function getStaticPaths() {
+  const data = loadSpeciesBuildData();
+  if (!data) return [];
+  return data.pages.map((species) => ({
+    params: { slug: species.slug },
+    props: { species },
+  }));
+}
+
+interface Props {
+  species: SpeciesBuildPage;
+}
+
+const { species } = Astro.props;
+const pageUrl = new URL(withBase(`especies/${species.slug}/`), Astro.site ?? new URL('https://papersvells.github.io')).href;
+const notablesHref = species.scientific
+  ? withBase(`arbres-notables/?especie=${encodeURIComponent(species.scientific)}`)
+  : null;
+const mapHref = `${withBase('')}?especie=${encodeURIComponent(species.key)}#mapa`;
+const alternateNames = [species.catalan, species.scientific].filter(
+  (value, index, list) => Boolean(value) && list.indexOf(value) === index,
+);
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: `${species.name} | Arbrat de Barcelona`,
+  description: species.description,
+  url: pageUrl,
+  inLanguage: 'ca',
+  about: {
+    '@type': 'Taxon',
+    name: species.scientific || species.name,
+    ...(alternateNames.length ? { alternateName: alternateNames } : {}),
+  },
+};
+---
+
+<Base
+  title={`${species.name}${species.scientific ? ` (${species.scientific})` : ''}`}
+  description={species.description}
+  canonicalPath={`especies/${species.slug}/`}
+  jsonLd={jsonLd}
+>
+  <div class="container species-page">
+    <p class="species-breadcrumb"><a href={withBase('especies/')}>← Cercador d’espècies</a></p>
+
+    <SpeciesProfile
+      visible={true}
+      heading="h1"
+      keyValue={species.key}
+      name={species.name}
+      names={species.namesLine}
+      summary={species.summary}
+      stats={species.stats}
+      notablesHref={notablesHref}
+      mapHref={mapHref}
+    />
+
+    <SpeciesSearch label="Cerca una altra espècie" />
+  </div>
+</Base>
+
+<script>
+  import '../../scripts/species-app';
+</script>

@@ -1,0 +1,44 @@
+---
+interface Props {
+  label?: string;
+  note?: string;
+}
+
+const {
+  label = 'Cerca una espècie',
+  note = 'Escriu almenys 2 caràcters o tria una de les espècies més abundants.',
+} = Astro.props;
+---
+
+<section class="territory-filter species-search-panel" aria-labelledby="species-search-title">
+  <div class="control-group species-page-search-group">
+    <label class="timeline__label" id="species-search-title" for="species-page-input">
+      {label}
+    </label>
+    <div class="species-filter species-page-search">
+      <input
+        class="form-control"
+        id="species-page-input"
+        type="search"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls="species-page-results"
+        aria-describedby="species-page-note"
+        placeholder="Nom català o científic"
+        autocomplete="off"
+      />
+      <button class="button" id="species-page-clear" type="button" hidden>Neteja</button>
+    </div>
+    <ul
+      class="search-results species-filter-results species-page-results"
+      id="species-page-results"
+      role="listbox"
+      aria-label="Espècies disponibles"
+      hidden
+    ></ul>
+  </div>
+  <p class="control-note" id="species-page-note" role="status" aria-live="polite">
+    {note}
+  </p>
+</section>

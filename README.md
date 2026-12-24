@@ -11,7 +11,7 @@ Fase 1A completada: el pipeline descarrega els tres inventaris, normalitza les d
 
 Mapa real amb MapLibre GL JS sobre CARTO Positron i arbres en PMTiles generats a partir de l'inventari real (últim trimestre comú, 2026_3T: 222.272 arbres). El mapa té límits de zoom i de límit municipal, arbres clicables amb fitxa, botó d'ubicació local (la posició no surt del dispositiu), cercador d'adreces (carrer i número), també al mòbil, i filtre per espècie per mostrar només els punts d'una espècie.
 
-La pàgina `/especies/` ofereix un cercador d'espècies i una fitxa amb evolució, quota, rànquing, àmbits, districtes i barris on és més abundant, any de plantació declarat i edat estimada, amb URL compartible i enllaç directe al mapa filtrat.
+La pàgina `/especies/` ofereix un cercador d'espècies i una fitxa amb evolució, quota, rànquing, àmbits, districtes i barris on és més abundant, any de plantació declarat i edat estimada, amb enllaç directe al mapa filtrat. Cada espècie real té una URL estàtica pròpia `/especies/<slug>/` (generada al build a partir de `public/data/`; si falten les dades, el build genera només les pàgines fixes) i s'hi inclou `sitemap.xml`, `robots.txt` i canonical.
 
 La pàgina `/origen/` classifica les espècies per origen (autòctones de la conca mediterrània, exòtiques, híbrides o cultivars) i marca les espècies exòtiques invasores segons el catàleg estatal, amb gràfic d'evolució i taula filtrable.
 

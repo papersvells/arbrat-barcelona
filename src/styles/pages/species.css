@@ -5,6 +5,16 @@
   padding-block: var(--space-6) var(--space-7);
 }
 
+.species-breadcrumb {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.species-profile__summary {
+  margin: 0;
+  max-width: 70ch;
+}
+
 .species-page-search-group {
   position: relative;
 }

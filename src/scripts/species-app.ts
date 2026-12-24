@@ -1,6 +1,7 @@
 import { escapeHtml, normalizeSearch, formatNumber, formatSigned, formatPercent, formatSignedPercent, quarterLabel } from './format';
 import { BASE_URL } from '../config/paths';
 import { loadJson, loadSpeciesData } from './data-store';
+import { speciesSlug } from '../lib/species-slug';
 import { getTerritoryData, loadTerritoryData, type TerritoryData } from './territory-store';
 
 type Value = number | null;
@@ -116,6 +117,10 @@ async function initSpeciesPage() {
   ) {
     return;
   }
+
+  const pageKey = profile.dataset.speciesKey ?? '';
+  const onSpeciesPage = pageKey !== '';
+  const speciesUrl = (key: string) => `${BASE_URL}especies/${speciesSlug(key)}/`;
 
   const DEFAULT_NOTE = 'Escriu almenys 2 caràcters o tria una de les espècies més abundants.';
   let speciesData: SpeciesData | null = null;
@@ -559,25 +564,20 @@ async function initSpeciesPage() {
     setProfileStatus('');
   };
 
-  const choose = (key: string, updateUrl = true) => {
-    activeKey = key;
-    const entry = entries.find((item) => item.key === key);
-    if (entry) input.value = entry.name;
-    if (clearButton) clearButton.hidden = false;
+  const choose = (key: string) => {
     closeResults();
-    setNote('');
-    if (updateUrl) {
-      const url = new URL(window.location.href);
-      url.searchParams.set('especie', key);
-      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    if (onSpeciesPage && key === pageKey) {
+      setNote('');
+      return;
     }
-    if (!speciesData) return;
-    profile.hidden = false;
-    setProfileStatus('Carregant la fitxa…');
-    renderProfile(key);
+    window.location.assign(speciesUrl(key));
   };
 
   const clearSelection = () => {
+    if (onSpeciesPage) {
+      window.location.assign(`${BASE_URL}especies/`);
+      return;
+    }
     activeKey = null;
     activeChart = null;
     input.value = '';
@@ -631,13 +631,21 @@ async function initSpeciesPage() {
   });
 
   try {
-    speciesData = await loadSpeciesData<SpeciesData>();
+    const [loadedSpecies, loadedOrigin] = await Promise.all([
+      loadSpeciesData<SpeciesData>(),
+      loadJson<{ species?: Record<string, unknown> }>('species_origin.json').catch(() => null),
+    ]);
+    speciesData = loadedSpecies;
+    const realKeys = loadedOrigin?.species ? new Set(Object.keys(loadedOrigin.species)) : null;
+    const dataEntries = Object.entries(speciesData.species).filter(
+      ([key]) => !realKeys || realKeys.has(key),
+    );
     const lastIndex = speciesData.quarters.length - 1;
-    cityTotal = Object.values(speciesData.species).reduce((sum, entry) => {
+    cityTotal = dataEntries.reduce((sum, [, entry]) => {
       const value = entry.values.total?.[lastIndex];
       return sum + (typeof value === 'number' ? value : 0);
     }, 0);
-    entries = Object.entries(speciesData.species).map(([key, entry]) => {
+    entries = dataEntries.map(([key, entry]) => {
       const scientific = text(entry.scientific) || key;
       const catalan = text(entry.catalan);
       const name = speciesDisplayName(key, entry);
@@ -655,15 +663,24 @@ async function initSpeciesPage() {
     });
 
     const requested = new URLSearchParams(window.location.search).get('especie');
-    if (requested && Object.hasOwn(speciesData.species, requested)) {
-      activeKey = requested;
-      const entry = entries.find((item) => item.key === requested);
+    if (!onSpeciesPage && requested) {
+      if (Object.hasOwn(speciesData.species, requested) && entries.some((item) => item.key === requested)) {
+        window.location.replace(`${speciesUrl(requested)}${window.location.hash}`);
+        return;
+      }
+      setNote('No s’ha trobat l’espècie indicada a la URL.');
+    } else if (onSpeciesPage) {
+      if (!Object.hasOwn(speciesData.species, pageKey) || !entries.some((item) => item.key === pageKey)) {
+        profile.hidden = true;
+        setNote('No s’ha trobat l’espècie indicada a la URL.');
+        return;
+      }
+      activeKey = pageKey;
+      const entry = entries.find((item) => item.key === pageKey);
       if (entry) input.value = entry.name;
       if (clearButton) clearButton.hidden = false;
       profile.hidden = false;
-      renderProfile(requested);
-    } else if (requested) {
-      setNote('No s’ha trobat l’espècie indicada a la URL.');
+      renderProfile(pageKey);
     }
 
     setNote(activeKey ? '' : DEFAULT_NOTE);

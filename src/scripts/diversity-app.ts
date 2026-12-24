@@ -2,6 +2,7 @@ import { escapeHtml, formatNumber, quarterLabel } from './format';
 import { loadJson } from './data-store';
 import { whenNearViewport } from './lazy';
 import { withBase } from '../config/paths';
+import { speciesSlug } from '../lib/species-slug';
 import { MAP_CONFIG, mapBaseOptions } from '../config/map';
 import { removePlaceLayers } from '../config/basemap';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -191,7 +192,7 @@ function renderSummary(data: DiversityData) {
     topList.innerHTML = data.city.top_species
       .map(
         (species) =>
-          `<li><a href="${withBase(`especies/?especie=${encodeURIComponent(species.key)}`)}">${escapeHtml(species.name)}</a> <span class="diversity-top__value">${escapeHtml(fmtInt(species.count))} exemplars · ${escapeHtml(fmtPct(species.share))}</span></li>`,
+          `<li><a href="${withBase(`especies/${speciesSlug(species.key)}/`)}">${escapeHtml(species.name)}</a> <span class="diversity-top__value">${escapeHtml(fmtInt(species.count))} exemplars · ${escapeHtml(fmtPct(species.share))}</span></li>`,
       )
       .join('');
   }

@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.31"
+version: "1.35"
 created: 2026-12-17T21:06:00
-updated: 2026-12-24T15:28:00
+updated: 2026-12-24T16:38:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -456,12 +456,12 @@ AGENTS.md           # instruccions breus per a agents
 
 ### Fase 5 — Anàlisi avançada
 
-- [ ] Altes i baixes per `codi` amb validació prèvia d'estabilitat.
+- [-] Altes i baixes per `codi` amb validació prèvia d'estabilitat. *(Fora d'objectiu, secció 45.)*
 - [x] Substitucions per ubicació: matriu de transicions, fluxos, mapa i validació d'una mostra.
 - [x] Diversitat (Shannon/Simpson) i concentració per territori. *(Secció 44: ciutat i districtes.)*
-- [ ] Arbres vs palmeres, categories i catalogació.
-- [ ] Plantacions i edat declarada amb els tres nivells d'edat. *(Fets any de plantació i edat estimada a `/especies/`; falten els tres nivells complets i la distribució global.)*
-- [ ] Reg i aigua després de revisar la qualitat.
+- [-] Arbres vs palmeres, categories i catalogació. *(Fora d'objectiu, secció 45.)*
+- [-] Plantacions i edat declarada amb els tres nivells d'edat. *(Fora d'objectiu, secció 45; any de plantació i edat estimada ja són a `/especies/`.)*
+- [-] Reg i aigua després de revisar la qualitat. *(Fora d'objectiu, secció 45.)*
 
 ### Fase 6 — Creuaments amb altres datasets i narratives
 
@@ -474,7 +474,7 @@ AGENTS.md           # instruccions breus per a agents
 ### Fase 7 — Poliment i llançament
 
 - [x] Accessibilitat, responsive i rendiment. *(Corregit a les issues #12–#17, #21–#25, #35–#37; checklist reduïda a SEO i auditoria final.)*
-- [ ] SEO i auditoria final de poliment.
+- [ ] SEO i auditoria final de poliment. *(SEO tècnic fet, secció 46; falta l’auditoria final.)*
 - [ ] Textos interpretatius, documentació final i llicència/atribució.
 - [ ] Validació final de dades i enllaços.
 - [ ] Llançament i comunicació.
@@ -1322,6 +1322,61 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 45. Fase 5 fora d'objectiu (2026-12-24)
+
+> Secció afegida a la versió 1.32. Marca com a fora d'objectiu les tasques pendents de la Fase 5, seguint la mateixa convenció de la secció 37.
+
+- Es descarten **altes i baixes per `codi`**, **arbres vs palmeres/categories/catalogació**, els **tres nivells complets d'edat i la distribució global de plantacions**, i **reg i aigua**.
+- Les tasques ja completades de la Fase 5 (substitucions per ubicació i diversitat/concentració) es mantenen com a fetes.
+- Aquests elements no es tornaran a proposar com a pendents.
+
+---
+
+## 46. SEO tècnic i rutes estàtiques d'espècie (2026-12-24)
+
+> Secció afegida a la versió 1.33. Implementa el bloc de SEO tècnic del punt «SEO i auditoria final de poliment» de la Fase 7.
+
+- **Rutes estàtiques d'espècie:** generades les 714 pàgines `/especies/<slug>/` (una per espècie real de `species_origin.json`, excloent els 10 marcadors), amb títol i descripció únics, `h1` propi, resum SSR (recompte, quota, rànquing, variacions i origen) i `species-app.ts` hidratant la resta. Slugs compartits a `src/lib/species-slug.ts`, únics i sense accents (`platanus-x-acerifolia`). Si falten `public/data/species_timeseries.json` o `species_origin.json` el build continua amb només les pàgines fixes.
+- **Navegació:** en triar espècie al cercador es navega a la ruta estàtica; `/especies/?especie=<key>` antic redirigeix a la fitxa. Enllaços d'/origen/ i /diversitat/ apunten a la nova ruta; els `?especie=` del mapa i d'arbres notables es mantenen com a filtres. El cercador filtra els marcadors d'inventari mitjançant `species_origin.json`.
+- **Metadades:** `canonical` amb la ruta base correcta (`BASE_PATH`), Open Graph i Twitter, JSON-LD `WebSite` i `WebPage`/`Taxon` a les fitxes, `noindex` a la 404.
+- **Indexabilitat:** `sitemap.xml` amb les pàgines fixes i les 714 fitxes, i `robots.txt` generats al build apuntant al sitemap amb la base correcta.
+- **Verificació:** `npm run check` sense errors, `npm run build` amb i sense `public/data` (724 pàgines amb dades, 10 sense), canonical/sitemap/robots amb `BASE_PATH=/arbrat-barcelona/`.
+- **Fora de l'abast:** sense `og:image`; queda pendent l'auditoria Lighthouse i de poliment final del punt de Fase 7.
+
+---
+
+## 47. Revisió de duplicats d'espècie i fusions del grup B (2026-12-24)
+
+> Secció afegida a la versió 1.34. Elabora la llista de revisió `pipeline/species_duplicates_review.md` i aplica les decisions aprovades del grup B (casos dubtosos); el grup A (34 fusions clares) encara queda pendent d'aplicar.
+
+- **Revisió:** `pipeline/species_duplicates_review.md` recull 59 grups candidats detectats a partir de noms catalans coincidents, gèneres antics, cultivars i variants ortogràfiques, amb recompte 2026_3T, origen i classificació A/B/C proposada. Cap duplicat exacte de clau/slug entre les 714 espècies inicials.
+- **Grup B aplicat a `pipeline/species_synonyms.json` (32 entrades):**
+  - `pinus austriaca` → `pinus nigra subsp. nigra` (la resta del grup del pinassa es manté).
+  - `dracaena concinna 'kunth'` → `dracaena concinna`.
+  - `ficus binnendijkii`, `ficus binnendijkii 'alii'` i `ficus binnendykii 'alii'` → `ficus maclellandii 'alii'`.
+  - `yucca gloriosa var. tristis` → `yucca gloriosa`; `var. recurvifolia` es manté.
+  - `salix matsudana 'tortuosa'` → `salix babylonica 'tortuosa'`.
+  - `osteospermum 'cannington roy'` → `dimorphotheca 'cannington roy'`.
+- **Manteniments explícits:** `gleditsia triacanthos f. inermis`, `butia capitata`/`odorata`, `bauhinia forficata`/subsp. `pruinosa` i `hesperocyparis glabra`/`arizonica` continuen separats.
+- **Dades regenerades:** `pipeline/build.py` complet (`all_valid: true`, **707 espècies**, 717 claus amb 10 marcadors, 222.272 exemplars a 2026_3T, `unknown_species_total: 0`); `pipeline/build_tiles.py` regenerat (14,74 MB, 189 tessel·les); diversitat de la ciutat 2026_3T passa a 496 espècies de riquesa (abans 497) per la unió dels dos noms de Ficus.
+- **Web:** `npm run check` sense errors i `npm run build` amb 717 pàgines (707 fitxes d'espècie); `sitemap.xml` amb 716 URL.
+- **Pendent:** aplicar el grup A de la llista de revisió (34 fusions clares) quan es confirmi, i actualitzar aquest mateix document i les dades.
+
+---
+
+## 48. Aplicació del grup A de duplicats d'espècie (2026-12-24)
+
+> Secció afegida a la versió 1.35. Aplica les 34 fusions clares del grup A de `pipeline/species_duplicates_review.md` i tanca la revisió de duplicats.
+
+- **`pipeline/species_synonyms.json`** passa de 32 a **69 entrades**, amb les fusions del grup A: `prunus amygdalus`→`prunus dulcis`, `schefflera`→`heptapleurum`/`plerandra`, `acacia caven`→`vachellia caven`, `tecomaria`→`tecoma`, `feijoa`→`acca`, `sorbus domestica`→`cormus domestica`, `stranvaesia`→`photinia`, `poncirus`→`citrus trifoliata`, variants de `citrus`, `olea europaea var. europaea`→`olea europaea`, `washingtonia filifera var. robusta`→`washingtonia robusta`, `ulmus pumila var. arborea`→`ulmus pumila`, `ulmus 'dodoens'`→`ulmus x dodoens`, `acer x freemanii autumn blaze® 'jeffersred'`→`acer x freemanii 'autumn blaze'`, variants de `schinus` (incloent `var. rhoifolia`), `morus bombycis`→`morus kagayamae`, `cassia surattensis`→`senna surattensis`, `cedrela sinensis`→`toona sinensis`, `opuntia subulata`→`austrocylindropuntia subulata`, `cupressus`→`hesperocyparis`/`x hesperotropsis`, `cupressus funebris`→`cupressus pendula` i `cupressus sempervirens f. horizontalis`→`'horizontalis'`.
+- **Curadoria d'origen:** `pipeline/species_origin.json` actualitza `prunus amygdalus`→`prunus dulcis` i afegeix `washingtonia robusta` i `schinus areira` com a exòtiques, amb la nota de sinonímia.
+- **Dades regenerades:** `pipeline/build.py` complet (`all_valid: true`, **670 espècies**, 680 claus amb 10 marcadors, 222.272 exemplars a 2026_3T, `unknown_species_total: 0`); `pipeline/build_tiles.py` regenerat (14,74 MB, 189 tessel·les).
+- **Resum d'origen actualitzat:** 221 espècies classificades de 670 (98,7 % dels exemplars): 67 autòctones, 142 exòtiques, 12 híbrides i 449 desconegudes; 19 invasores. Diversitat de la ciutat 2026_3T: 495 espècies de riquesa (abans 496).
+- **Web:** textos de `/diversitat/` i `/metodologia/` actualitzats a 670 espècies (221 classificades, 98,7 %); `npm run check` sense errors i `npm run build` amb **680 pàgines** (670 fitxes d'espècie); `sitemap.xml` amb 679 URL.
+- **Revisió tancada:** grups A i B aplicats; grup C i manteniments de B es conserven separats.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1356,3 +1411,7 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-24 09:10h:** Versió 1.29. Actualitzat el frontmatter (`version: "1.29"` i `updated: 2026-12-24T09:10:00`). Afegida la secció 42: revisió completa del repositori, format columnar de `territory_timeseries.json` (#39), taules amb scroll (#40) i correccions #1–#11, #28 parcial i #29.
 - **2026-12-24 15:09h:** Versió 1.30. Marquen fets els criteris d’acceptació de la secció 24.4 i l’apartat d’accessibilitat/responsive/rendiment de la Fase 7; afegida la secció 43 amb el tancament de les issues #1–#41 i el llistat de pendents reals (Fases 5–7).
 - **2026-12-24 15:28h:** Versió 1.31. Actualitzat el frontmatter (`version: "1.31"` i `updated: 2026-12-24T15:28:00`). Afegida la secció 44 i marcada feta la tasca de diversitat de la Fase 5: nou `pipeline/build_diversity.py` (`diversity.json` i bloc `diversity` a `quality_report.json`), pàgina `/diversitat/` amb explicació, resum, evolució, mapa de districtes i taules, enllaçada al menú i a metodologia. Xifres 2026_3T: 222.270 exemplars considerats, 497 espècies, H = 3,7128, Simpson = 0,9365, top 5 = 43,9 %.
+- **2026-12-24 15:38h:** Versió 1.32. Actualitzat el frontmatter (`version: "1.32"` i `updated: 2026-12-24T15:38:00`). Afegida la secció 45: les tasques pendents de la Fase 5 (altes/baixes per `codi`, arbres vs palmeres/categories/catalogació, tres nivells d'edat i distribució global, reg i aigua) queden marcades com a fora d'objectiu (`[-]`).
+- **2026-12-24 15:50h:** Versió 1.33. Actualitzat el frontmatter (`version: "1.33"` i `updated: 2026-12-24T15:50:00`). Afegida la secció 46: rutes estàtiques `/especies/<slug>/` per a les 714 espècies reals, canonical amb base, Open Graph/Twitter, JSON-LD, `sitemap.xml`, `robots.txt`, `noindex` a la 404 i redirecció dels antics `?especie=`.
+- **2026-12-24 16:23h:** Versió 1.34. Actualitzat el frontmatter (`version: "1.34"` i `updated: 2026-12-24T16:23:00`). Afegida la secció 47: llista de revisió de duplicats (`pipeline/species_duplicates_review.md`), fusions aprovades del grup B a `species_synonyms.json`, dades i PMTiles regenerats (707 espècies), check i build validats (717 pàgines).
+- **2026-12-24 16:38h:** Versió 1.35. Actualitzat el frontmatter (`version: "1.35"` i `updated: 2026-12-24T16:38:00`). Afegida la secció 48: aplicació del grup A (34 fusions, 69 entrades a `species_synonyms.json`), ajustos de curadoria d'origen, dades i PMTiles regenerats (670 espècies), check i build validats (680 pàgines).

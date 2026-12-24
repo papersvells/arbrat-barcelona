@@ -1,6 +1,6 @@
 ---
 import '../styles/tokens.css';
-import { withBase } from '../config/paths';
+import { BASE_URL, withBase } from '../config/paths';
 import '../styles/base.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
@@ -9,15 +9,36 @@ interface Props {
   title?: string;
   description?: string;
   map?: boolean;
+  canonicalPath?: string;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
 const {
   title = 'Arbrat de Barcelona',
   description = 'Web estàtica sobre l’evolució de l’arbrat de Barcelona (2018–2026) amb dades obertes de l’Ajuntament.',
   map = false,
+  canonicalPath,
+  noindex = false,
+  jsonLd,
 } = Astro.props;
 
 const fullTitle = title === 'Arbrat de Barcelona' ? title : `${title} | Arbrat de Barcelona`;
+const site = Astro.site ?? new URL('https://papersvells.github.io');
+let canonicalRoute = canonicalPath !== undefined ? withBase(canonicalPath) : Astro.url.pathname;
+if (!canonicalRoute.startsWith(BASE_URL)) {
+  canonicalRoute = withBase(canonicalRoute.replace(/^\/+/, ''));
+}
+const canonicalUrl = new URL(canonicalRoute, site).href;
+const websiteJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Arbrat de Barcelona',
+  url: new URL(withBase(''), site).href,
+  inLanguage: 'ca',
+};
+const extraJsonLd = Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [];
+const jsonLdItems = [websiteJsonLd, ...extraJsonLd];
 ---
 
 <!doctype html>
@@ -26,9 +47,24 @@ const fullTitle = title === 'Arbrat de Barcelona' ? title : `${title} | Arbrat d
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex, follow" /> : <link rel="canonical" href={canonicalUrl} />}
+    <meta property="og:site_name" content="Arbrat de Barcelona" />
+    <meta property="og:locale" content="ca_ES" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {!noindex && <meta property="og:url" content={canonicalUrl} />}
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
     {map && <link rel="preconnect" href="https://basemaps.cartocdn.com" crossorigin />}
     <link rel="icon" href={withBase('favicon.svg')} type="image/svg+xml" />
     <title>{fullTitle}</title>
+    {
+      jsonLdItems.map((item) => (
+        <script type="application/ld+json" set:html={JSON.stringify(item)} />
+      ))
+    }
   </head>
   <body>
     <a class="skip-link" href="#contingut">Salta al contingut</a>
