@@ -8,6 +8,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import readline from 'node:readline';
 import zlib from 'node:zlib';
 import GeoJSONVT from 'geojson-vt';
 import vtpbf from 'vt-pbf';
@@ -38,13 +39,30 @@ function hashString(value) {
   return hash >>> 0;
 }
 
-const lines = fs.readFileSync(input, 'utf8').split('\n').filter(Boolean);
-const features = new Array(lines.length);
+const features = [];
 const speciesCounts = new Map();
-for (let i = 0; i < lines.length; i++) {
-  features[i] = JSON.parse(lines[i]);
-  const species = String(features[i].properties?.cientific || '').trim().toLowerCase();
+let minLon = Infinity;
+let minLat = Infinity;
+let maxLon = -Infinity;
+let maxLat = -Infinity;
+const reader = readline.createInterface({
+  input: fs.createReadStream(input, { encoding: 'utf8' }),
+  crlfDelay: Infinity,
+});
+for await (const rawLine of reader) {
+  const line = rawLine.trim();
+  if (!line) continue;
+  const feature = JSON.parse(line);
+  features.push(feature);
+  const species = String(feature.properties?.cientific || '').trim().toLowerCase();
   if (species) speciesCounts.set(species, (speciesCounts.get(species) || 0) + 1);
+  const [lon, lat] = feature.geometry?.coordinates ?? [];
+  if (Number.isFinite(lon) && Number.isFinite(lat)) {
+    if (lon < minLon) minLon = lon;
+    if (lon > maxLon) maxLon = lon;
+    if (lat < minLat) minLat = lat;
+    if (lat > maxLat) maxLat = lat;
+  }
 }
 // Les espècies rares (≤100 exemplars al trimestre) no es poden perdre amb
 // l'alleujament per hash: si algú les filtra al mapa, han de ser-hi a tots els zooms.
@@ -71,8 +89,6 @@ const index = new GeoJSONVT(
   { type: 'FeatureCollection', features },
   {
     maxZoom,
-    indexMaxZoom: maxZoom,
-    indexMaxPoints: 0,
     tolerance: 3,
     extent: 4096,
     buffer: 64,
@@ -84,35 +100,57 @@ const tiles = [];
 const stats = {};
 const started = Date.now();
 
-for (const coord of index.tileCoords) {
-  const { z, x, y } = coord;
-  if (z < minZoom || z > maxZoom) continue;
-  const tile = index.getTile(z, x, y);
-  if (!tile) continue;
-  const kept = thinning[z]
-    ? tile.features.filter((feature) => shouldKeep(feature, z))
-    : tile.features;
-  if (!kept.length) continue;
-  const buffer = Buffer.from(
-    vtpbf.fromGeojsonVt({ trees: { features: kept } }, { version: 2, extent: 4096 }),
-  );
-  const gzipped = zlib.gzipSync(buffer, { level: 9 });
-  const file = `${z}_${x}_${y}.mvt.gz`;
-  fs.writeFileSync(path.join(outDir, file), gzipped);
-  tiles.push({
-    z,
-    x,
-    y,
-    file,
-    bytes: buffer.length,
-    gzBytes: gzipped.length,
-    features: kept.length,
-  });
-  stats[z] = stats[z] || { tiles: 0, features: 0, gzBytes: 0, maxGzBytes: 0 };
-  stats[z].tiles++;
-  stats[z].features += kept.length;
-  stats[z].gzBytes += gzipped.length;
-  stats[z].maxGzBytes = Math.max(stats[z].maxGzBytes, gzipped.length);
+function tileRange(zoom) {
+  const n = 2 ** zoom;
+  const x = (lon) => Math.max(0, Math.min(n - 1, Math.floor(((lon + 180) / 360) * n)));
+  const y = (lat) => {
+    const rad = (lat * Math.PI) / 180;
+    const value = Math.floor(
+      ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n,
+    );
+    return Math.max(0, Math.min(n - 1, value));
+  };
+  return {
+    minX: x(minLon),
+    maxX: x(maxLon),
+    minY: y(maxLat),
+    maxY: y(minLat),
+  };
+}
+
+for (let z = minZoom; z <= maxZoom; z++) {
+  if (!Number.isFinite(minLon)) break;
+  const { minX, maxX, minY, maxY } = tileRange(z);
+  for (let x = minX; x <= maxX; x++) {
+    for (let y = minY; y <= maxY; y++) {
+      const tile = index.getTile(z, x, y);
+      if (!tile || !tile.features?.length) continue;
+      const kept = thinning[z]
+        ? tile.features.filter((feature) => shouldKeep(feature, z))
+        : tile.features;
+      if (!kept.length) continue;
+      const buffer = Buffer.from(
+        vtpbf.fromGeojsonVt({ trees: { features: kept } }, { version: 2, extent: 4096 }),
+      );
+      const gzipped = zlib.gzipSync(buffer, { level: 9 });
+      const file = `${z}_${x}_${y}.mvt.gz`;
+      fs.writeFileSync(path.join(outDir, file), gzipped);
+      tiles.push({
+        z,
+        x,
+        y,
+        file,
+        bytes: buffer.length,
+        gzBytes: gzipped.length,
+        features: kept.length,
+      });
+      stats[z] = stats[z] || { tiles: 0, features: 0, gzBytes: 0, maxGzBytes: 0 };
+      stats[z].tiles++;
+      stats[z].features += kept.length;
+      stats[z].gzBytes += gzipped.length;
+      stats[z].maxGzBytes = Math.max(stats[z].maxGzBytes, gzipped.length);
+    }
+  }
 }
 
 tiles.sort((a, b) => a.z - b.z || a.x - b.x || a.y - b.y);
