@@ -98,12 +98,31 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function link(href: string, label: string, className?: string): HTMLAnchorElement {
+function link(href: string, label: string, className?: string): HTMLElement {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return el('span', className, label);
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return el('span', className, label);
+  }
   const anchor = el('a', className, label);
-  anchor.href = href;
+  anchor.href = url.href;
   anchor.target = '_blank';
   anchor.rel = 'noreferrer';
   return anchor;
+}
+
+function readHashId(): string {
+  const raw = window.location.hash.slice(1);
+  if (!raw) return '';
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return '';
+  }
 }
 
 async function initNotablesPage() {
@@ -161,6 +180,21 @@ async function initNotablesPage() {
 
   const setStatus = (message: string) => {
     status.textContent = message;
+  };
+
+  const closeDetail = (updateHistory = true) => {
+    if (!detail) return;
+    detail.hidden = true;
+    activeId = '';
+    list.querySelectorAll('.notable-card.is-active').forEach((node) =>
+      node.classList.remove('is-active'),
+    );
+    updateSelectedOnMap(null);
+    if (updateHistory) {
+      const url = new URL(window.location.href);
+      url.hash = '';
+      history.replaceState(null, '', url);
+    }
   };
 
   const photoNode = (photo: Photo, alt: string): HTMLImageElement | null => {
@@ -255,14 +289,7 @@ async function initNotablesPage() {
     const header = el('header', 'notable-detail__header');
     const close = el('button', 'button notable-detail__close', 'Tanca');
     close.type = 'button';
-    close.addEventListener('click', () => {
-      detail.hidden = true;
-      activeId = '';
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-      list.querySelectorAll('.notable-card.is-active').forEach((node) =>
-        node.classList.remove('is-active'),
-      );
-    });
+    close.addEventListener('click', () => closeDetail());
     header.appendChild(close);
     header.appendChild(el('p', 'section-label', 'Fitxa d’arbre notable'));
     header.appendChild(el('h2', 'notable-detail__name', tree.nom));
@@ -362,13 +389,16 @@ async function initNotablesPage() {
     detail.appendChild(actions);
   };
 
-  const openDetail = (id: string, scroll: boolean) => {
+  const openDetail = (id: string, scroll: boolean, push = true) => {
     const tree = trees.find((item) => item.id === id);
     if (!tree || !detail) return;
     activeId = id;
     renderDetail(tree);
     updateSelectedOnMap(tree);
-    history.replaceState(null, '', `#${encodeURIComponent(id)}`);
+    if (push) {
+      const hash = `#${encodeURIComponent(id)}`;
+      if (window.location.hash !== hash) history.pushState(null, '', hash);
+    }
     list.querySelectorAll<HTMLButtonElement>('.notable-card').forEach((card) => {
       card.classList.toggle('is-active', card.dataset.id === id);
     });
@@ -515,10 +545,16 @@ async function initNotablesPage() {
   });
   moreButton?.addEventListener('click', () => renderList(false));
 
-  window.addEventListener('hashchange', () => {
-    const id = decodeURIComponent(window.location.hash.slice(1));
-    if (id) openDetail(id, false);
-  });
+  const syncDetailFromLocation = () => {
+    const id = readHashId();
+    if (id && trees.some((item) => item.id === id)) {
+      openDetail(id, false, false);
+    } else {
+      closeDetail(false);
+    }
+  };
+  window.addEventListener('popstate', syncDetailFromLocation);
+  window.addEventListener('hashchange', syncDetailFromLocation);
 
   try {
     const data = await loadJson<NotableData>('notable_trees.json');
@@ -539,8 +575,8 @@ async function initNotablesPage() {
     } else {
       renderList(true);
     }
-    const initialId = decodeURIComponent(window.location.hash.slice(1));
-    if (initialId) openDetail(initialId, false);
+    const initialId = readHashId();
+    if (initialId) openDetail(initialId, false, false);
   } catch (error) {
     console.error(error);
     setStatus('No s’han pogut carregar els arbres notables. Torna-ho a provar més tard.');
