@@ -15,6 +15,8 @@ La pàgina `/especies/` ofereix un cercador d'espècies i una fitxa amb evoluci�
 
 La pàgina `/origen/` classifica les espècies per origen (autòctones de la conca mediterrània, exòtiques, híbrides o cultivars) i marca les espècies exòtiques invasores segons el catàleg estatal, amb gràfic d'evolució i taula filtrable.
 
+La pàgina `/ombra/` («L’ombra que et pertoca») calcula els m² de verd públic de més de 0,5 ha per habitant i per km² a cada barri i districte, amb mapa, rànquing i comparació amb els arbres per 1.000 habitants. El dataset de 2019 es retalla contra els límits oficials de barris i es creua amb el padró 2026.
+
 La pàgina `/diversitat/` calcula la diversitat d'espècies per ciutat i per districte amb els índexs de Shannon i Simpson, la riquesa, l'equitat de Pielou i la quota de les cinc espècies principals, amb sèrie temporal, mapa coroplètic de districtes i explicació dels càlculs.
 
 La pàgina `/arbres-notables/` recull el llistat i les fitxes dels arbres notables, emblemàtics i monumentals (dataset municipal d’interès local, llista de la Viquipèdia i inventari viari), amb fotos remotes i atribució per imatge i un mapa propi amb tots els punts.
@@ -45,7 +47,7 @@ Requereix Python 3 i les dependències de `requirements.txt`.
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-# Dades de referència (cartografia oficial i arbres d'interès local) -> dades/
+# Dades de referència (cartografia oficial, arbres d'interès local i espais verds) -> dades/
 .venv/bin/python pipeline/fetch_reference.py
 
 # Inventari d'arbrat: llista de trimestres disponibles
@@ -82,6 +84,7 @@ L'única URL de l'estil del mapa base és `basemapStyleUrl` a `src/config/map.ts
 - `territory_timeseries.json`: files compactes per àmbit, barri/districte, trimestre i espècie, en quatre columnes paral·leles (`rows_t`, `rows_q`, `rows_s`, `rows_n`).
 - `territories.json`: catàleg lleuger de barris i districtes per als selectors territorials.
 - `territory_metrics.json`: població, àrea, exemplars i ràtios per barri i districte (padró 2026).
+- `green_metrics.json`: verd públic de més de 0,5 ha per barri i districte (intersecció amb la cartografia, m² totals, per habitant i per km²), generat per `pipeline/build_green.py`.
 - `diversity.json`: riquesa, Shannon, Simpson, Pielou, espècies efectives i quota top 5 per ciutat i districte (sèrie per trimestre i àmbit, i espècies principals del darrer trimestre), generat per `pipeline/build_diversity.py`.
 - `territoris_barris.geojson` i `territoris_districtes.geojson`: cartografia web dels dos nivells.
 - `quality_report.json`: validació, esquemes detectats, cobertura d'espècies, dates de plantació, procedència del territori i resum de diversitat.

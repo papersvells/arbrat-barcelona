@@ -1,0 +1,134 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/pages/ombra.css';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { withBase } from '../config/paths';
+---
+
+<Base
+  map={true}
+  title="L’ombra que et pertoca"
+  description="Verd públic de més de 0,5 ha per habitant a Barcelona, per barri i districte, creuat amb el padró i comparat amb l’arbrat."
+>
+  <div class="container green-page">
+    <header class="page-content__header">
+      <h1 class="page-content__title">L’ombra que et pertoca</h1>
+      <p>
+        Quants metres quadrats de <strong>verd públic de més de 0,5 ha</strong> hi ha per habitant a
+        cada barri de Barcelona? Aquesta pàgina creua els espais verds públics inventariats amb el
+        padró 2026 i els compara amb l’arbrat municipal. És una mesura del <strong>verd públic
+        inventariat</strong>, no literalment de l’ombra dels arbres.
+      </p>
+      <p class="control-note">
+        Dades d’<a href="https://opendata-ajuntament.barcelona.cat/data/ca/dataset/espais-verds-publics" rel="noreferrer">espais verds públics de més de 0,5 ha</a>
+        (2019) i padró municipal 2026. Consulta els càlculs i les limitacions a
+        <a href={withBase('metodologia/')}>metodologia</a> i l’arbrat per territori al
+        <a href={withBase('')}>mapa</a>.
+      </p>
+    </header>
+
+    <section class="summary-card" aria-labelledby="green-summary-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="green-summary-title">Resum de la ciutat</h2>
+        <p class="summary-card__intro" id="green-summary-intro">Carregant les dades…</p>
+      </div>
+      <p class="summary-card__headline" id="green-headline" role="status" aria-live="polite">
+        Carregant les dades…
+      </p>
+      <ul class="green-stats" id="green-stats" aria-label="Resum de verd públic de la ciutat"></ul>
+      <p class="control-note" id="green-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="green-map-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="green-map-title">Verd públic per barri i districte</h2>
+        <p class="summary-card__intro" id="green-map-intro">
+          Tria el nivell territorial i la mètrica. Passa el punter per sobre d’un territori o fes-hi
+          clic per veure’n els valors.
+        </p>
+      </div>
+
+      <div class="green-controls">
+        <div class="control-group">
+          <label class="timeline__label" for="green-level">Nivell territorial</label>
+          <select class="form-control" id="green-level">
+            <option value="barris" selected>Barris</option>
+            <option value="districtes">Districtes</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label class="timeline__label" for="green-metric">Mètrica</label>
+          <select class="form-control" id="green-metric">
+            <option value="green_m2_per_inhabitant" selected>m² per habitant</option>
+            <option value="green_m2_per_km2">m² per km²</option>
+            <option value="green_m2">Superfície (ha)</option>
+            <option value="green_spaces">Nombre d’espais</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="summary-card__headline" id="green-map-headline" role="status" aria-live="polite"></p>
+      <ul class="territory-metrics__legend" id="green-legend" aria-label="Llegenda del mapa"></ul>
+
+      <div class="territory-metrics__map-wrap">
+        <div
+          id="green-map"
+          class="territory-metrics__map"
+          aria-label="Mapa de verd públic per barris"
+        ></div>
+        <div class="timeline__tooltip territory-metrics__tooltip" id="green-tooltip" hidden></div>
+      </div>
+      <p class="control-note" id="green-map-status" role="status" aria-live="polite">
+        Carregant el mapa temàtic…
+      </p>
+
+      <details class="timeline__table-wrap">
+        <summary>Veure les dades en taula</summary>
+        <div id="green-table"></div>
+      </details>
+
+      <p class="method-note">
+        La superfície és l’àrea d’intersecció dels polígons del dataset de 2019 amb els límits
+        oficials de barris i districtes. Els parcs que creuen barris es reparteixen per àrea real.
+        El padró 2026 s’aplica com a denominador i no és una dada de 2019. Només s’inclouen espais
+        públics de més de 0,5 ha: queden fora jardins petits, verd privat i arbrat viari, de manera
+        que un barri pot sortir amb zero sense que no hi hagi verd. Els parcs fora de Barcelona
+        queden exclosos.
+      </p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="green-method-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="green-method-title">Què compta i què no</h2>
+      </div>
+      <ul class="summary-card__notes">
+        <li>
+          <strong>Verd públic inventariat:</strong> espais verds públics de més de 0,5 ha del
+          dataset municipal. No és tota la superfície verda de la ciutat.
+        </li>
+        <li>
+          <strong>Per habitant:</strong> <code>m² de verd / població</code> del barri. El resultat
+          és directament en m² per habitant.
+        </li>
+        <li>
+          <strong>Per km²:</strong> m² de verd / superfície del territori en km². Serveix per
+          comparar barris amb poblacions molt diferents.
+        </li>
+        <li>
+          <strong>Comparació amb arbrat:</strong> la taula i el tooltip inclouen també els arbres
+          per 1.000 habitants del darrer trimestre, però són dues capes diferents: verd públic
+          inventariat i arbrat municipal.
+        </li>
+        <li>
+          <strong>Límit important:</strong> un valor de zero vol dir que el dataset no hi registra
+          cap espai de més de 0,5 ha, no que el barri no tingui verd ni ombra.
+        </li>
+      </ul>
+      <p class="method-note" id="green-sources"></p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/green-app';
+</script>

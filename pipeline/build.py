@@ -927,6 +927,23 @@ def main() -> int:
             "`dades/pad_mdbas_2026.csv`"
         )
 
+    green_script = ROOT / "pipeline" / "build_green.py"
+    green_refs = ROOT / "dades" / "pev_parcs_od.gpkg"
+    if green_script.exists() and green_refs.exists() and population_ref.exists():
+        import build_green
+
+        rc = build_green.main(
+            ["--data-dir", str(out_dir), "--ref-dir", str(ROOT / "dades")]
+        )
+        if rc not in (0, None):
+            print(f"build_green failed with exit code {rc}", file=sys.stderr)
+            return rc
+    else:
+        print(
+            "Skipping green metrics: cal `pipeline/fetch_reference.py` per tenir "
+            "`dades/pev_parcs_od.gpkg`"
+        )
+
     replacements_script = ROOT / "pipeline" / "build_replacements.py"
     viari_raw = raw_dir / "viari"
     if replacements_script.exists() and viari_raw.exists() and any(viari_raw.glob("*.zip")):

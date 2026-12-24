@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.35"
+version: "1.36"
 created: 2026-12-17T21:06:00
-updated: 2026-12-24T16:38:00
+updated: 2026-12-25T00:21:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -463,8 +463,8 @@ AGENTS.md           # instruccions breus per a agents
 
 ### Fase 6 — Creuaments amb altres datasets i narratives
 
-- [ ] Prioritzar els creuaments de la secció 7.2 i començar pels acordats.
-- [ ] Incorporar els datasets creuats amb clau de barri/districte i validar les agregacions.
+- [x] Prioritzar els creuaments de la secció 7.2 i començar pels acordats. *(Iniciat amb «L’ombra que et pertoca», secció 49.)*
+- [ ] Incorporar els datasets creuats amb clau de barri/districte i validar les agregacions. *(Parcial: `espais-verds-publics` incorporat, secció 49; queda la resta de creuaments.)*
 - [ ] Implementar les narratives i les visualitzacions associades.
 - [x] Afegir classificació autòctona/exòtica si es decideix. *(Implementada a `/origen/`, secció 38.)*
 - [ ] Continuar la recerca de datasets segons el mandat permanent.
@@ -1375,6 +1375,21 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 49. «L’ombra que et pertoca»: verd públic de més de 0,5 ha per habitant (2026-12-25)
+
+> Secció afegida a la versió 1.36. Implementa el primer creuament de la Fase 6 (narrativa 1 de la secció 7.2) amb el dataset `espais-verds-publics` i el padró 2026.
+
+- **Dataset:** `espais-verds-publics` d’Open Data BCN (2019, CC BY 4.0), un GeoPackage amb 190 espais verds públics de més de 0,5 ha. 182 són dins de Barcelona i 8 queden exclosos (4 a l’Hospitalet, 2 a Sant Adrià de Besòs, 1 a El Prat i 1 a Santa Coloma). Incorporat a `pipeline/fetch_reference.py` com a `dades/pev_parcs_od.gpkg`.
+- **Pipeline:** nou `pipeline/build_green.py`, cridat des de `build.py` després de `build_territory_metrics.py`. Llegeix el GPKG i la cartografia oficial amb DuckDB spatial, transforma els barris a EPSG:25831, retalla els parcs per barri amb `ST_Intersection` i calcula l’àrea real; agrega per barri, districte i ciutat i creua amb la població del padró 2026.
+- **Sortida:** `public/data/green_metrics.json` (73 barris, 10 districtes) amb superfície de verd, nombre d’espais, m² per habitant i m² per km²; afegeix un bloc `green_metrics` a `quality_report.json`.
+- **Validació:** 73 barris i 10 districtes, codis coincidents amb `territory_metrics.json`, suma de districtes = suma de barris, àrea d’intersecció dins de l’àrea bruta dels parcs de Barcelona (4.493.771 m² de 4.503.120 m², diferència del 0,2 %), cap àrea negativa ni superior a l’àrea del barri i població positiva. `validation_ok: true`.
+- **Resultats 2026_3T/padró 2026:** 182 espais dins de Barcelona, 4.493.771 m² (449,4 ha), **2,60 m² per habitant** i 44.185 m²/km². Per barris, el màxim és Diagonal Mar i el Front Marítim del Poblenou (17,46 m²/hab), seguit d’el Poble-sec (16,85) i Pedralbes (15,70); 12 barris no tenen cap espai de més de 0,5 ha inventariat. Per districtes, Sants-Montjuïc lidera (4,63 m²/hab) i l’Eixample té el mínim (0,74).
+- **Web:** nova pàgina `/ombra/` («L’ombra que et pertoca», enllaçada al menú i al sitemap) amb resum de ciutat, mapa coroplètic de barris i districtes (selector de nivell i de quatre mètriques), tooltip, llegenda per quantils, taula accessible amb arbres per 1.000 habitants de context, i nota metodològica. Script `src/scripts/green-app.ts`, estils `src/styles/pages/ombra.css`.
+- **Documentació:** secció de verd públic a `/metodologia/`, atribució a `/credits/` i actualització del `README.md`.
+- **Caveats i proper pas:** només inclou espais públics de més de 0,5 ha del dataset de 2019; no és tota la superfície verda ni l’ombra dels arbres. El padró 2026 s’aplica com a denominador i no és una dada de 2019. Un zero indica que el dataset no hi registra cap espai de més de 0,5 ha, no que no hi hagi verd. Queda pendent el segon indicador de la narrativa, la proximitat/risc de `deficit-proximitat-espai-verd` (sis GPKG de 2018 per grups d’edat amb classificació `nRisc`, pendent d’interpretar i documentar).
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1413,3 +1428,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-24 15:50h:** Versió 1.33. Actualitzat el frontmatter (`version: "1.33"` i `updated: 2026-12-24T15:50:00`). Afegida la secció 46: rutes estàtiques `/especies/<slug>/` per a les 714 espècies reals, canonical amb base, Open Graph/Twitter, JSON-LD, `sitemap.xml`, `robots.txt`, `noindex` a la 404 i redirecció dels antics `?especie=`.
 - **2026-12-24 16:23h:** Versió 1.34. Actualitzat el frontmatter (`version: "1.34"` i `updated: 2026-12-24T16:23:00`). Afegida la secció 47: llista de revisió de duplicats (`pipeline/species_duplicates_review.md`), fusions aprovades del grup B a `species_synonyms.json`, dades i PMTiles regenerats (707 espècies), check i build validats (717 pàgines).
 - **2026-12-24 16:38h:** Versió 1.35. Actualitzat el frontmatter (`version: "1.35"` i `updated: 2026-12-24T16:38:00`). Afegida la secció 48: aplicació del grup A (34 fusions, 69 entrades a `species_synonyms.json`), ajustos de curadoria d'origen, dades i PMTiles regenerats (670 espècies), check i build validats (680 pàgines).
+- **2026-12-25 00:21h:** Versió 1.36. Actualitzat el frontmatter (`version: "1.36"` i `updated: 2026-12-25T00:21:00`). Afegida la secció 49: primera narrativa de la Fase 6 («L’ombra que et pertoca»), descàrrega d’`espais-verds-publics` a `fetch_reference.py`, `build_green.py` amb intersecció espacial i padró 2026, `green_metrics.json`, pàgina `/ombra/` amb mapa i taula, i documentació a metodologia, crèdits i README.

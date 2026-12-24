@@ -4,6 +4,7 @@
 Currently downloads:
 - Official administrative units polygon layer (barris, districtes, etc.)
 - Local-interest trees dataset (JSON)
+- Public green spaces larger than 0.5 ha (GPKG)
 """
 
 from __future__ import annotations
@@ -246,7 +247,21 @@ def main() -> int:
         "size": len(population_bytes),
     }
 
-    # 4. Monumental trees in the Barcelonès from the Catalan Wikipedia list.
+    # 4. Public green spaces larger than 0.5 ha (2019, GeoPackage).
+    resources = package_resources("espais-verds-publics", session)
+    resource = find_resource(resources, "2019_pev_parcs_od.gpkg")
+    green_bytes = download_bytes(resource["url"], session)
+    green_path = REF_DIR / "pev_parcs_od.gpkg"
+    pending[green_path] = green_bytes
+    manifest["files"]["pev_parcs_od.gpkg"] = {
+        "source": resource["url"],
+        "resource_name": resource["name"],
+        "size": len(green_bytes),
+        "license": "CC BY 4.0",
+        "source_year": 2019,
+    }
+
+    # 5. Monumental trees in the Barcelonès from the Catalan Wikipedia list.
     #    There is no official downloadable dataset from the Generalitat; the
     #    Wikipedia list is the most complete structured source (CC BY-SA).
     wiki = fetch_wiki_barcelones(session)
@@ -266,6 +281,7 @@ def main() -> int:
     print(f"Saved {polygons_path.relative_to(ROOT)} ({len(polygon_bytes)} bytes)")
     print(f"Saved {local_trees_path.relative_to(ROOT)} ({len(local_trees_bytes)} bytes)")
     print(f"Saved {population_path.relative_to(ROOT)} ({len(population_bytes)} bytes)")
+    print(f"Saved {green_path.relative_to(ROOT)} ({len(green_bytes)} bytes)")
     print(
         f"Saved {wiki_path.relative_to(ROOT)} "
         f"({len(wiki_text.encode('utf-8'))} bytes, {len(wiki['trees'])} trees)"

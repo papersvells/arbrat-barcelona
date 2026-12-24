@@ -48,6 +48,11 @@ import { withBase } from '../config/paths';
             amb referència 2026-01-01.
           </li>
           <li>
+            <strong>Espais verds públics de més de 0,5 ha</strong> (2019) per barri i districte, amb
+            llicència CC BY 4.0. Es creuen amb la cartografia oficial per calcular la superfície de
+            verd públic per habitant a la pàgina <a href={withBase('ombra/')}>Verd públic</a>.
+          </li>
+          <li>
             <strong>Arbres d’interès local</strong> i altres dades de referència del repositori que
             encara no s’utilitzen en aquesta versió de la web.
           </li>
@@ -217,6 +222,37 @@ import { withBase } from '../config/paths';
         </ul>
       </section>
 
+      <section class="page-section" aria-labelledby="verd-public">
+        <h2 class="page-section__title" id="verd-public">Verd públic per habitant</h2>
+        <p>
+          A la pàgina <a href={withBase('ombra/')}>Verd públic</a> es calcula la superfície
+          d’espais verds públics de més de 0,5 ha per barri i districte. El dataset municipal de
+          2019 (190 espais, dels quals 182 són dins de Barcelona) es retalla contra els polígons
+          oficials de barris en EPSG:25831, de manera que els parcs que creuen barris es reparteixen
+          per àrea real.
+        </p>
+        <ul>
+          <li><strong>Verd públic per habitant</strong> = m² d’espai verd / població del barri.</li>
+          <li><strong>Verd públic per km²</strong> = m² d’espai verd / superfície del territori en km².</li>
+          <li>
+            Amb les dades actuals, la ciutat té 4.493.771 m² de verd públic inventariat (449,4 ha),
+            2,60 m² per habitant i 44.185 m² per km². Dotze barris no tenen cap espai de més de
+            0,5 ha inventariat.
+          </li>
+          <li>
+            Els 8 espais situats fora de Barcelona queden exclosos. El padró 2026 s’aplica com a
+            denominador i no és una dada de 2019.
+          </li>
+        </ul>
+        <p>
+          Aquesta mètrica no és literalment l’ombra dels arbres ni tota la superfície verda de la
+          ciutat: només inclou espais públics de més de 0,5 ha del dataset de 2019. Queden fora
+          jardins petits, verd privat i arbrat viari; per això un barri pot sortir amb zero sense
+          que no hi hagi verd. La comparació amb els arbres per 1.000 habitants es mostra com a
+          context, però són dues capes diferents.
+        </p>
+      </section>
+
       <section class="page-section" aria-labelledby="plantacio">
         <h2 class="page-section__title" id="plantacio">Any de plantació i edat estimada</h2>
         <p>
@@ -306,6 +342,7 @@ import { withBase } from '../config/paths';
           <li>Les dates de plantació són incompletes i algunes poden ser imprecises.</li>
           <li>La classificació per origen cobreix les espècies més abundants; la resta queda com a desconeguda.</li>
           <li>Els índexs de diversitat depenen de la mida de la mostra i no s’ha aplicat rarefacció.</li>
+          <li>El verd públic només inclou espais de més de 0,5 ha del dataset de 2019; no és tota la superfície verda ni l’ombra dels arbres.</li>
           <li>No s’interpolen dades ni es converteixen els buits en zero.</li>
         </ul>
       </section>
@@ -320,12 +357,13 @@ import { withBase } from '../config/paths';
         </p>
         <ul>
           <li><code>pipeline/fetch.py</code>: descàrrega dels inventaris trimestrals.</li>
-          <li><code>pipeline/fetch_reference.py</code>: cartografia, padró i arbres d’interès local.</li>
+          <li><code>pipeline/fetch_reference.py</code>: cartografia, padró, arbres d’interès local i espais verds públics.</li>
           <li><code>pipeline/build.py</code>: agregats, normalització i validació.</li>
           <li><code>pipeline/build_origin.py</code>: classificació per origen a partir de la curadoria.</li>
           <li><code>pipeline/build_diversity.py</code>: índexs de Shannon i Simpson i concentració per ciutat i districte.</li>
           <li><code>pipeline/build_tiles.py</code>: PMTiles del mapa.</li>
           <li><code>pipeline/build_territory_metrics.py</code>: ràtios i cartografia web.</li>
+          <li><code>pipeline/build_green.py</code>: intersecció dels espais verds públics amb els barris i ràtios de verd per habitant.</li>
           <li>
             <code>pipeline/build_replacements.py</code>: substitucions inferides per ubicació i
             validació de la mostra (<code>pipeline/replacement_validation.json</code>).

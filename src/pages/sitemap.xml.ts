@@ -7,6 +7,7 @@ const FIXED_PATHS = [
   'arbres-notables/',
   'especies/',
   'origen/',
+  'ombra/',
   'diversitat/',
   'substitucions/',
   'que-es/',
