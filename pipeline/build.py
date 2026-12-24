@@ -14,6 +14,7 @@ import json
 import math
 import re
 import sys
+import tempfile
 import unicodedata
 import zipfile
 from collections import Counter, defaultdict
@@ -25,6 +26,19 @@ from coords import valid_lat_lon
 ROOT = Path(__file__).resolve().parent.parent
 SCOPES = ("viari", "zona", "parcs")
 SCOPE_LABELS = {"viari": "Viari", "zona": "Zona", "parcs": "Parcs"}
+MINIMAL_FIELDS = (
+    "codi",
+    "codi_barri",
+    "codi_districte",
+    "nom_barri",
+    "nom_districte",
+    "scientific",
+    "catalan",
+    "castella",
+    "data_plantacio",
+    "lat",
+    "lon",
+)
 DEFAULT_SYNONYMS_PATH = ROOT / "pipeline" / "species_synonyms.json"
 DEFAULT_MARKERS_PATH = ROOT / "pipeline" / "species_markers.json"
 DEFAULT_POLYGONS_PATH = ROOT / "dades" / "unitats_admin_poligons.json"
@@ -196,6 +210,12 @@ def canonical_fields(row: dict) -> dict:
     }
 
 
+def iter_minimal_rows(path: Path):
+    with path.open(encoding="utf-8", newline="") as handle:
+        for values in csv.reader(handle, delimiter="\t"):
+            yield dict(zip(MINIMAL_FIELDS, values))
+
+
 def species_key(fields: dict, synonyms: dict[str, str]) -> tuple[str, str]:
     scientific = normalize_scientific(clean_taxon_name(fields["scientific"]))
     catalan = clean_taxon_name(fields["catalan"])
@@ -362,27 +382,37 @@ def main() -> int:
 
     # Pass 1: territory mapping by codi from snapshots that carry barri/districte.
     # Els fitxers anteriors al 2021 no tenen aquestes columnes i es poden saltar.
+    # De la resta es desa una fila mínima en TSV temporal perquè la Pass 2 no
+    # hagi de tornar a descomprimir i parsejar els mateixos CSV.
+    temp_dir_handle = tempfile.TemporaryDirectory(prefix="arbrat-build-")
+    temp_dir = Path(temp_dir_handle.name)
+    temp_files: dict[tuple[str, str], Path] = {}
     codi_territory: dict[str, tuple[str, str]] = {}
     print("Pass 1: mapping codi -> territory")
     for scope, quarter, path in files:
         columns = set(zip_columns(path))
         if not (columns & {"codi_barri", "CODI_BARRI", "codi_districte", "CODI_DISTRICTE"}):
             continue
-        for row in iter_zip_rows(path):
-            fields = canonical_fields(row)
-            codi = fields["codi"]
-            cb, cd = fields["codi_barri"], fields["codi_districte"]
-            if not codi or not (cb or cd):
-                continue
-            existing = codi_territory.get(codi)
-            if existing is None:
-                codi_territory[codi] = (cb, cd)
-            elif (cb and cd) and not (existing[0] and existing[1]):
-                codi_territory[codi] = (cb, cd)
-            elif cb and not existing[0]:
-                codi_territory[codi] = (cb, existing[1])
-            elif cd and not existing[1]:
-                codi_territory[codi] = (existing[0], cd)
+        temp_path = temp_dir / f"{scope}_{quarter}.tsv"
+        temp_files[(scope, quarter)] = temp_path
+        with temp_path.open("w", encoding="utf-8", newline="") as temp_handle:
+            writer = csv.writer(temp_handle, delimiter="\t", lineterminator="\n")
+            for row in iter_zip_rows(path):
+                fields = canonical_fields(row)
+                writer.writerow([fields[name] for name in MINIMAL_FIELDS])
+                codi = fields["codi"]
+                cb, cd = fields["codi_barri"], fields["codi_districte"]
+                if not codi or not (cb or cd):
+                    continue
+                existing = codi_territory.get(codi)
+                if existing is None:
+                    codi_territory[codi] = (cb, cd)
+                elif (cb and cd) and not (existing[0] and existing[1]):
+                    codi_territory[codi] = (cb, cd)
+                elif cb and not existing[0]:
+                    codi_territory[codi] = (cb, existing[1])
+                elif cd and not existing[1]:
+                    codi_territory[codi] = (existing[0], cd)
     print(f"  {len(codi_territory)} codis with territory")
 
     scope_counts: dict[tuple[str, str], int] = Counter()
@@ -407,10 +437,15 @@ def main() -> int:
         file_schema = detect_schema(zip_columns(path))
         spatial_checks = 0
         spatial_cache: dict[tuple[str, str], tuple[str, str] | None] = {}
-        for row in iter_zip_rows(path):
+        temp_path = temp_files.get((scope, quarter))
+        row_source = (
+            iter_minimal_rows(temp_path)
+            if temp_path is not None
+            else (canonical_fields(row) for row in iter_zip_rows(path))
+        )
+        for fields in row_source:
             rows_read += 1
             schema_counts[file_schema] += 1
-            fields = canonical_fields(row)
             key, _ = species_key(fields, synonyms)
             if key == "desconeguda":
                 missing_species += 1
@@ -498,6 +533,8 @@ def main() -> int:
             }
         )
         print(f"  {scope:5s} {quarter}: {rows_read:,} rows (schema {file_schema})")
+
+    temp_dir_handle.cleanup()
 
     out_dir.mkdir(parents=True, exist_ok=True)
 
