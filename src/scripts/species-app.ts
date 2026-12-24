@@ -156,6 +156,7 @@ async function initSpeciesPage() {
   let matches: SearchEntry[] = [];
   let activeIndex = -1;
   let activeKey: string | null = null;
+  let activeChart: { values: Value[]; quarters: string[]; name: string } | null = null;
   let cityTotal = 0;
   let territoryRequested = false;
 
@@ -382,6 +383,7 @@ async function initSpeciesPage() {
     if (!speciesData) return;
     const entry = Object.hasOwn(speciesData.species, key) ? speciesData.species[key] : undefined;
     if (!entry) {
+      activeChart = null;
       profile.hidden = true;
       setNote('Aquesta espècie no existeix a les dades.');
       return;
@@ -442,6 +444,7 @@ async function initSpeciesPage() {
       )
       .join('');
 
+    activeChart = { values: totalValues, quarters, name };
     renderChart(totalValues, quarters, name);
     if (chartNote) {
       chartNote.textContent =
@@ -607,6 +610,7 @@ async function initSpeciesPage() {
 
   const clearSelection = () => {
     activeKey = null;
+    activeChart = null;
     input.value = '';
     if (clearButton) clearButton.hidden = true;
     profile.hidden = true;
@@ -651,7 +655,9 @@ async function initSpeciesPage() {
   window.addEventListener('resize', () => {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
-      if (activeKey) renderProfile(activeKey);
+      if (activeKey && activeChart) {
+        renderChart(activeChart.values, activeChart.quarters, activeChart.name);
+      }
     }, 150);
   });
 

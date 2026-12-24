@@ -321,7 +321,6 @@ async function initRanking() {
           tooltip.style.top = `${Math.max(4, top)}px`;
         };
         circle.addEventListener('pointermove', show);
-        circle.addEventListener('pointerenter', show);
         circle.addEventListener('pointerleave', () => {
           tooltip.hidden = true;
         });
@@ -340,6 +339,9 @@ async function initRanking() {
       .join('');
     return `<h4 class="ranking__chart-title">Dades del scatter</h4><div class="timeline-table-wrap"><table class="timeline-table"><caption class="visually-hidden">Espècies amb ${MIN_BASELINE} exemplars o més a l’inici ordenades per variació absoluta</caption><thead><tr><th scope="col">Espècie</th><th scope="col">${escapeHtml(quarterLabel(startQuarter))}</th><th scope="col">${escapeHtml(quarterLabel(endQuarter))}</th><th scope="col">Variació</th><th scope="col">%</th></tr></thead><tbody>${tableRows}</tbody></table></div>`;
   };
+
+  let scatterState: { candidates: Candidate[]; startQuarter: string; endQuarter: string } | null =
+    null;
 
   const render = () => {
     if (!speciesData || !scopeData) return;
@@ -387,6 +389,8 @@ async function initRanking() {
         isNew: startValue === 0 && endValue > 0,
       });
     }
+
+    scatterState = { candidates, startQuarter, endQuarter };
 
     const eligible =
       criterion === 'relative'
@@ -505,7 +509,11 @@ async function initRanking() {
   let resizeTimer: number | undefined;
   window.addEventListener('resize', () => {
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(render, 150);
+    resizeTimer = window.setTimeout(() => {
+      if (!scatterState) return;
+      const { candidates, startQuarter, endQuarter } = scatterState;
+      tableContainer.innerHTML = renderScatter(candidates, endQuarter, startQuarter);
+    }, 150);
   });
 
   try {

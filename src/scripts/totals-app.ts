@@ -128,7 +128,6 @@ async function initTotals() {
     if (!points.length) {
       chartContainer.innerHTML =
         '<p class="timeline__empty">No hi ha cap trimestre amb dades de l’arbrat viari.</p>';
-      renderTable([]);
       return;
     }
 
@@ -249,14 +248,13 @@ async function initTotals() {
         tooltip.hidden = true;
       });
     }
-
-    renderTable(points);
   };
 
   try {
     const data = await loadScopeData<ScopeData>();
     const points = buildPoints(data);
     renderSummary(points);
+    renderTable(points);
     renderChart(points);
 
     let resizeTimer: number | undefined;

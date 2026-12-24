@@ -344,7 +344,7 @@ async function initTimeline() {
     tableContainer.innerHTML = `<div class="timeline-table-wrap"><table class="timeline-table"><caption class="visually-hidden">Evolució per trimestre i espècie (${escapeHtml(METRIC_LABELS[metric])})</caption><thead><tr><th scope="col">Trimestre</th>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`;
   };
 
-  const renderChart = () => {
+  const renderChart = (updateTable = true) => {
     if (!speciesData || !scopeData) return;
     const metric = metricSelect.value as Metric;
     const scope = scopeSelect.value as ScopeKey;
@@ -353,7 +353,7 @@ async function initTimeline() {
     if (!selected.length) {
       chartContainer.innerHTML =
         '<p class="timeline__empty">Selecciona alguna espècie per veure’n l’evolució.</p>';
-      renderTable([], [], scope, metric);
+      if (updateTable) renderTable([], [], scope, metric);
       return;
     }
 
@@ -369,7 +369,7 @@ async function initTimeline() {
     if (!allValues.length) {
       const suffix = getTerritorySelection() ? ' i territori' : '';
       chartContainer.innerHTML = `<p class="timeline__empty">No hi ha dades per a aquesta selecció, àmbit${suffix}.</p>`;
-      renderTable(quarters, selected, scope, metric);
+      if (updateTable) renderTable(quarters, selected, scope, metric);
       return;
     }
 
@@ -501,11 +501,11 @@ async function initTimeline() {
       });
     }
 
-    renderTable(quarters, selected, scope, metric);
+    if (updateTable) renderTable(quarters, selected, scope, metric);
   };
 
-  metricSelect.addEventListener('change', renderChart);
-  scopeSelect.addEventListener('change', renderChart);
+  metricSelect.addEventListener('change', () => renderChart());
+  scopeSelect.addEventListener('change', () => renderChart());
   input.addEventListener('input', updateSearch);
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
@@ -523,7 +523,7 @@ async function initTimeline() {
   let resizeTimer: number | undefined;
   window.addEventListener('resize', () => {
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(renderChart, 150);
+    resizeTimer = window.setTimeout(() => renderChart(false), 150);
   });
 
   document.addEventListener('territorychange', async () => {

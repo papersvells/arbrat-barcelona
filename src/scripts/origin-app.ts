@@ -272,7 +272,12 @@ async function init() {
     renderRows(true);
   };
 
-  searchInput?.addEventListener('input', applyFilters);
+  let filterTimer: number | undefined;
+  const scheduleFilters = () => {
+    window.clearTimeout(filterTimer);
+    filterTimer = window.setTimeout(applyFilters, 150);
+  };
+  searchInput?.addEventListener('input', scheduleFilters);
   originFilter?.addEventListener('change', applyFilters);
   invasiveFilter?.addEventListener('change', applyFilters);
   moreButton?.addEventListener('click', () => renderRows(false));

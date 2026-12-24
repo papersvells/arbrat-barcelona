@@ -563,11 +563,17 @@ async function initNotablesPage() {
     }
   };
 
-  searchInput?.addEventListener('input', applyFilters);
+  let filterTimer: number | undefined;
+  const scheduleFilters = () => {
+    window.clearTimeout(filterTimer);
+    filterTimer = window.setTimeout(applyFilters, 150);
+  };
+  searchInput?.addEventListener('input', scheduleFilters);
   districtSelect?.addEventListener('change', applyFilters);
   protectionSelect?.addEventListener('change', applyFilters);
   sourceSelect?.addEventListener('change', applyFilters);
   resetButton?.addEventListener('click', () => {
+    window.clearTimeout(filterTimer);
     if (searchInput) searchInput.value = '';
     if (districtSelect) districtSelect.value = '';
     if (protectionSelect) protectionSelect.value = '';
