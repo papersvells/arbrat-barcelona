@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,12 +26,10 @@ try {
   email = git(['config', 'user.email'], root) || email;
 } catch {}
 
-const workDir = join(tmpdir(), `arbrat-pages-${Date.now()}`);
-mkdirSync(workDir, { recursive: true });
-cpSync(dist, workDir, { recursive: true });
-
+const workDir = mkdtempSync(join(tmpdir(), 'arbrat-pages-'));
 const run = (args) => execFileSync('git', args, { cwd: workDir, stdio: 'inherit' });
 try {
+  cpSync(dist, workDir, { recursive: true });
   run(['init', '-b', 'gh-pages']);
   run(['config', 'user.name', name]);
   run(['config', 'user.email', email]);
