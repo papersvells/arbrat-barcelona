@@ -120,7 +120,7 @@ def parse_planting_year(raw: str, max_year: int) -> int | None:
 
 
 def parse_quarter(quarter: str) -> tuple[int, int]:
-    match = re.match(r"^(\d{4})_(\d)T$", quarter)
+    match = re.match(r"^(\d{4})_([1-4])T$", quarter)
     if not match:
         return (9999, 9)
     return (int(match.group(1)), int(match.group(2)))
@@ -325,7 +325,7 @@ def main() -> int:
             continue
         for path in sorted(scope_dir.glob("*.zip")):
             quarter = path.stem
-            if not re.match(r"^\d{4}_\dT$", quarter):
+            if not re.match(r"^\d{4}_[1-4]T$", quarter):
                 continue
             if quarter_filter and quarter not in quarter_filter:
                 continue

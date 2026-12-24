@@ -12,6 +12,7 @@ confidence level. See arbrat-roadmap.md section 6.7.
 from __future__ import annotations
 
 import argparse
+import calendar
 import json
 import math
 import random
@@ -48,7 +49,8 @@ def parse_iso_date(raw: str) -> date | None:
 def quarter_end_date(quarter: str) -> date:
     year, q = base.parse_quarter(quarter)
     month = q * 3
-    return date(year, month, 28)
+    last_day = calendar.monthrange(year, month)[1]
+    return date(year, month, last_day)
 
 
 def norm_address(value: str) -> str:
@@ -102,7 +104,9 @@ def load_quarter(raw_dir: Path, quarter: str, synonyms: dict[str, str]) -> dict[
 
 def load_quarters(raw_dir: Path, synonyms: dict[str, str]) -> tuple[list[str], dict[str, dict[str, dict]]]:
     quarters = sorted(
-        p.stem for p in (raw_dir / "viari").glob("*.zip") if re.match(r"^\d{4}_\dT$", p.stem)
+        p.stem
+        for p in (raw_dir / "viari").glob("*.zip")
+        if re.match(r"^\d{4}_[1-4]T$", p.stem)
     )
     data: dict[str, dict[str, dict]] = {}
     for quarter in quarters:
@@ -131,8 +135,8 @@ def code_stability(quarters: list[str], data: dict[str, dict[str, dict]]) -> lis
                 "current_codes": len(b),
                 "retained": n,
                 "retention_rate": round(n / len(a), 4) if a else 0.0,
-                "displacement_p50_m": round(disps[n // 2], 2) if n else None,
-                "displacement_p95_m": round(disps[int(n * 0.95)], 2) if n else None,
+                "displacement_p50_m": round(disps[(n - 1) // 2], 2) if n else None,
+                "displacement_p95_m": round(disps[math.ceil(n * 0.95) - 1], 2) if n else None,
                 "displacement_max_m": round(disps[-1], 2) if n else None,
                 "moved_over_1m": moved,
             }

@@ -53,7 +53,7 @@ def available_quarters(raw_dir: Path, scopes: tuple[str, ...]) -> dict[str, set[
         quarters: set[str] = set()
         if scope_dir.exists():
             for path in scope_dir.glob("*.zip"):
-                if re.match(r"^\d{4}_\dT$", path.stem):
+                if re.match(r"^\d{4}_[1-4]T$", path.stem):
                     quarters.add(path.stem)
         result[scope] = quarters
     return result

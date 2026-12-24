@@ -25,7 +25,7 @@ DATASETS = {
     "zona": {"package": "arbrat-zona", "label": "Arbrat zona"},
     "parcs": {"package": "arbrat-parcs", "label": "Arbrat parcs"},
 }
-QUARTER_RE = re.compile(r"^(\d{4})_(\d)T.*\.csv\.zip$", re.IGNORECASE)
+QUARTER_RE = re.compile(r"^(\d{4})_([1-4])T.*\.csv\.zip$", re.IGNORECASE)
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data-raw"
 

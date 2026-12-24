@@ -137,7 +137,7 @@ def load_inventory(raw_dir: Path, out_dir: Path, quarter: str | None):
     if not viari_dir.exists():
         return None, []
     quarters = sorted(
-        (p.stem for p in viari_dir.glob("*.zip") if re.match(r"^\d{4}_\dT$", p.stem)),
+        (p.stem for p in viari_dir.glob("*.zip") if re.match(r"^\d{4}_[1-4]T$", p.stem)),
         key=lambda q: (int(q[:4]), int(q[5])),
     )
     if not quarters:
