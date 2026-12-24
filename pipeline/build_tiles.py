@@ -34,6 +34,7 @@ from build import (
     parse_quarter,
     pick,
 )
+from coords import valid_lat_lon
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_RAW_DIR = ROOT / "data-raw"
@@ -154,7 +155,7 @@ def build_ndjson(
                     lon = float(fields["lon"])
                 except (TypeError, ValueError):
                     continue
-                if not (lat == lat and lon == lon) or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                if not valid_lat_lon(lat, lon):
                     continue
                 codi = (fields["codi"] or "").strip()
                 if not codi:

@@ -376,7 +376,9 @@ async function initNotablesPage() {
     const inv = tree.inventari;
     if (inv?.categoria) addFact(facts, 'Categoria a l’inventari', inv.categoria);
     if (inv?.data_plantacio) addFact(facts, 'Data de plantació declarada', inv.data_plantacio);
-    addFact(facts, 'Coordenades', `${tree.lat.toFixed(6)}, ${tree.lon.toFixed(6)}`);
+    if (Number.isFinite(tree.lat) && Number.isFinite(tree.lon)) {
+      addFact(facts, 'Coordenades', `${tree.lat.toFixed(6)}, ${tree.lon.toFixed(6)}`);
+    }
     detail.appendChild(facts);
 
     if (tree.fotos?.length > 1) {

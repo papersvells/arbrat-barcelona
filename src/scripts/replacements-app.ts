@@ -422,10 +422,16 @@ function renderMap() {
   source.setData({
     type: 'FeatureCollection',
     features: filtered
-      .filter((c) => c.lat != null && c.lon != null)
+      .filter(
+        (c): c is CaseItem & { lat: number; lon: number } =>
+          typeof c.lat === 'number' &&
+          Number.isFinite(c.lat) &&
+          typeof c.lon === 'number' &&
+          Number.isFinite(c.lon),
+      )
       .map((c) => ({
         type: 'Feature',
-        geometry: { type: 'Point', coordinates: [c.lon!, c.lat!] },
+        geometry: { type: 'Point', coordinates: [c.lon, c.lat] },
         properties: {
           id: c.id,
           old_species: c.old_species,

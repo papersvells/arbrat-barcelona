@@ -11,6 +11,7 @@ import argparse
 import csv
 import io
 import json
+import math
 import re
 import sys
 import unicodedata
@@ -18,6 +19,8 @@ import zipfile
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
+
+from coords import valid_lat_lon
 
 ROOT = Path(__file__).resolve().parent.parent
 SCOPES = ("viari", "zona", "parcs")
@@ -235,7 +238,7 @@ def read_territory_from_geojson(path: Path):
             continue
         prepared = []
         for polygon in polygons:
-            if not polygon:
+            if not polygon or not polygon[0]:
                 continue
             outer = polygon[0]
             holes = polygon[1:]
@@ -452,9 +455,9 @@ def main() -> int:
                     try:
                         lat = float(fields["lat"])
                         lon = float(fields["lon"])
-                    except ValueError:
+                    except (TypeError, ValueError):
                         lat = lon = None
-                    if lat is not None and lon is not None:
+                    if valid_lat_lon(lat, lon):
                         cache_key = (f"{lat:.6f}", f"{lon:.6f}")
                         if cache_key not in spatial_cache:
                             found = point_in_barri(lon, lat, barris)

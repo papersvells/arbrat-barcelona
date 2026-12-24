@@ -75,6 +75,16 @@ def load_quarter(raw_dir: Path, quarter: str, synonyms: dict[str, str]) -> dict[
             y = float(fields["y"])
         except (TypeError, ValueError):
             continue
+        if not (math.isfinite(x) and math.isfinite(y)):
+            continue
+        lat = lon = None
+        try:
+            cand_lat = float(fields["lat"])
+            cand_lon = float(fields["lon"])
+            if base.valid_lat_lon(cand_lat, cand_lon):
+                lat, lon = cand_lat, cand_lon
+        except (TypeError, ValueError):
+            pass
         key, scientific = base.species_key(fields, synonyms)
         catalan = base.clean_taxon_name(fields["catalan"]) or scientific
         if catalan.lower().startswith("eliminar") or key == "desconeguda":
@@ -86,8 +96,8 @@ def load_quarter(raw_dir: Path, quarter: str, synonyms: dict[str, str]) -> dict[
         records[code] = {
             "x": x,
             "y": y,
-            "lat": fields["lat"],
-            "lon": fields["lon"],
+            "lat": lat,
+            "lon": lon,
             "species_key": key,
             "species_id": scientific,
             "species": catalan,
@@ -289,8 +299,8 @@ def detect_cases(
         if confidence == "mitjana" and address_conflict:
             confidence = "baixa"
 
-        lat = new["lat"] or old["lat"]
-        lon = new["lon"] or old["lon"]
+        lat = new["lat"] if new["lat"] is not None else old["lat"]
+        lon = new["lon"] if new["lon"] is not None else old["lon"]
         out.append(
             {
                 "id": f"{old_q}-{cand['old_code']}-{new_q}-{cand['new_code']}",
@@ -309,8 +319,8 @@ def detect_cases(
                 "old_address": old["address"],
                 "new_address": new["address"],
                 "barri": new["barri_name"] or old["barri_name"],
-                "lat": float(lat) if lat else None,
-                "lon": float(lon) if lon else None,
+                "lat": lat,
+                "lon": lon,
                 "new_planting_date": new["planting"] if planting_date else None,
                 "flags": flags,
             }

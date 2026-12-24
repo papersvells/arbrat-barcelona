@@ -179,7 +179,9 @@ def main() -> int:
     archive_path = REF_DIR / "unitats-admin.zip"
     archive_path.write_bytes(archive_bytes)
     with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
-        json_names = [n for n in archive.namelist() if n.endswith(".json")]
+        json_names = [n for n in archive.namelist() if n.lower().endswith(".json")]
+        if not json_names:
+            raise RuntimeError("No JSON found in unitats-admin.zip")
         polygon_name = next(
             (n for n in json_names if "POLIGONS" in n.upper()), json_names[0]
         )

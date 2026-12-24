@@ -30,6 +30,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
 
+from coords import valid_lat_lon
+
 ROOT = Path(__file__).resolve().parent.parent
 MUNICIPAL_DATASET_URL = (
     "https://opendata-ajuntament.barcelona.cat/data/ca/dataset/arbres-interes-local"
@@ -101,10 +103,14 @@ def to_float(value) -> float | None:
     if value is None:
         return None
     if isinstance(value, (int, float)):
-        return float(value)
-    cleaned = str(value).replace(",", ".").strip()
-    match = re.search(r"-?\d+(?:\.\d+)?", cleaned)
-    return float(match.group(0)) if match else None
+        result = float(value)
+    else:
+        cleaned = str(value).replace(",", ".").strip()
+        match = re.search(r"-?\d+(?:\.\d+)?", cleaned)
+        if not match:
+            return None
+        result = float(match.group(0))
+    return result if math.isfinite(result) else None
 
 
 def pick_values(record: dict) -> dict:
@@ -168,7 +174,7 @@ def load_inventory(raw_dir: Path, out_dir: Path, quarter: str | None):
 
                 lat = to_float(pick(row, "latitud", "LATITUD_WGS84"))
                 lon = to_float(pick(row, "longitud", "LONGITUD_WGS84"))
-                if lat is None or lon is None:
+                if not valid_lat_lon(lat, lon):
                     continue
                 scientific = pick(row, "cat_nom_cientific", "nom_cientific", "NOM_CIENTIFIC")
                 catalan = pick(row, "cat_nom_catala", "nom_catala", "NOM_CATALA")
@@ -235,7 +241,7 @@ def municipal_records(ref_dir: Path, species_catalan: dict[str, str]) -> list[di
         address = (record.get("addresses") or [{}])[0]
         coords = record.get("geo_epgs_4326_latlon") or {}
         lat, lon = to_float(coords.get("lat")), to_float(coords.get("lon"))
-        if lat is None or lon is None:
+        if not valid_lat_lon(lat, lon):
             continue
         scientific = normalize_whitespace(str(values.get("nom-llati") or ""))
         scientific_key = clean_species_scientific(scientific)
@@ -317,7 +323,7 @@ def wiki_records(ref_dir: Path, species_catalan: dict[str, str]) -> list[dict]:
     records = []
     for tree in raw.get("trees") or []:
         lat, lon = to_float(tree.get("lat")), to_float(tree.get("lon"))
-        if lat is None or lon is None:
+        if not valid_lat_lon(lat, lon):
             continue
         scientific = normalize_whitespace(tree.get("especie") or "")
         photos = []
@@ -390,14 +396,18 @@ def curated_records(path: Path) -> list[dict]:
     raw = json.loads(path.read_text(encoding="utf-8"))
     records = []
     for item in raw:
+        lat = to_float(item.get("lat"))
+        lon = to_float(item.get("lon"))
+        if not valid_lat_lon(lat, lon):
+            continue
         records.append(
             {
                 "id": item.get("id") or f"cur-{slugify(item.get('nom', 'arbre'))}",
                 "nom": item.get("nom", ""),
                 "cientific": item.get("especie_scientific", ""),
                 "catala": item.get("especie_catala", ""),
-                "lat": float(item["lat"]),
-                "lon": float(item["lon"]),
+                "lat": lat,
+                "lon": lon,
                 "adreca": item.get("adreca", ""),
                 "barri": item.get("barri", ""),
                 "districte": item.get("districte", ""),
