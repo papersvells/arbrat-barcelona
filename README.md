@@ -7,29 +7,33 @@ Web estàtica interactiva sobre l'evolució de l'arbrat de Barcelona (2018–202
 
 ## Estat actual
 
-Fase 1A completada: el pipeline descarrega els tres inventaris, normalitza les dades i genera els agregats a `public/data/` amb validació automàtica.
+Web publicada a **https://papersvells.github.io/arbrat-barcelona/** (branca `gh-pages`).
 
-Mapa real amb MapLibre GL JS sobre CARTO Positron i arbres en PMTiles generats a partir de l'inventari real (últim trimestre comú, 2026_3T: 222.272 arbres). El mapa té límits de zoom i de límit municipal, arbres clicables amb fitxa, botó d'ubicació local (la posició no surt del dispositiu), cercador d'adreces (carrer i número), també al mòbil, i filtre per espècie per mostrar només els punts d'una espècie.
+Fases 0–5 completades (amb els elements marcats fora d'objectiu a la secció 37 del roadmap) i primers creuaments de la Fase 6 en marxa. El pipeline descarrega els tres inventaris, normalitza les dades i genera els agregats a `public/data/` amb validació automàtica. El frontend és Astro + TypeScript + SVG propi amb MapLibre GL JS i PMTiles.
 
-La pàgina `/especies/` ofereix un cercador d'espècies i una fitxa amb evolució, quota, rànquing, àmbits, districtes i barris on és més abundant, any de plantació declarat i edat estimada, amb enllaç directe al mapa filtrat. Cada espècie real té una URL estàtica pròpia `/especies/<slug>/` (generada al build a partir de `public/data/`; si falten les dades, el build genera només les pàgines fixes) i s'hi inclou `sitemap.xml`, `robots.txt` i canonical.
+### Pàgines
 
-La pàgina `/origen/` classifica les espècies per origen (autòctones de la conca mediterrània, exòtiques, híbrides o cultivars) i marca les espècies exòtiques invasores segons el catàleg estatal, amb gràfic d'evolució i taula filtrable.
+- `/` — mapa interactiu de l'últim trimestre comú (2026_3T: 222.272 exemplars) en PMTiles, amb fitxa de l'arbre, ubicació local (la posició no surt del dispositiu), cerca d'adreces i filtre per espècie; secció de dades amb filtre territorial per districte i barri, gràfic resum del total viari, distribució per espècies, tendències, guanyadors i perdedors (rànquing i scatter), mapa coroplètic d'arbres per 1.000 habitants i per km² i timeline per espècie i àmbit (nombre d'exemplars, quota i índex 2018 = 100), amb el tall metodològic del 23/03/2021 marcat.
+- `/especies/` i `/especies/<slug>/` — cercador i fitxa d'espècie amb evolució, quota, rànquing, àmbits, districtes i barris, any de plantació declarat, edat estimada i enllaç al mapa filtrat. Cada espècie real té una URL estàtica pròpia generada al build a partir de `public/data/`; si falten les dades, el build genera només les pàgines fixes. Inclou `sitemap.xml`, `robots.txt` i canonical.
+- `/origen/` — classificació per origen (autòctones de la conca mediterrània, exòtiques, híbrides o cultivars) i espècies exòtiques invasores segons el catàleg estatal, amb gràfic d'evolució i taula filtrable.
+- `/diversitat/` — diversitat per ciutat i districte amb Shannon, Simpson, riquesa, Pielou i quota top 5, sèrie temporal, mapa coroplètic i explicació dels càlculs.
+- `/ombra/` — «L'ombra que et pertoca»: m² de verd públic de més de 0,5 ha per habitant i per km² a cada barri i districte (dataset 2019 + padró 2026), amb mapa, rànquing i comparació amb els arbres per 1.000 habitants.
+- `/proximitat/` — temps a peu fins a l'espai verd públic més proper per grups d'edat (2018), amb mapa per barri i districte, selector d'edat i mètrica, tooltip, taula i nota metodològica.
+- `/sequera/` — precipitació des de 1786 i temperatura des de 1780 (Meteo.cat, Open Data BCN) creuades amb la variació de l'arbrat entre 2021_4T i 2024_4T, amb les possibles reclassificacions excloses dels rànquings i l'avís que és una coincidència temporal, no causal.
+- `/substitucions/` — substitucions inferides per ubicació a l'inventari viari (3 m, 2 trimestres, tall 2021 exclòs), amb matriu de transicions, fluxos, mapa, taula i validació d'una mostra.
+- `/arbres-notables/` — llistat, fitxes i mapa propi dels arbres notables, emblemàtics i monumentals (dataset municipal, llista de la Viquipèdia i inventari viari), amb fotos remotes i atribució per imatge.
+- `/que-es/` — explicació del projecte i de les dades.
+- `/metodologia/` — fonts, normalització, tall del 2021, definicions dels càlculs, limitacions i reproducibilitat del pipeline.
+- `/credits/` — atribucions de dades, cartografia, programari i llicències.
+- `404` — pàgina d'error personalitzada.
 
-La pàgina `/ombra/` («L’ombra que et pertoca») calcula els m² de verd públic de més de 0,5 ha per habitant i per km² a cada barri i districte, amb mapa, rànquing i comparació amb els arbres per 1.000 habitants. El dataset de 2019 es retalla contra els límits oficials de barris i es creua amb el padró 2026.
+### Llicències
 
-La pàgina `/proximitat/` mostra el temps a peu fins a l’espai verd públic més proper per grups d’edat (2018), amb mapa per barri i districte, selector d’edat i mètrica, tooltip, taula i nota metodològica. Els sis GeoPackages de dèficit de proximitat es reparteixen per àrea entre barris i es creuen amb el padró 2018 per edat.
+- Codi: llicència MIT (`LICENSE`).
+- Dades obertes de l'Ajuntament de Barcelona i agregats derivats: CC BY 4.0.
+- Viquipèdia / Wikimedia Commons: CC BY-SA 4.0 amb atribució per fitxa i per imatge.
 
-La pàgina `/sequera/` creua les sèries mensuals de precipitació (des de 1786) i temperatura (des de 1780) de Barcelona (Meteo.cat, Open Data BCN) amb l’inventari d’arbrat: mostra el context climàtic dels darrers dos segles, les anomalies trimestrals i les espècies i àmbits que més van perdre i guanyar exemplars entre el 2021_4T i el 2024_4T, amb les possibles reclassificacions excloses dels rànquings i l’avís que és una coincidència temporal, no causal.
-
-La pàgina `/diversitat/` calcula la diversitat d'espècies per ciutat i per districte amb els índexs de Shannon i Simpson, la riquesa, l'equitat de Pielou i la quota de les cinc espècies principals, amb sèrie temporal, mapa coroplètic de districtes i explicació dels càlculs.
-
-La pàgina `/arbres-notables/` recull el llistat i les fitxes dels arbres notables, emblemàtics i monumentals (dataset municipal d’interès local, llista de la Viquipèdia i inventari viari), amb fotos remotes i atribució per imatge i un mapa propi amb tots els punts.
-
-La pàgina `/metodologia/` recull les fonts, la normalització, el tall del 2021, les definicions dels càlculs, les limitacions i la reproducibilitat del pipeline.
-
-La secció de dades també inclou un mapa coroplètic de barris i districtes amb arbres per 1.000 habitants i arbres per km², creuant l'arbrat del darrer trimestre amb el padró 2026 i l'àrea oficial de la cartografia.
-
-La secció de dades inclou un filtre territorial per districte i barri que afecta la distribució, les tendències, el rànquing i el timeline; un gràfic resum del total d'exemplars de l'arbrat viari (2018–2026), un gràfic de distribució per espècies del darrer trimestre (amb les espècies minoritàries agrupades a «Altres»), un gràfic de tendència amb les tres espècies que més han crescut els darrers tres anys (excloent possibles reclassificacions), una targeta de guanyadors i perdedors amb rànquing i scatter «mida vs canvi», i el nucli del timeline d'evolució per espècie i àmbit (nombre d'exemplars, quota i índex 2018 = 100), amb el tall metodològic del 23/03/2021 marcat.
+El detall és a `LLICENCIES-DADES.md` i a `/credits/`.
 
 ## Frontend
 

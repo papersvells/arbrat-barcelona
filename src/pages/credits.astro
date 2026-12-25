@@ -12,7 +12,8 @@ import { withBase } from '../config/paths';
       <header class="page-content__header">
         <h1 class="page-content__title">Crèdits</h1>
         <p>
-          Atribucions de les dades, la cartografia i el programari emprats per a aquesta web.
+          Atribucions de les dades, la cartografia i el programari emprats per a aquesta web, i
+          condicions de reutilització.
         </p>
       </header>
 
@@ -20,16 +21,35 @@ import { withBase } from '../config/paths';
         <h2 class="page-section__title" id="credits-dades">Dades</h2>
         <ul class="credit-list">
           <li>
-            <strong>Open Data de l'Ajuntament de Barcelona</strong>: inventari d’arbrat de Barcelona
-            i cartografia de districtes i barris. Llicència CC BY 4.0.
+            <strong>Open Data de l’Ajuntament de Barcelona</strong> (llicència CC BY 4.0, atribució
+            a l’Ajuntament de Barcelona):
             <a href="https://opendata-ajuntament.barcelona.cat/data/ca/dataset/arbrat-viari">
-              Dataset d’arbrat viari
-            </a>.
-            <a href="https://opendata-ajuntament.barcelona.cat/data/ca/dataset/arbres-interes-local">
-              Dataset d’arbres d’interès local
+              inventari d’arbrat viari
+            </a>,
+            <a href="https://opendata-ajuntament.barcelona.cat/data/ca/dataset/arbrat-zona">
+              arbrat de zona
             </a>
-            (CC BY 4.0); les fotografies enllacen a la font original i mantenen la llicència indicada
-            a cada imatge.
+            i
+            <a href="https://opendata-ajuntament.barcelona.cat/data/ca/dataset/arbrat-parcs">
+              arbrat de parcs
+            </a>
+            ;
+            <a href="https://opendata-ajuntament.barcelona.cat/data/ca/dataset/20170706-districtes-barris">
+              cartografia oficial de districtes i barris
+            </a>
+            ; i
+            <a href="https://opendata-ajuntament.barcelona.cat/data/ca/dataset/pad_mdbas">
+              padró municipal 2026
+            </a>
+            per barris i seccions censals.
+          </li>
+          <li>
+            <strong>Arbres d’interès local</strong> (Open Data de l’Ajuntament de Barcelona, CC BY
+            4.0):
+            <a href="https://opendata-ajuntament.barcelona.cat/data/ca/dataset/arbres-interes-local">
+              dataset d’arbres d’interès local
+            </a>. Les fotografies enllacen a la font original i mantenen la llicència indicada a
+            cada imatge.
           </li>
           <li>
             <strong>Espais verds públics de més de 0,5 ha</strong> (2019), Open Data de l’Ajuntament
@@ -70,7 +90,9 @@ import { withBase } from '../config/paths';
             cada fitxa.
             <a href="https://ca.wikipedia.org/wiki/Llista_d'arbres_monumentals_de_Catalunya">
               Llista d’arbres monumentals de Catalunya
-            </a>.
+            </a>
+            i
+            <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>.
           </li>
         </ul>
       </section>
@@ -80,7 +102,8 @@ import { withBase } from '../config/paths';
         <ul class="credit-list">
           <li>
             © OpenStreetMap contributors.
-            <a href="https://www.openstreetmap.org/copyright">Copyright i llicència d’OpenStreetMap</a>.
+            <a href="https://www.openstreetmap.org/copyright">Copyright i llicència d’OpenStreetMap</a>
+            (ODbL).
           </li>
           <li>
             © CARTO.
@@ -96,8 +119,38 @@ import { withBase } from '../config/paths';
       <section class="page-section" aria-labelledby="credits-programari">
         <h2 class="page-section__title" id="credits-programari">Programari</h2>
         <p>
-          Web estàtica construïda amb Astro. El mapa interactiu fa servir MapLibre GL JS i PMTiles.
-          Les atribucions de les dades i de la cartografia es mantenen reunides en aquesta pàgina.
+          Web estàtica construïda amb Astro (MIT). El mapa interactiu fa servir MapLibre GL JS
+          (BSD-3-Clause) i PMTiles (BSD-3-Clause). Les atribucions de les dades i de la cartografia
+          es mantenen reunides en aquesta pàgina.
+        </p>
+      </section>
+
+      <section class="page-section" aria-labelledby="credits-licencies">
+        <h2 class="page-section__title" id="credits-licencies">Llicències</h2>
+        <ul class="credit-list">
+          <li>
+            <strong>Codi de la web:</strong> llicència MIT. El text és al fitxer
+            <a href="https://github.com/papersvells/arbrat-barcelona/blob/main/LICENSE">LICENSE</a>.
+          </li>
+          <li>
+            <strong>Dades obertes de l’Ajuntament de Barcelona</strong> i els agregats derivats que
+            es publiquen a <code>public/data/</code>: llicència CC BY 4.0, amb atribució a
+            l’Ajuntament de Barcelona i citació de la font original.
+          </li>
+          <li>
+            <strong>Continguts de la Viquipèdia i Wikimedia Commons</strong> (textos i fotografies
+            de les fitxes d’arbres notables): CC BY-SA 4.0, amb atribució per fitxa i per imatge.
+            No es relliguen en un fitxer derivat sota una altra llicència.
+          </li>
+          <li>
+            <strong>Mapa base i geocodificació:</strong> OpenStreetMap (ODbL) i CARTO segons les
+            condicions i atribucions enllaçades més amunt.
+          </li>
+        </ul>
+        <p>
+          El detall de fonts, llicències i atribucions és al document
+          <a href="https://github.com/papersvells/arbrat-barcelona/blob/main/LLICENCIES-DADES.md">LLICENCIES-DADES.md</a>
+          del repositori.
         </p>
       </section>
     </div>

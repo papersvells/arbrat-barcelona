@@ -3,6 +3,15 @@ import Base from '../layouts/Base.astro';
 import '../styles/pages/diversitat.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { withBase } from '../config/paths';
+import { formatStatNumber, loadBuildStats } from '../lib/build-stats';
+
+const stats = loadBuildStats();
+const speciesCountText = formatStatNumber(stats.speciesCount, 'diverses');
+const lastQuarter = stats.lastQuarter ?? 'el darrer trimestre disponible';
+const viariSpan =
+  stats.viariFirstQuarter && stats.lastQuarter
+    ? `${stats.viariFirstQuarter}–${stats.lastQuarter}`
+    : 'el període disponible';
 ---
 
 <Base
@@ -20,7 +29,7 @@ import { withBase } from '../config/paths';
         la <strong>riquesa</strong> d’espècies i els índexs de <strong>Shannon</strong> i <strong>Simpson</strong> de l’arbrat de Barcelona, amb arbres i palmeres comptats junts.
       </p>
       <p class="control-note">
-        Dades dels tres inventaris (viari, zona i parcs) amb les 660 espècies reals normalitzades.
+        Dades dels tres inventaris (viari, zona i parcs) amb les {speciesCountText} espècies reals normalitzades.
         Consulta com es calculen a <a href={withBase('metodologia/')}>metodologia</a>, explora les
         espècies a <a href={withBase('especies/')}>Espècies</a> o mira’n l’origen a <a href={withBase('origen/')}>Origen</a>.
       </p>
@@ -70,7 +79,7 @@ import { withBase } from '../config/paths';
       </ul>
       <p class="method-note" id="diversity-sample-note">
         Els índexs depenen de la mida de la mostra: com més exemplars hi ha, més espècies rares poden
-        aparèixer. Als districtes les mostres són grans (entre 8.835 i 42.429 exemplars el 2026_3T),
+        aparèixer. Als districtes les mostres són grans (entre 8.835 i 42.429 exemplars el {lastQuarter}),
         però les comparacions s’han de llegir juntament amb la taula i la sèrie temporal.
       </p>
     </section>
@@ -79,7 +88,7 @@ import { withBase } from '../config/paths';
       <div class="summary-card__header">
         <h2 class="summary-card__title" id="diversity-chart-title">Evolució de la diversitat</h2>
         <p class="summary-card__intro">
-          Sèrie trimestral de la ciutat (2018_1T–2026_3T). El tall metodològic del 23/03/2021 es
+          Sèrie trimestral de la ciutat ({viariSpan}). El tall metodològic del 23/03/2021 es
           marca amb una línia vertical.
         </p>
       </div>
@@ -121,7 +130,7 @@ import { withBase } from '../config/paths';
       <div class="summary-card__header">
         <h2 class="summary-card__title" id="diversity-map-title">Diversitat per districte</h2>
         <p class="summary-card__intro" id="diversity-map-intro">
-          Últim trimestre comú (2026_3T), tots els àmbits disponibles. Passa el punter per sobre d’un
+          Últim trimestre comú ({lastQuarter}), tots els àmbits disponibles. Passa el punter per sobre d’un
           districte o fes-hi clic per veure’n els valors i les espècies principals.
         </p>
       </div>

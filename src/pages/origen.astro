@@ -2,6 +2,10 @@
 import Base from '../layouts/Base.astro';
 import '../styles/pages/origen.css';
 import { withBase } from '../config/paths';
+import { loadBuildStats } from '../lib/build-stats';
+
+const stats = loadBuildStats();
+const lastQuarter = stats.lastQuarter ?? 'el darrer trimestre disponible';
 ---
 
 <Base
@@ -64,7 +68,7 @@ import { withBase } from '../config/paths';
       <div class="summary-card__header">
         <h2 class="summary-card__title" id="origin-list-title">Espècies per origen</h2>
         <p class="summary-card__intro">
-          Només les espècies amb exemplars a l’últim trimestre (2026_3T), ordenades per nombre
+          Només les espècies amb exemplars a l’últim trimestre ({lastQuarter}), ordenades per nombre
           d’exemplars. Pots cercar per nom català o científic i filtrar per origen o per espècies
           invasores.
         </p>

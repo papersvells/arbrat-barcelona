@@ -2,6 +2,25 @@
 import TerritoryFilter from './TerritoryFilter.astro';
 import TerritoryMetrics from './TerritoryMetrics.astro';
 import RankingSection from './RankingSection.astro';
+import { formatStatNumber, formatStatPercent, loadBuildStats } from '../lib/build-stats';
+
+const stats = loadBuildStats();
+const viariSpan =
+  stats.viariFirstQuarter && stats.viariLastQuarter
+    ? `${stats.viariFirstQuarter}–${stats.viariLastQuarter}`
+    : null;
+const viariQuartersText =
+  stats.viariQuarters !== null
+    ? `${stats.viariQuarters} trimestres seguits amb la mateixa cobertura`
+    : 'sèrie contínua amb la mateixa cobertura';
+const viariShareText =
+  stats.latestByScope.viari !== null && stats.latestTotal !== null && stats.viariShare !== null
+    ? `(${formatStatNumber(stats.latestByScope.viari)} dels ${formatStatNumber(stats.latestTotal)} exemplars actuals, el ${formatStatPercent(stats.viariShare)} %)`
+    : '(l’únic inventari present a tota la sèrie)';
+const trendSpan =
+  stats.trendStartQuarter && stats.lastQuarter
+    ? ` (${stats.trendStartQuarter}–${stats.lastQuarter})`
+    : '';
 ---
 
 <section class="data-section" aria-labelledby="data-title">
@@ -20,8 +39,8 @@ import RankingSection from './RankingSection.astro';
       <div class="summary-card__header">
         <h3 class="summary-card__title" id="totals-title">Arbrat viari: n’hi ha més o menys?</h3>
         <p class="summary-card__intro">
-          Total d’exemplars (arbres i palmeres) de l’inventari viari per trimestre, 2018_1T–2026_3T:
-          35 trimestres seguits amb la mateixa cobertura.
+          Total d’exemplars (arbres i palmeres) de l’inventari viari per trimestre{viariSpan ? `, ${viariSpan}` : ''}:{' '}
+          {viariQuartersText}.
         </p>
       </div>
 
@@ -42,7 +61,7 @@ import RankingSection from './RankingSection.astro';
 
       <p class="method-note">
         Aquesta sèrie només inclou l’arbrat viari, l’únic inventari amb dades a tots els trimestres
-        des del 2018 (145.034 dels 222.272 exemplars actuals, el 65,3 %). Zona i parcs també baixen
+        des del 2018 {viariShareText}. Zona i parcs també baixen
         des del seu primer trimestre, però comencen més tard i no es poden comparar amb tot el
         període. El tall metodològic del 23/03/2021 es marca amb una línia vertical. Aquest gràfic
         mostra sempre tota la ciutat i no canvia amb el filtre territorial.
@@ -85,8 +104,8 @@ import RankingSection from './RankingSection.astro';
       <div class="summary-card__header">
         <h3 class="summary-card__title" id="trend-title">Quines espècies estan en tendència?</h3>
         <p class="summary-card__intro">
-          Les tres espècies que més han crescut en nombre d’exemplars els darrers tres anys
-          (2023_3T–2026_3T), sumant viari, zona i parcs.
+          Les tres espècies que més han crescut en nombre d’exemplars els darrers tres anys{trendSpan},
+          sumant viari, zona i parcs.
         </p>
       </div>
 

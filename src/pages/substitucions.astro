@@ -2,7 +2,14 @@
 import Base from '../layouts/Base.astro';
 import '../styles/pages/substitucions.css';
 import { withBase } from '../config/paths';
+import { loadBuildStats } from '../lib/build-stats';
 import 'maplibre-gl/dist/maplibre-gl.css';
+
+const stats = loadBuildStats();
+const viariSpan =
+  stats.viariFirstQuarter && stats.lastQuarter
+    ? `${stats.viariFirstQuarter}–${stats.lastQuarter}`
+    : 'el període disponible';
 ---
 
 <Base
@@ -25,7 +32,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
       <div class="summary-card__header">
         <h2 class="summary-card__title" id="repl-summary-title">Què es planta on es retira un arbre?</h2>
         <p class="summary-card__intro" id="repl-summary-intro">
-          Inventari viari (2018_1T–2026_3T), tolerància de 3 m i finestra de 2 trimestres. El tall
+          Inventari viari ({viariSpan}), tolerància de 3 m i finestra de 2 trimestres. El tall
           del 2020_4T→2021_1T queda exclòs de l’emparellament.
         </p>
       </div>

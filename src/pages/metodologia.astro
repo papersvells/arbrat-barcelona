@@ -1,6 +1,32 @@
 ---
 import Base from '../layouts/Base.astro';
 import { withBase } from '../config/paths';
+import {
+  formatStatDecimal,
+  formatStatNumber,
+  formatStatPercent,
+  loadBuildStats,
+} from '../lib/build-stats';
+import { formatSigned, formatSignedPercent } from '../scripts/format';
+
+const stats = loadBuildStats();
+const lastQuarter = stats.lastQuarter ?? 'el darrer trimestre disponible';
+const viariSpan =
+  stats.viariFirstQuarter && stats.viariLastQuarter
+    ? `${stats.viariFirstQuarter}–${stats.viariLastQuarter}`
+    : 'el període disponible';
+const viariQuarters = stats.viariQuarters !== null ? String(stats.viariQuarters) : 'tots els';
+const populationYear = stats.populationYear ? ` ${stats.populationYear}` : '';
+const tallDelta =
+  stats.tallBefore && stats.tallAfter ? stats.tallAfter.value - stats.tallBefore.value : null;
+const tallPct =
+  stats.tallBefore && stats.tallBefore.value > 0 && tallDelta !== null
+    ? (tallDelta / stats.tallBefore.value) * 100
+    : null;
+const tallText =
+  stats.tallBefore && stats.tallAfter && tallDelta !== null && tallPct !== null
+    ? `de ${formatStatNumber(stats.tallBefore.value)} a ${formatStatNumber(stats.tallAfter.value)} exemplars (${formatSigned(tallDelta)}, ${formatSignedPercent(tallPct)})`
+    : 'una davallada de recompte';
 ---
 
 <Base
@@ -28,7 +54,7 @@ import { withBase } from '../config/paths';
         <p>
           S’inclouen els tres inventaris municipals: <strong>viari</strong>, <strong>zona</strong> i
           <strong>parcs</strong>, amb arbres i palmeres. El mapa i les ràtios territorials fan servir
-          el darrer trimestre comú disponible, <strong>2026_3T</strong>.
+          el darrer trimestre comú disponible, <strong>{lastQuarter}</strong>.
         </p>
       </section>
 
@@ -41,22 +67,24 @@ import { withBase } from '../config/paths';
           </li>
           <li>
             <strong>Cartografia oficial d’unitats administratives</strong> (districtes i barris),
-            amb codis, noms i àrea oficial.
+            d’Open Data BCN amb llicència CC BY 4.0, amb codis, noms i àrea oficial.
           </li>
           <li>
-            <strong>Padró municipal 2026</strong> per barris i seccions censals: 1.729.963 habitants
-            amb referència 2026-01-01.
+            <strong>Padró municipal{populationYear}</strong> per barris i seccions censals, d’Open
+            Data BCN amb llicència CC BY 4.0: {formatStatNumber(stats.cityPopulation)} habitants
+            amb referència {stats.populationReference ?? 'el darrer any publicat'}.
           </li>
           <li>
-            <strong>Espais verds públics de més de 0,5 ha</strong> (2019) per barri i districte, amb
-            llicència CC BY 4.0. Es creuen amb la cartografia oficial per calcular la superfície de
-            verd públic per habitant a la pàgina <a href={withBase('ombra/')}>Verd públic</a>.
+            <strong>Espais verds públics de més de 0,5 ha</strong> (2019) per barri i districte, Open
+            Data BCN amb llicència CC BY 4.0. Es creuen amb la cartografia oficial per calcular la
+            superfície de verd públic per habitant a la pàgina <a href={withBase('ombra/')}>Verd públic</a>.
           </li>
           <li>
             <strong>Dèficit de proximitat a espais verds públics</strong> (2018, Atles de
             Resiliència), sis GeoPackages per grups d’edat amb les classes <code>nRisc</code>, i
-            <strong>padró municipal 2018 per edat</strong> (1.606.881 habitants amb referència
-            2018-01-01), tots dos amb llicència CC BY 4.0. Alimenten la pàgina
+            <strong>padró municipal 2018 per edat</strong> ({formatStatNumber(stats.proximityPopulation)}{' '}
+            habitants amb referència {stats.proximityReference ?? '2018-01-01'}), tots dos d’Open
+            Data BCN amb llicència CC BY 4.0. Alimenten la pàgina
             <a href={withBase('proximitat/')}>Proximitat</a>.
           </li>
           <li>
@@ -66,10 +94,25 @@ import { withBase } from '../config/paths';
             <a href={withBase('sequera/')}>Sequera i arbrat</a>.
           </li>
           <li>
-            <strong>Arbres d’interès local</strong> i altres dades de referència del repositori que
-            encara no s’utilitzen en aquesta versió de la web.
+            <strong>Arbres notables i emblemàtics:</strong> dataset municipal d’arbres d’interès
+            local (Open Data BCN, CC BY 4.0), llista d’arbres monumentals de Catalunya de la
+            Viquipèdia (text i imatges sota CC BY-SA 4.0 amb atribució per fitxa) i inventari viari
+            amb catalogació d’interès local. S’utilitzen a la pàgina
+            <a href={withBase('arbres-notables/')}>Arbres notables</a>.
+          </li>
+          <li>
+            <strong>Classificació per origen</strong>: curadoria manual del repositori
+            (<code>pipeline/species_origin.json</code>) a partir d’Euro+Med PlantBase, POWO i del
+            Catàleg espanyol d’espècies exòtiques invasores (RD 630/2013). S’explica a
+            <a href={withBase('origen/')}>Origen de les espècies</a>.
           </li>
         </ul>
+        <p>
+          Aquesta llista recull les fonts que alimenten les pàgines actuals; les atribucions
+          completes, els enllaços als datasets i les condicions de cada llicència són a
+          <a href={withBase('credits/')}>crèdits</a> i a
+          <a href="https://github.com/papersvells/arbrat-barcelona/blob/main/LLICENCIES-DADES.md">llicències de les dades</a>.
+        </p>
       </section>
 
       <section class="page-section" aria-labelledby="ambits">
@@ -81,20 +124,20 @@ import { withBase } from '../config/paths';
               <tr>
                 <th scope="col">Àmbit</th>
                 <th scope="col">Primer trimestre</th>
-                <th scope="col">Exemplars 2026_3T</th>
+                <th scope="col">Exemplars {stats.lastQuarter ?? 'del darrer trimestre'}</th>
               </tr>
             </thead>
             <tbody>
-              <tr><th scope="row">Viari</th><td>2018_1T</td><td>145.034</td></tr>
-              <tr><th scope="row">Zona</th><td>2018_2T</td><td>43.902</td></tr>
-              <tr><th scope="row">Parcs</th><td>2021_1T</td><td>33.336</td></tr>
-              <tr><th scope="row">Total</th><td>—</td><td>222.272</td></tr>
+              <tr><th scope="row">Viari</th><td>{stats.scopeFirstQuarter.viari ?? '—'}</td><td>{formatStatNumber(stats.latestByScope.viari)}</td></tr>
+              <tr><th scope="row">Zona</th><td>{stats.scopeFirstQuarter.zona ?? '—'}</td><td>{formatStatNumber(stats.latestByScope.zona)}</td></tr>
+              <tr><th scope="row">Parcs</th><td>{stats.scopeFirstQuarter.parcs ?? '—'}</td><td>{formatStatNumber(stats.latestByScope.parcs)}</td></tr>
+              <tr><th scope="row">Total</th><td>—</td><td>{formatStatNumber(stats.latestTotal)}</td></tr>
             </tbody>
           </table>
         </div>
         <p>
           La cobertura és desigual. Per això el gràfic resum del total es fa només amb l’arbrat
-          viari, l’únic inventari present als 35 trimestres (2018_1T–2026_3T). Quan es mostren tots
+          viari, l’únic inventari present als {viariQuarters} trimestres ({viariSpan}). Quan es mostren tots
           els àmbits, els trimestres sense dades d’un àmbit es tracten com a buits i no com a zero, i
           els gràfics avisen quan la cobertura canvia.
         </p>
@@ -104,8 +147,7 @@ import { withBase } from '../config/paths';
         <h2 class="page-section__title" id="tall">El tall metodològic del 23/03/2021</h2>
         <p>
           El 23 de març de 2021 hi ha un canvi metodològic en els inventaris municipals. A la sèrie
-          viari, el pas de 2020_4T a 2021_1T fa caure el recompte de 157.547 a 154.323 exemplars
-          (−3.224, −2,1 %). Per això els gràfics marquen aquest tall amb una línia vertical i les
+          viari, el pas de 2020_4T a 2021_1T fa caure el recompte {tallText}. Per això els gràfics marquen aquest tall amb una línia vertical i les
           comparacions que el travessen s’han de llegir amb cautela.
         </p>
       </section>
@@ -135,8 +177,8 @@ import { withBase } from '../config/paths';
             castellà.
           </li>
           <li>
-            Amb les dades actuals hi ha <strong>660 espècies</strong>; els registres sense espècie
-            reconeixible es comptabilitzen a <code>quality_report.json</code>.
+            Amb les dades actuals hi ha <strong>{formatStatNumber(stats.speciesCount, 'diverses')} espècies</strong>;
+            els registres sense espècie reconeixible es comptabilitzen a <code>quality_report.json</code>.
           </li>
         </ul>
         <p>
@@ -145,8 +187,10 @@ import { withBase } from '../config/paths';
           documenten a <code>pipeline/species_markers.json</code>. El pipeline els marca com a
           tals i els exclou del catàleg, les cerques, els rànquings, els gràfics per espècie i la
           classificació d’origen; els seus recomptes es mantenen als totals de l’inventari i es
-          detallen a <code>quality_report.json</code>. Amb les dades actuals són 10 marcadors
-          (4.339 registres històrics i 1 al 2026_3T).
+          detallen a <code>quality_report.json</code>. Amb les dades actuals són{' '}
+          {formatStatNumber(stats.markerCount, 'diversos')} marcadors
+          ({formatStatNumber(stats.markerTotalRows)} registres històrics i{' '}
+          {formatStatNumber(stats.markerLatestRows)} al {stats.markerLatestQuarter ?? 'darrer trimestre'}).
         </p>
       </section>
 
@@ -216,7 +260,8 @@ import { withBase } from '../config/paths';
         </p>
         <p>
           Els registres sense barri o districte conegut queden exclosos dels rànquings i de les
-          ràtios territorials (al darrer trimestre són 9 exemplars). Els districtes es calculen
+          ràtios territorials (al darrer trimestre són{' '}
+          {formatStatNumber(stats.excludedUnknownTrees, 'diversos')} exemplars). Els districtes es calculen
           sumant els seus barris.
         </p>
       </section>
@@ -282,8 +327,10 @@ import { withBase } from '../config/paths';
           <li><strong>Arbres per 1.000 habitants</strong> = exemplars / població × 1.000.</li>
           <li><strong>Arbres per km²</strong> = exemplars / àrea en km².</li>
           <li>
-            Totals de ciutat: 222.272 exemplars, 1.729.963 habitants i 101,7 km², que donen 128,48
-            arbres per 1.000 habitants i 2.185,5 arbres/km².
+            Totals de ciutat: {formatStatNumber(stats.cityTrees)} exemplars,{' '}
+            {formatStatNumber(stats.cityPopulation)} habitants i {formatStatDecimal(stats.cityAreaKm2, 1)} km²,
+            que donen {formatStatDecimal(stats.treesPer1000, 2)} arbres per 1.000 habitants i{' '}
+            {formatStatDecimal(stats.treesPerKm2, 1)} arbres/km².
           </li>
           <li>
             Són ràtios orientatives: la cobertura dels tres inventaris no és igual a tots els barris.
@@ -296,7 +343,8 @@ import { withBase } from '../config/paths';
         <p>
           A la pàgina <a href={withBase('ombra/')}>Verd públic</a> es calcula la superfície
           d’espais verds públics de més de 0,5 ha per barri i districte. El dataset municipal de
-          2019 (190 espais, dels quals 182 són dins de Barcelona) es retalla contra els polígons
+          2019 ({formatStatNumber(stats.greenParksTotal, 'diversos')} espais, dels quals{' '}
+          {formatStatNumber(stats.greenParksBarcelona, 'uns quants')} són dins de Barcelona) es retalla contra els polígons
           oficials de barris en EPSG:25831, de manera que els parcs que creuen barris es reparteixen
           per àrea real.
         </p>
@@ -304,13 +352,16 @@ import { withBase } from '../config/paths';
           <li><strong>Verd públic per habitant</strong> = m² d’espai verd / població del barri.</li>
           <li><strong>Verd públic per km²</strong> = m² d’espai verd / superfície del territori en km².</li>
           <li>
-            Amb les dades actuals, la ciutat té 4.493.771 m² de verd públic inventariat (449,4 ha),
-            2,60 m² per habitant i 44.185 m² per km². Dotze barris no tenen cap espai de més de
+            Amb les dades actuals, la ciutat té {formatStatNumber(stats.greenM2)} m² de verd públic
+            inventariat ({formatStatDecimal(stats.greenHa, 1)} ha),{' '}
+            {formatStatDecimal(stats.greenPerInhabitant, 2)} m² per habitant i{' '}
+            {formatStatNumber(stats.greenPerKm2)} m² per km².{' '}
+            {formatStatNumber(stats.greenBarrisWithoutSpace, 'Diversos')} barris no tenen cap espai de més de
             0,5 ha inventariat.
           </li>
           <li>
-            Els 8 espais situats fora de Barcelona queden exclosos. El padró 2026 s’aplica com a
-            denominador i no és una dada de 2019.
+            Els {formatStatNumber(stats.greenParksOutside, 'altres')} espais situats fora de Barcelona queden
+            exclosos. El padró{populationYear} s’aplica com a denominador i no és una dada de 2019.
           </li>
         </ul>
         <p>
@@ -344,7 +395,8 @@ import { withBase } from '../config/paths';
           </li>
           <li>
             <strong>Denominador:</strong> padró municipal 2018 per edat, barri i secció censal,
-            agregat als sis grups d’edat. El total de la ciutat és 1.606.881 habitants.
+            agregat als sis grups d’edat. El total de la ciutat és{' '}
+            {formatStatNumber(stats.proximityPopulation)} habitants.
           </li>
           <li>
             <strong>Velocitats:</strong> el model camina a 2 km/h per a 0–4 anys i 75 anys o més, i
@@ -352,9 +404,12 @@ import { withBase } from '../config/paths';
             Resiliència, 2018).
           </li>
           <li>
-            <strong>Resultats 2018:</strong> 28.897 persones de 75 anys o més (17,5 %) i 11.277
-            infants de 0 a 4 anys (16,7 %) viuen a més de 15 minuts d’un espai verd públic; per a
-            totes les edats són 50.121 persones (3,1 %).
+            <strong>Resultats 2018:</strong> {formatStatNumber(stats.proximity75?.count)} persones de
+            75 anys o més ({formatStatPercent(stats.proximity75?.pct)} %) i{' '}
+            {formatStatNumber(stats.proximityKids?.count)} infants de 0 a 4 anys
+            ({formatStatPercent(stats.proximityKids?.pct)} %) viuen a més de 15 minuts d’un espai
+            verd públic; per a totes les edats són {formatStatNumber(stats.proximityAll?.count)}{' '}
+            persones ({formatStatPercent(stats.proximityAll?.pct)} %).
           </li>
           <li>
             <strong>Ajustos documentats:</strong> en dues combinacions de barri i grup (75+ a la
@@ -404,16 +459,17 @@ import { withBase } from '../config/paths';
           buides, invàlides o fora de rang es compten com a no informades.
         </p>
         <p>
-          Amb les dades actuals hi ha 39.246 exemplars amb data declarada (17,7 %) i 183.026 sense.
-          L’edat estimada es calcula com l’any de referència menys l’any de plantació; és una
-          aproximació i no una edat oficial.
+          Amb les dades actuals hi ha {formatStatNumber(stats.plantingKnown)} exemplars amb data
+          declarada ({formatStatPercent(stats.plantingKnownPct)} %) i{' '}
+          {formatStatNumber(stats.plantingMissing)} sense. L’edat estimada es calcula com l’any de
+          referència menys l’any de plantació; és una aproximació i no una edat oficial.
         </p>
       </section>
 
       <section class="page-section" aria-labelledby="mapa">
         <h2 class="page-section__title" id="mapa">Mapa i filtres</h2>
         <ul>
-          <li>El mapa mostra només l’últim trimestre comú (2026_3T).</li>
+          <li>El mapa mostra només l’últim trimestre comú ({lastQuarter}).</li>
           <li>
             Els punts es serveixen en tessel·les PMTiles: a z14 i superiors hi són tots els arbres;
             a z10–z13 es fa un mostreig determinístic (1/16, 1/8, 1/4 i 1/2) per reduir el pes.
@@ -471,8 +527,9 @@ import { withBase } from '../config/paths';
           La condició d’<strong>invasora</strong> és un camp independent, basat en el Catàleg espanyol
           d’espècies exòtiques invasores (RD 630/2013). No totes les espècies exòtiques són
           invasores. Les espècies no revisades queden com a desconegudes i no s’infereixen; amb les
-          dades actuals hi ha 217 espècies classificades de 660, que representen el 98,7 % dels
-          exemplars del darrer trimestre.
+          dades actuals hi ha {formatStatNumber(stats.originClassified)} espècies classificades de{' '}
+          {formatStatNumber(stats.originSpeciesTotal)}, que representen el{' '}
+          {formatStatPercent(stats.originCoveragePct)} % dels exemplars del darrer trimestre.
         </p>
       </section>
 

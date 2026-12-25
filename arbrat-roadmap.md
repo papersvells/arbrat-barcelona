@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.39"
+version: "1.40"
 created: 2026-12-17T21:06:00
-updated: 2026-12-25T12:43:00
+updated: 2026-12-25T13:46:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -1553,6 +1553,17 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 53. Publicació de «Sequera i arbrat» (2026-12-25)
+
+> Secció afegida a la versió 1.40. Registra el commit i el desplegament de la idea 4.
+
+- **Commit:** `3f983bc` — «Afegeix la pàgina de sequera i arbrat (Fase 6)», pujat a la branca `main` de `papersvells/arbrat-barcelona`.
+- **Publicació:** `npm run deploy` ha regenerat el lloc amb `BASE_PATH=/arbrat-barcelona/` i l’ha pujat a la branca `gh-pages`.
+- **Comprovació en línia:** `https://papersvells.github.io/arbrat-barcelona/sequera/` i `https://papersvells.github.io/arbrat-barcelona/data/drought_metrics.json` retornen HTTP 200.
+- **Estat:** pàgina `/sequera/` publicada i operativa; validacions de pipeline i build correctes (`all_valid: true`, `drought_metrics.validation_ok: true`).
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1595,3 +1606,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-25 10:03h:** Versió 1.37. Actualitzat el frontmatter (`version: "1.37"` i `updated: 2026-12-25T10:03:39`). Afegida la secció 50: revisió temporal de duplicats (10 fusions noves, 670 → 660 espècies), noms científics deterministes, `species_notes.json` amb avisos i trencaments a les fitxes, detecció `species_temporal_swaps` a `quality_report.json`, i actualització de metodologia (217 de 660 classificades), `/diversitat/` i la revisió de duplicats.
 - **2026-12-25 11:07h:** Versió 1.38. Actualitzat el frontmatter (`version: "1.38"` i `updated: 2026-12-25T11:07:00`). Afegida la secció 51: segon indicador de «L’ombra que et pertoca» amb `deficit-proximitat-espai-verd` (2018) i el padró 2018 per edat, `build_proximity.py` amb repartiment per àrea i validació, `proximity_metrics.json`, pàgina `/proximitat/` amb mapa, selector d’edat i taula, i documentació a metodologia, crèdits, README i `quality_report.json`.
 - **2026-12-25 12:43h:** Versió 1.39. Actualitzat el frontmatter (`version: "1.39"` i `updated: 2026-12-25T12:43:00`). Afegida la secció 52: la idea 1 (escocells buits) es descarta a la Fase 0 perquè no hi ha dades públiques de posicions buides; s'implementa la idea 4 amb `precipitacio-hist-bcn` i `temperatures-hist-bcn`, `build_drought.py`, `drought_metrics.json`, pàgina `/sequera/`, i documentació a metodologia, crèdits i README.
+- **2026-12-25 13:46h:** Versió 1.40. Actualitzat el frontmatter (`version: "1.40"` i `updated: 2026-12-25T13:46:00`). Afegida la secció 53 amb el commit `3f983bc`, la publicació a GitHub Pages i la comprovació HTTP 200 de `/sequera/` i `drought_metrics.json`.
