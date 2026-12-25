@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.37"
+version: "1.38"
 created: 2026-12-17T21:06:00
-updated: 2026-12-25T10:03:39
+updated: 2026-12-25T11:07:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -464,7 +464,7 @@ AGENTS.md           # instruccions breus per a agents
 ### Fase 6 — Creuaments amb altres datasets i narratives
 
 - [x] Prioritzar els creuaments de la secció 7.2 i començar pels acordats. *(Iniciat amb «L’ombra que et pertoca», secció 49.)*
-- [ ] Incorporar els datasets creuats amb clau de barri/districte i validar les agregacions. *(Parcial: `espais-verds-publics` incorporat, secció 49; queda la resta de creuaments.)*
+- [ ] Incorporar els datasets creuats amb clau de barri/districte i validar les agregacions. *(Parcial: `espais-verds-publics` incorporat, secció 49, i `deficit-proximitat-espai-verd` amb el padró 2018 per edat, secció 51; queda la resta de creuaments.)*
 - [ ] Implementar les narratives i les visualitzacions associades.
 - [x] Afegir classificació autòctona/exòtica si es decideix. *(Implementada a `/origen/`, secció 38.)*
 - [ ] Continuar la recerca de datasets segons el mandat permanent.
@@ -1400,6 +1400,21 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **Web i documentació:** `src/components/SpeciesProfile.astro`, `src/lib/species-build.ts` i `src/scripts/species-app.ts` mostren les notes i anul·len les variacions no comparables; `/metodologia/` té la secció «Reclassificacions i discontinuïtats conegudes»; actualitzats `pipeline/species_duplicates_review.md` i el recompte de 660 espècies a `/metodologia/` i `/diversitat/`.
 - **Validació:** `pipeline/build.py` amb `all_valid: true`, 660 espècies (217 classificades per origen, 443 desconegudes; 98,7 % dels exemplars), 0 desajustos clau/nom; `npm run check` sense errors; `pipeline/build_tiles.py` regenerat (14,74 MB, 189 tessel·les) i `npm run build` amb **671 pàgines** (660 fitxes d'espècie).
 
+
+## 51. «Proximitat a l'espai verd»: dèficit de proximitat per grups d'edat (2026-12-25)
+
+> Secció afegida a la versió 1.38. Completa el segon indicador de la narrativa «L'ombra que et pertoca» amb el dataset `deficit-proximitat-espai-verd` i el padró 2018 per edat.
+
+- **Datasets:** `deficit-proximitat-espai-verd` (Open Data BCN, 2018, CC BY 4.0), sis GeoPackages per grups d'edat (`0-4`, `5-14`, `15-19`, `20-34`, `35-74` i `75`) amb fragments d'illes censals i el camp `nRisc` (`1A`/`1AE` 5–10 min, `2A`/`2AE` 10–15 min, `3A`/`3AE` més de 15 min; `A` concentració de població i `AE` també d'equipaments), i `pad_mdbas_edat-1` (padró municipal 2018 per edat, barri i secció censal, referència 2018-01-01, 1.606.881 habitants, CC BY 4.0).
+- **Ingesta:** `pipeline/fetch_reference.py` descarrega els sis GPKG a `dades/pev_risc_*_od.gpkg` i el padró 2018 a `dades/pad_mdbas_edat_2018.csv`, i ho registra al manifest amb font, llicència i any.
+- **Pipeline:** nou `pipeline/build_proximity.py`, cridat des de `build.py` després de `build_green.py`. Amb DuckDB spatial (EPSG:25831) intersecta cada fragment amb els polígons oficials de barris, reparteix la població de la illa per grup d'edat segons l'àrea del fragment respecte d'`areaFinal` i l'àrea d'intersecció amb cada barri, agrupa `A` i `AE` en tres franges de temps i creua el resultat amb el padró 2018 per edat. Els districtes i la ciutat es calculen sumant barris.
+- **Validació:** 73 barris i 10 districtes, codis coincidents amb `territory_metrics.json`, suma de barris = districtes = ciutat, població total 2018 = 1.606.881, cap percentatge fora de 0–100 i cap recompte superior a la població. Dues combinacions de 75+ (la Barceloneta i Navas) tenen població de blocs del dataset superior a la del padró 2018; el recompte s'ha escalat a la població oficial (factor 0,9592 i 0,9809) i l'ajust es documenta a `population_adjustments` i a `quality_report.json`. `validation_ok: true`.
+- **Sortida:** `public/data/proximity_metrics.json` (73 barris, 10 districtes i ciutat; 6 grups d'edat i «totes les edats»; recomptes i percentatges de 5–10, 10–15, >15 min i total >5 min) i bloc `proximity_metrics` a `quality_report.json`.
+- **Resultats 2018:** 28.897 persones de 75 anys o més (17,5 %) i 11.277 infants de 0 a 4 anys (16,7 %) viuen a més de 15 minuts a peu d'un espai verd públic; per a totes les edats són 50.121 persones (3,1 %) en >15 min i 559.788 (34,8 %) a més de 5 min. El Camp de l'Arpa del Clot lidera el dèficit alt de 75+ (88,1 %, 3.576 persones); 23 barris no hi tenen població 75+ en >15 min segons el model.
+- **Web:** nova pàgina `/proximitat/` enllaçada al menú, al sitemap i des de `/ombra/`: resum de ciutat, mapa coroplètic de barris i districtes amb selector de grup d'edat i quatre mètriques, tooltip, llegenda per quantils, taula accessible i nota metodològica. Script `src/scripts/proximity-app.ts` i estils `src/styles/pages/proximitat.css`.
+- **Documentació:** fonts, metodologia i limitacions a `/metodologia/`, atribució a `/credits/`, actualització del `README.md` i de `quality_report.json`.
+- **Caveats:** és una foto de 2018; no es pot barrejar amb el verd públic de 2019 ni amb el padró 2026 de `/ombra/`. El temps és una modelització a peu (2 km/h per a 0–4 i 75+, 4 km/h per a la resta, amb pendents i mobilitat vertical), no l'ombra dels arbres ni la qualitat del verd. Un zero indica que el model no hi assigna població en aquell nivell de dèficit, no que l'accés sigui òptim.
+
 ---
 
 ## Registre de canvis
@@ -1442,3 +1457,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-24 16:38h:** Versió 1.35. Actualitzat el frontmatter (`version: "1.35"` i `updated: 2026-12-24T16:38:00`). Afegida la secció 48: aplicació del grup A (34 fusions, 69 entrades a `species_synonyms.json`), ajustos de curadoria d'origen, dades i PMTiles regenerats (670 espècies), check i build validats (680 pàgines).
 - **2026-12-25 00:21h:** Versió 1.36. Actualitzat el frontmatter (`version: "1.36"` i `updated: 2026-12-25T00:21:00`). Afegida la secció 49: primera narrativa de la Fase 6 («L’ombra que et pertoca»), descàrrega d’`espais-verds-publics` a `fetch_reference.py`, `build_green.py` amb intersecció espacial i padró 2026, `green_metrics.json`, pàgina `/ombra/` amb mapa i taula, i documentació a metodologia, crèdits i README.
 - **2026-12-25 10:03h:** Versió 1.37. Actualitzat el frontmatter (`version: "1.37"` i `updated: 2026-12-25T10:03:39`). Afegida la secció 50: revisió temporal de duplicats (10 fusions noves, 670 → 660 espècies), noms científics deterministes, `species_notes.json` amb avisos i trencaments a les fitxes, detecció `species_temporal_swaps` a `quality_report.json`, i actualització de metodologia (217 de 660 classificades), `/diversitat/` i la revisió de duplicats.
+- **2026-12-25 11:07h:** Versió 1.38. Actualitzat el frontmatter (`version: "1.38"` i `updated: 2026-12-25T11:07:00`). Afegida la secció 51: segon indicador de «L’ombra que et pertoca» amb `deficit-proximitat-espai-verd` (2018) i el padró 2018 per edat, `build_proximity.py` amb repartiment per àrea i validació, `proximity_metrics.json`, pàgina `/proximitat/` amb mapa, selector d’edat i taula, i documentació a metodologia, crèdits, README i `quality_report.json`.

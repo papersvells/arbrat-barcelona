@@ -22,8 +22,9 @@ import { withBase } from '../config/paths';
       <p class="control-note">
         Dades d’<a href="https://opendata-ajuntament.barcelona.cat/data/ca/dataset/espais-verds-publics" rel="noreferrer">espais verds públics de més de 0,5 ha</a>
         (2019) i padró municipal 2026. Consulta els càlculs i les limitacions a
-        <a href={withBase('metodologia/')}>metodologia</a> i l’arbrat per territori al
-        <a href={withBase('')}>mapa</a>.
+        <a href={withBase('metodologia/')}>metodologia</a>, l’arbrat per territori al
+        <a href={withBase('')}>mapa</a> i el temps a peu fins al parc més proper a
+        <a href={withBase('proximitat/')}>Proximitat</a> (2018).
       </p>
     </header>
 
@@ -122,6 +123,11 @@ import { withBase } from '../config/paths';
         <li>
           <strong>Límit important:</strong> un valor de zero vol dir que el dataset no hi registra
           cap espai de més de 0,5 ha, no que el barri no tingui verd ni ombra.
+        </li>
+        <li>
+          <strong>Proximitat a peu:</strong> el temps fins al parc més proper per grups d’edat es
+          consulta a <a href={withBase('proximitat/')}>Proximitat</a> (dades de 2018, no comparables
+          directament amb aquesta pàgina).
         </li>
       </ul>
       <p class="method-note" id="green-sources"></p>

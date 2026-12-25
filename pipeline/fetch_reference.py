@@ -4,7 +4,9 @@
 Currently downloads:
 - Official administrative units polygon layer (barris, districtes, etc.)
 - Local-interest trees dataset (JSON)
+- Population registry 2026 and 2018 by age (CSV)
 - Public green spaces larger than 0.5 ha (GPKG)
+- Proximity deficit to public green spaces by age group (six GPKG, 2018)
 """
 
 from __future__ import annotations
@@ -261,7 +263,41 @@ def main() -> int:
         "source_year": 2019,
     }
 
-    # 5. Monumental trees in the Barcelonès from the Catalan Wikipedia list.
+    # 5. Population registry 2018 by age, barri and census section (denominator
+    #    for the 2018 proximity deficit dataset).
+    resources = package_resources("pad_mdbas_edat-1", session)
+    resource = find_resource(resources, "2018_pad_mdbas_edat-1.csv")
+    age_population_bytes = download_bytes(resource["url"], session)
+    age_population_path = REF_DIR / "pad_mdbas_edat_2018.csv"
+    pending[age_population_path] = age_population_bytes
+    manifest["files"]["pad_mdbas_edat_2018.csv"] = {
+        "source": resource["url"],
+        "resource_name": resource["name"],
+        "size": len(age_population_bytes),
+        "license": "CC BY 4.0",
+        "source_year": 2018,
+    }
+
+    # 6. Proximity deficit to public green spaces by age group (2018, six
+    #    GeoPackages, one per age group).
+    proximity_groups = ["0-4", "5-14", "15-19", "20-34", "35-74", "75"]
+    resources = package_resources("deficit-proximitat-espai-verd", session)
+    proximity_saved: list[tuple[Path, int]] = []
+    for group in proximity_groups:
+        resource = find_resource(resources, f"2018_pev_risc_{group}_od.gpkg")
+        proximity_bytes = download_bytes(resource["url"], session)
+        proximity_path = REF_DIR / f"pev_risc_{group}_od.gpkg"
+        pending[proximity_path] = proximity_bytes
+        proximity_saved.append((proximity_path, len(proximity_bytes)))
+        manifest["files"][proximity_path.name] = {
+            "source": resource["url"],
+            "resource_name": resource["name"],
+            "size": len(proximity_bytes),
+            "license": "CC BY 4.0",
+            "source_year": 2018,
+        }
+
+    # 7. Monumental trees in the Barcelonès from the Catalan Wikipedia list.
     #    There is no official downloadable dataset from the Generalitat; the
     #    Wikipedia list is the most complete structured source (CC BY-SA).
     wiki = fetch_wiki_barcelones(session)
@@ -282,6 +318,12 @@ def main() -> int:
     print(f"Saved {local_trees_path.relative_to(ROOT)} ({len(local_trees_bytes)} bytes)")
     print(f"Saved {population_path.relative_to(ROOT)} ({len(population_bytes)} bytes)")
     print(f"Saved {green_path.relative_to(ROOT)} ({len(green_bytes)} bytes)")
+    print(
+        f"Saved {age_population_path.relative_to(ROOT)} "
+        f"({len(age_population_bytes)} bytes)"
+    )
+    for proximity_path, proximity_size in proximity_saved:
+        print(f"Saved {proximity_path.relative_to(ROOT)} ({proximity_size} bytes)")
     print(
         f"Saved {wiki_path.relative_to(ROOT)} "
         f"({len(wiki_text.encode('utf-8'))} bytes, {len(wiki['trees'])} trees)"

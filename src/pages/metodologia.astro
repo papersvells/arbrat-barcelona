@@ -53,6 +53,13 @@ import { withBase } from '../config/paths';
             verd públic per habitant a la pàgina <a href={withBase('ombra/')}>Verd públic</a>.
           </li>
           <li>
+            <strong>Dèficit de proximitat a espais verds públics</strong> (2018, Atles de
+            Resiliència), sis GeoPackages per grups d’edat amb les classes <code>nRisc</code>, i
+            <strong>padró municipal 2018 per edat</strong> (1.606.881 habitants amb referència
+            2018-01-01), tots dos amb llicència CC BY 4.0. Alimenten la pàgina
+            <a href={withBase('proximitat/')}>Proximitat</a>.
+          </li>
+          <li>
             <strong>Arbres d’interès local</strong> i altres dades de referència del repositori que
             encara no s’utilitzen en aquesta versió de la web.
           </li>
@@ -309,6 +316,56 @@ import { withBase } from '../config/paths';
         </p>
       </section>
 
+      <section class="page-section" aria-labelledby="proximitat">
+        <h2 class="page-section__title" id="proximitat">Proximitat i dèficit per grups d’edat</h2>
+        <p>
+          A la pàgina <a href={withBase('proximitat/')}>Proximitat</a> es calcula quina part de la
+          població de cada grup d’edat viu a més de 15 minuts a peu d’un espai verd públic. El
+          dataset municipal de 2018 (Atles de Resiliència) té sis GeoPackages, un per grup d’edat
+          (0–4, 5–14, 15–19, 20–34, 35–74 i 75 anys o més), amb fragments d’illes censals
+          classificats en sis codis <code>nRisc</code>: <code>1A</code>/<code>1AE</code> (5–10 min),
+          <code>2A</code>/<code>2AE</code> (10–15 min) i <code>3A</code>/<code>3AE</code> (més de
+          15 min). La lletra <code>A</code> indica concentració de població i <code>AE</code>
+          afegeix concentració d’equipaments; els dos codis de cada franja s’agrupen.
+        </p>
+        <ul>
+          <li>
+            <strong>Repartiment espacial:</strong> cada fragment s’intersecta amb els polígons
+            oficials de barris en EPSG:25831. La població de la illa per grup d’edat es reparteix
+            segons l’àrea del fragment respecte de l’àrea poblada de la illa
+            (<code>areaFinal</code>) i l’àrea d’intersecció amb cada barri; després s’agrega per
+            barri, districte i ciutat.
+          </li>
+          <li>
+            <strong>Denominador:</strong> padró municipal 2018 per edat, barri i secció censal,
+            agregat als sis grups d’edat. El total de la ciutat és 1.606.881 habitants.
+          </li>
+          <li>
+            <strong>Velocitats:</strong> el model camina a 2 km/h per a 0–4 anys i 75 anys o més, i
+            a 4 km/h per a la resta, tenint en compte pendents i mobilitat vertical (Atles de
+            Resiliència, 2018).
+          </li>
+          <li>
+            <strong>Resultats 2018:</strong> 28.897 persones de 75 anys o més (17,5 %) i 11.277
+            infants de 0 a 4 anys (16,7 %) viuen a més de 15 minuts d’un espai verd públic; per a
+            totes les edats són 50.121 persones (3,1 %).
+          </li>
+          <li>
+            <strong>Ajustos documentats:</strong> en dues combinacions de barri i grup (75+ a la
+            Barceloneta i Navas) la població dels blocs del dataset supera la del padró 2018; el
+            recompte s’ha escalat a la població oficial perquè el percentatge no superi el 100 %.
+            El detall és a <code>quality_report.json</code>.
+          </li>
+        </ul>
+        <p>
+          És una foto de 2018: no es pot barrejar amb el verd públic de 2019 ni amb el padró 2026
+          de <a href={withBase('ombra/')}>Verd públic</a>. El temps és una modelització fins a un
+          espai verd públic, no una mesura de l’ombra dels arbres ni de la qualitat del verd. Un
+          zero indica que el model no hi assigna població en aquell nivell de dèficit, no que
+          l’accés sigui òptim.
+        </p>
+      </section>
+
       <section class="page-section" aria-labelledby="plantacio">
         <h2 class="page-section__title" id="plantacio">Any de plantació i edat estimada</h2>
         <p>
@@ -399,6 +456,7 @@ import { withBase } from '../config/paths';
           <li>La classificació per origen cobreix les espècies més abundants; la resta queda com a desconeguda.</li>
           <li>Els índexs de diversitat depenen de la mida de la mostra i no s’ha aplicat rarefacció.</li>
           <li>El verd públic només inclou espais de més de 0,5 ha del dataset de 2019; no és tota la superfície verda ni l’ombra dels arbres.</li>
+          <li>La proximitat a l’espai verd és una modelització de 2018 per grups d’edat; no mesura l’ombra dels arbres ni la qualitat del verd i no és comparable amb les dades de 2019 o 2026.</li>
           <li>No s’interpolen dades ni es converteixen els buits en zero.</li>
         </ul>
       </section>
@@ -413,13 +471,14 @@ import { withBase } from '../config/paths';
         </p>
         <ul>
           <li><code>pipeline/fetch.py</code>: descàrrega dels inventaris trimestrals.</li>
-          <li><code>pipeline/fetch_reference.py</code>: cartografia, padró, arbres d’interès local i espais verds públics.</li>
+          <li><code>pipeline/fetch_reference.py</code>: cartografia, padrons, arbres d’interès local, espais verds públics i dèficit de proximitat.</li>
           <li><code>pipeline/build.py</code>: agregats, normalització i validació.</li>
           <li><code>pipeline/build_origin.py</code>: classificació per origen a partir de la curadoria.</li>
           <li><code>pipeline/build_diversity.py</code>: índexs de Shannon i Simpson i concentració per ciutat i districte.</li>
           <li><code>pipeline/build_tiles.py</code>: PMTiles del mapa.</li>
           <li><code>pipeline/build_territory_metrics.py</code>: ràtios i cartografia web.</li>
           <li><code>pipeline/build_green.py</code>: intersecció dels espais verds públics amb els barris i ràtios de verd per habitant.</li>
+          <li><code>pipeline/build_proximity.py</code>: dèficit de proximitat a l’espai verd per grups d’edat, barri i districte (2018).</li>
           <li>
             <code>pipeline/build_replacements.py</code>: substitucions inferides per ubicació i
             validació de la mostra (<code>pipeline/replacement_validation.json</code>).

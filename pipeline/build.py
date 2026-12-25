@@ -1066,6 +1066,31 @@ def main() -> int:
             "`dades/pev_parcs_od.gpkg`"
         )
 
+    proximity_script = ROOT / "pipeline" / "build_proximity.py"
+    proximity_refs = [
+        ROOT / "dades" / f"pev_risc_{group}_od.gpkg"
+        for group in ("0-4", "5-14", "15-19", "20-34", "35-74", "75")
+    ]
+    age_population_ref = ROOT / "dades" / "pad_mdbas_edat_2018.csv"
+    if (
+        proximity_script.exists()
+        and all(path.exists() for path in proximity_refs)
+        and age_population_ref.exists()
+    ):
+        import build_proximity
+
+        rc = build_proximity.main(
+            ["--data-dir", str(out_dir), "--ref-dir", str(ROOT / "dades")]
+        )
+        if rc not in (0, None):
+            print(f"build_proximity failed with exit code {rc}", file=sys.stderr)
+            return rc
+    else:
+        print(
+            "Skipping proximity metrics: cal `pipeline/fetch_reference.py` per tenir "
+            "els sis GPKG de proximitat i el padró 2018 per edat"
+        )
+
     replacements_script = ROOT / "pipeline" / "build_replacements.py"
     viari_raw = raw_dir / "viari"
     if replacements_script.exists() and viari_raw.exists() and any(viari_raw.glob("*.zip")):
