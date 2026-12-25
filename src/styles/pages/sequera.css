@@ -1,0 +1,205 @@
+/* Sequera i arbrat */
+.drought-page {
+  display: grid;
+  gap: var(--space-5);
+  padding-block: var(--space-5);
+}
+
+.drought-page > * {
+  min-width: 0;
+}
+
+.drought-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drought-stat {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.drought-stat__label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.drought-stat__value {
+  font-size: var(--font-size-md);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.drought-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 18rem));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.drought-chart {
+  position: relative;
+  min-width: 0;
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-background);
+}
+
+.drought-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.drought-axis-label {
+  font-size: 11px;
+  fill: var(--color-text-muted);
+}
+
+.drought-chart__tooltip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  max-width: min(19rem, calc(100% - 1rem));
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border-strong);
+  background: var(--color-background);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.drought-subtitle {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--font-size-md);
+}
+
+.drought-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.drought-columns .drought-subtitle {
+  margin-top: var(--space-2);
+}
+
+.drought-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drought-list__item {
+  display: grid;
+  gap: 0.2rem;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-background);
+  min-width: 0;
+}
+
+.drought-list__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.drought-list__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.drought-list__value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.drought-list__meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.drought-bar {
+  height: 0.45rem;
+  background: var(--color-surface-strong);
+  overflow: hidden;
+}
+
+.drought-bar__fill {
+  height: 100%;
+  background: var(--color-border-strong);
+}
+
+.drought-list__item.is-gainer .drought-bar__fill {
+  background: var(--color-text);
+}
+
+.drought-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.drought-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.drought-legend__swatch {
+  width: 0.85rem;
+  height: 0.85rem;
+  border: var(--border-width) solid var(--color-border-strong);
+}
+
+.drought-excluded-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.drought-excluded-list li {
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 47.999rem) {
+  .drought-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .drought-controls .control-group,
+  .drought-controls .form-control {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .drought-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

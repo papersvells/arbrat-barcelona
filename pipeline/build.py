@@ -1091,6 +1091,35 @@ def main() -> int:
             "els sis GPKG de proximitat i el padró 2018 per edat"
         )
 
+    drought_script = ROOT / "pipeline" / "build_drought.py"
+    precipitation_ref = ROOT / "dades" / "precipitacio_hist_bcn.csv"
+    temperature_ref = ROOT / "dades" / "temperatures_hist_bcn.csv"
+    if (
+        drought_script.exists()
+        and precipitation_ref.exists()
+        and temperature_ref.exists()
+    ):
+        import build_drought
+
+        rc = build_drought.main(
+            [
+                "--data-dir",
+                str(out_dir),
+                "--ref-dir",
+                str(ROOT / "dades"),
+                "--out-dir",
+                str(out_dir),
+            ]
+        )
+        if rc not in (0, None):
+            print(f"build_drought failed with exit code {rc}", file=sys.stderr)
+            return rc
+    else:
+        print(
+            "Skipping drought metrics: cal `pipeline/fetch_reference.py` per tenir "
+            "les sèries de precipitació i temperatura"
+        )
+
     replacements_script = ROOT / "pipeline" / "build_replacements.py"
     viari_raw = raw_dir / "viari"
     if replacements_script.exists() and viari_raw.exists() and any(viari_raw.glob("*.zip")):

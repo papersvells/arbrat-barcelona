@@ -7,6 +7,7 @@ Currently downloads:
 - Population registry 2026 and 2018 by age (CSV)
 - Public green spaces larger than 0.5 ha (GPKG)
 - Proximity deficit to public green spaces by age group (six GPKG, 2018)
+- Monthly rainfall and temperature series of Barcelona (since 1786 / 1780)
 """
 
 from __future__ import annotations
@@ -310,6 +311,37 @@ def main() -> int:
         "size": len(wiki_text.encode("utf-8")),
     }
 
+    # 8. Monthly rainfall series of Barcelona since 1786 (Meteo.cat, CC BY 4.0).
+    resources = package_resources("precipitacio-hist-bcn", session)
+    resource = find_resource(resources, "PrecipitacionsBCNDesDe1786_long.csv")
+    precipitation_bytes = download_bytes(resource["url"], session)
+    precipitation_path = REF_DIR / "precipitacio_hist_bcn.csv"
+    pending[precipitation_path] = precipitation_bytes
+    manifest["files"][precipitation_path.name] = {
+        "source": resource["url"],
+        "resource_name": resource["name"],
+        "dataset": "precipitacio-hist-bcn",
+        "size": len(precipitation_bytes),
+        "license": "CC BY 4.0",
+        "source_institution": "Servei Meteorològic de Catalunya (Meteo.cat)",
+    }
+
+    # 9. Monthly mean temperature series of Barcelona since 1780 (Meteo.cat,
+    #    CC BY 4.0).
+    resources = package_resources("temperatures-hist-bcn", session)
+    resource = find_resource(resources, "TemperaturesBCNDesDe1780_long.csv")
+    temperature_bytes = download_bytes(resource["url"], session)
+    temperature_path = REF_DIR / "temperatures_hist_bcn.csv"
+    pending[temperature_path] = temperature_bytes
+    manifest["files"][temperature_path.name] = {
+        "source": resource["url"],
+        "resource_name": resource["name"],
+        "dataset": "temperatures-hist-bcn",
+        "size": len(temperature_bytes),
+        "license": "CC BY 4.0",
+        "source_institution": "Servei Meteorològic de Catalunya (Meteo.cat)",
+    }
+
     manifest_path = REF_DIR / "manifest.json"
     manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
     pending[manifest_path] = manifest_text
@@ -328,6 +360,8 @@ def main() -> int:
         f"Saved {wiki_path.relative_to(ROOT)} "
         f"({len(wiki_text.encode('utf-8'))} bytes, {len(wiki['trees'])} trees)"
     )
+    print(f"Saved {precipitation_path.relative_to(ROOT)} ({len(precipitation_bytes)} bytes)")
+    print(f"Saved {temperature_path.relative_to(ROOT)} ({len(temperature_bytes)} bytes)")
     print(f"Saved {manifest_path.relative_to(ROOT)}")
     return 0
 

@@ -1,0 +1,168 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/pages/sequera.css';
+import { withBase } from '../config/paths';
+---
+
+<Base
+  title="Sequera i arbrat"
+  description="Context climàtic de Barcelona del 1780 al 2025 i variació de l’arbrat per espècie i àmbit durant la sequera del 2022 al 2024."
+>
+  <div class="container drought-page">
+    <header class="page-content__header">
+      <h1 class="page-content__title">Sequera i arbrat</h1>
+      <p>
+        Quines espècies i àmbits van perdre més exemplars durant la sequera del 2022 al 2024? Aquesta
+        pàgina creua les sèries mensuals de <strong>precipitació</strong> i <strong>temperatura</strong>
+        de Barcelona amb l’evolució de l’inventari d’arbrat. És una <strong>coincidència temporal</strong>:
+        l’inventari registra l’estat dels arbres cada trimestre, no la causa de les retirades.
+      </p>
+      <p class="control-note">
+        Dades climàtiques del Servei Meteorològic de Catalunya (Meteo.cat) publicades a Open Data BCN
+        (CC BY 4.0) i inventaris trimestrals de l’Ajuntament de Barcelona. Consulta els càlculs i les
+        limitacions a <a href={withBase('metodologia/')}>metodologia</a> i les substitucions a
+        <a href={withBase('substitucions/')}>Substitucions</a>.
+      </p>
+    </header>
+
+    <section class="summary-card" aria-labelledby="drought-summary-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="drought-summary-title">Resum de la ciutat</h2>
+        <p class="summary-card__intro" id="drought-summary-intro">Carregant les dades…</p>
+      </div>
+      <p class="summary-card__headline" id="drought-headline" role="status" aria-live="polite">
+        Carregant les dades…
+      </p>
+      <ul class="drought-stats" id="drought-stats" aria-label="Resum de la sequera i l’arbrat"></ul>
+      <p class="control-note" id="drought-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="drought-climate-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="drought-climate-title">Barcelona s’escalfa i es resseca</h2>
+        <p class="summary-card__intro">
+          Sèrie anual de precipitació i temperatura mitjana des de 1780/1786 fins al darrer any
+          complet. La línia discontínua és la normal 1991–2020 i la franja ombrejada marca els anys
+          de la sequera recent.
+        </p>
+      </div>
+      <div class="drought-chart" id="drought-annual-chart" aria-label="Sèrie anual de precipitació i temperatura de Barcelona"></div>
+      <p class="control-note" id="drought-annual-note"></p>
+      <details class="timeline__table-wrap">
+        <summary>Veure la sèrie anual en taula</summary>
+        <div id="drought-annual-table"></div>
+      </details>
+      <h3 class="drought-subtitle">Per trimestres, del 2018 al 2025</h3>
+      <p class="summary-card__intro">
+        Anomalies respecte de la normal 1991–2020 per a cada trimestre. La franja ombrejada és el
+        període de sequera 2022_1T–2024_4T que es compara amb l’inventari.
+      </p>
+      <div class="drought-chart" id="drought-quarter-chart" aria-label="Anomalies trimestrals de precipitació i temperatura"></div>
+      <p class="control-note" id="drought-quarter-note"></p>
+      <details class="timeline__table-wrap">
+        <summary>Veure la sèrie trimestral en taula</summary>
+        <div id="drought-quarter-table"></div>
+      </details>
+    </section>
+
+    <section class="summary-card" aria-labelledby="drought-species-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="drought-species-title">Què va passar a l’inventari?</h2>
+        <p class="summary-card__intro">
+          Variació d’exemplars entre el 2021_4T (abans del període) i el 2024_4T (final del 2024),
+          per àmbit. Les espècies amb trencament conegut o possible reclassificació queden excloses
+          dels rànquings i es llisten més avall.
+        </p>
+      </div>
+      <div class="drought-controls">
+        <div class="control-group">
+          <label class="timeline__label" for="drought-scope">Àmbit</label>
+          <select class="form-control" id="drought-scope">
+            <option value="total" selected>Tota la ciutat</option>
+            <option value="viari">Viari</option>
+            <option value="zona">Zona</option>
+            <option value="parcs">Parcs</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label class="timeline__label" for="drought-criterion">Criteri</label>
+          <select class="form-control" id="drought-criterion">
+            <option value="absolute" selected>Variació absoluta (exemplars)</option>
+            <option value="percent">Variació percentual (%)</option>
+          </select>
+        </div>
+      </div>
+      <p class="summary-card__headline" id="drought-species-headline" role="status" aria-live="polite">
+        Carregant les dades…
+      </p>
+      <div class="drought-columns">
+        <div>
+          <h3 class="drought-subtitle">Més perdedores</h3>
+          <ol class="drought-list" id="drought-losers"></ol>
+        </div>
+        <div>
+          <h3 class="drought-subtitle">Més guanyadores</h3>
+          <ol class="drought-list" id="drought-gainers"></ol>
+        </div>
+      </div>
+      <p class="control-note" id="drought-species-note"></p>
+      <p class="control-note" id="drought-species-status" role="status" aria-live="polite"></p>
+      <details class="timeline__table-wrap">
+        <summary>Veure les dades en taula</summary>
+        <div id="drought-species-table"></div>
+      </details>
+    </section>
+
+    <section class="summary-card" aria-labelledby="drought-excluded-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="drought-excluded-title">Canvis no comparables</h2>
+        <p class="summary-card__intro">
+          Espècies que queden fora dels rànquings perquè l’inventari té un canvi d’etiquetatge o una
+          possible reclassificació dins de la finestra. No són pèrdues o guanys reals d’arbres.
+        </p>
+      </div>
+      <div id="drought-excluded"></div>
+      <p class="control-note" id="drought-excluded-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="drought-method-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="drought-method-title">Com es calcula i què no es pot concloure</h2>
+      </div>
+      <ul class="summary-card__notes">
+        <li>
+          <strong>Anomalies climàtiques:</strong> diferència de cada trimestre o any respecte de la
+          mitjana del mateix període de la normal 1991–2020. La pluja es mostra en mm i en percentatge;
+          la temperatura, en graus centígrads.
+        </li>
+        <li>
+          <strong>Finestra de sequera:</strong> 2022_1T–2024_4T (12 trimestres). La variació de
+          l’inventari compara el 2021_4T amb el 2024_4T per cobrir els tres anys complets i evitar
+          el canvi de reclassificació de palmàcies del 2025_1T.
+        </li>
+        <li>
+          <strong>Coincidència, no causalitat:</strong> l’inventari és una foto per trimestre i no
+          registra si un arbre va morir per sequera, es va talar, es va substituir o va desaparèixer
+          per un error o canvi d’inventari. Les pèrdues també poden respondre a obres, gestió o
+          tendències anteriors.
+        </li>
+        <li>
+          <strong>Reclassificacions:</strong> les espècies amb un trencament documentat dins de la
+          finestra o amb un moviment oposat simultani d’una altra espècie del mateix gènere o nom
+          català queden marcades i excloses dels rànquings.
+        </li>
+        <li>
+          <strong>Àmbit de les dades:</strong> la sèrie climàtica és de la ciutat de Barcelona i no
+          permet comparar barris o districtes. La finestra acaba el 2024_4T perquè el 2025_1T té
+          canvis d’etiquetatge; la temperatura i la pluja disponibles arriben al darrer any complet
+          publicat.
+        </li>
+      </ul>
+      <p class="method-note" id="drought-sources"></p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/drought-app';
+</script>

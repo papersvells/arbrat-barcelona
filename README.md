@@ -19,6 +19,8 @@ La pàgina `/ombra/` («L’ombra que et pertoca») calcula els m² de verd púb
 
 La pàgina `/proximitat/` mostra el temps a peu fins a l’espai verd públic més proper per grups d’edat (2018), amb mapa per barri i districte, selector d’edat i mètrica, tooltip, taula i nota metodològica. Els sis GeoPackages de dèficit de proximitat es reparteixen per àrea entre barris i es creuen amb el padró 2018 per edat.
 
+La pàgina `/sequera/` creua les sèries mensuals de precipitació (des de 1786) i temperatura (des de 1780) de Barcelona (Meteo.cat, Open Data BCN) amb l’inventari d’arbrat: mostra el context climàtic dels darrers dos segles, les anomalies trimestrals i les espècies i àmbits que més van perdre i guanyar exemplars entre el 2021_4T i el 2024_4T, amb les possibles reclassificacions excloses dels rànquings i l’avís que és una coincidència temporal, no causal.
+
 La pàgina `/diversitat/` calcula la diversitat d'espècies per ciutat i per districte amb els índexs de Shannon i Simpson, la riquesa, l'equitat de Pielou i la quota de les cinc espècies principals, amb sèrie temporal, mapa coroplètic de districtes i explicació dels càlculs.
 
 La pàgina `/arbres-notables/` recull el llistat i les fitxes dels arbres notables, emblemàtics i monumentals (dataset municipal d’interès local, llista de la Viquipèdia i inventari viari), amb fotos remotes i atribució per imatge i un mapa propi amb tots els punts.
@@ -49,7 +51,7 @@ Requereix Python 3 i les dependències de `requirements.txt`.
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-# Dades de referència (cartografia oficial, arbres d'interès local, espais verds, padrons i proximitat) -> dades/
+# Dades de referència (cartografia oficial, arbres d'interès local, espais verds, padrons, proximitat i clima) -> dades/
 .venv/bin/python pipeline/fetch_reference.py
 
 # Inventari d'arbrat: llista de trimestres disponibles
@@ -88,9 +90,10 @@ L'única URL de l'estil del mapa base és `basemapStyleUrl` a `src/config/map.ts
 - `territory_metrics.json`: població, àrea, exemplars i ràtios per barri i districte (padró 2026).
 - `green_metrics.json`: verd públic de més de 0,5 ha per barri i districte (intersecció amb la cartografia, m² totals, per habitant i per km²), generat per `pipeline/build_green.py`.
 - `proximity_metrics.json`: població exposada a dèficit de proximitat a l’espai verd per grups d’edat i franges de temps (5–10, 10–15 i >15 min), per barri i districte amb el padró 2018, generat per `pipeline/build_proximity.py`.
+- `drought_metrics.json`: sèries anuals i trimestrals de precipitació i temperatura de Barcelona amb anomalies respecte de 1991–2020, i variació de l’arbrat per espècie i àmbit entre 2021_4T i 2024_4T amb les espècies no comparables marcades, generat per `pipeline/build_drought.py`.
 - `diversity.json`: riquesa, Shannon, Simpson, Pielou, espècies efectives i quota top 5 per ciutat i districte (sèrie per trimestre i àmbit, i espècies principals del darrer trimestre), generat per `pipeline/build_diversity.py`.
 - `territoris_barris.geojson` i `territoris_districtes.geojson`: cartografia web dels dos nivells.
-- `quality_report.json`: validació, esquemes detectats, cobertura d'espècies, dates de plantació, procedència del territori, resum de diversitat, verd públic i proximitat.
+- `quality_report.json`: validació, esquemes detectats, cobertura d’espècies, dates de plantació, procedència del territori, resum de diversitat, verd públic, proximitat i sequera.
 - `replacements.json`: resum, sèrie per trimestre, matriu de transicions, fluxos, estabilitat de codis i validació de les substitucions inferides a l’inventari viari (3 m, 2 trimestres, tall 2021 exclòs).
 - `replacement_cases.json` i `replacement_sample.json`: casos individuals i mostra estratificada de 60 casos per validar.
 - `notable_trees.json`: arbres notables/emblemàtics/monumentals amb fotos i atribució (es genera amb `pipeline/build_notables.py`, que crida `build.py`).

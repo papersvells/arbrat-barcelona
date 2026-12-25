@@ -60,6 +60,12 @@ import { withBase } from '../config/paths';
             <a href={withBase('proximitat/')}>Proximitat</a>.
           </li>
           <li>
+            <strong>Precipitació i temperatura mensuals de Barcelona</strong>, sèries de
+            Meteo.cat publicades a Open Data BCN (CC BY 4.0): precipitació des de 1786 i temperatura
+            des de 1780, fins al darrer any complet. Alimenten la pàgina
+            <a href={withBase('sequera/')}>Sequera i arbrat</a>.
+          </li>
+          <li>
             <strong>Arbres d’interès local</strong> i altres dades de referència del repositori que
             encara no s’utilitzen en aquesta versió de la web.
           </li>
@@ -366,6 +372,30 @@ import { withBase } from '../config/paths';
         </p>
       </section>
 
+      <section class="page-section" aria-labelledby="sequera">
+        <h2 class="page-section__title" id="sequera">Sequera i arbrat</h2>
+        <p>
+          A la pàgina <a href={withBase('sequera/')}>Sequera i arbrat</a> es compara la variació de
+          l’inventari amb el context climàtic de Barcelona. Les sèries mensuals de precipitació i
+          temperatura (Meteo.cat) s’agreguen per trimestre i per any; les anomalies es calculen
+          respecte de la normal 1991–2020 del mateix trimestre o any.
+        </p>
+        <p>
+          El període de sequera considerat és 2022_1T–2024_4T (12 trimestres) i la variació de
+          l’inventari compara el 2021_4T amb el 2024_4T, per cobrir els tres anys complets i evitar
+          el canvi de reclassificació de palmàcies del 2025_1T. Es calculen la variació absoluta i
+          percentual per espècie i àmbit; el criteri percentual exclou les espècies amb menys de 20
+          exemplars al trimestre base i les que comencen a zero.
+        </p>
+        <p>
+          Les espècies amb un trencament documentat dins de la finestra (<code>species_notes.json</code>)
+          o amb un moviment oposat simultani d’una altra espècie del mateix gènere o nom català es
+          marquen com a no comparables i queden excloses dels rànquings. Continua sent una
+          coincidència temporal: l’inventari registra l’estat per trimestre i no la causa de les
+          retirades, i la sèrie climàtica és de la ciutat, no per barri ni districte.
+        </p>
+      </section>
+
       <section class="page-section" aria-labelledby="plantacio">
         <h2 class="page-section__title" id="plantacio">Any de plantació i edat estimada</h2>
         <p>
@@ -457,6 +487,7 @@ import { withBase } from '../config/paths';
           <li>Els índexs de diversitat depenen de la mida de la mostra i no s’ha aplicat rarefacció.</li>
           <li>El verd públic només inclou espais de més de 0,5 ha del dataset de 2019; no és tota la superfície verda ni l’ombra dels arbres.</li>
           <li>La proximitat a l’espai verd és una modelització de 2018 per grups d’edat; no mesura l’ombra dels arbres ni la qualitat del verd i no és comparable amb les dades de 2019 o 2026.</li>
+          <li>La relació entre sequera i pèrdues d’arbrat és una coincidència temporal a escala de ciutat; l’inventari no registra causes de retirada ni permet atribuir-les a la sequera.</li>
           <li>No s’interpolen dades ni es converteixen els buits en zero.</li>
         </ul>
       </section>
@@ -471,7 +502,7 @@ import { withBase } from '../config/paths';
         </p>
         <ul>
           <li><code>pipeline/fetch.py</code>: descàrrega dels inventaris trimestrals.</li>
-          <li><code>pipeline/fetch_reference.py</code>: cartografia, padrons, arbres d’interès local, espais verds públics i dèficit de proximitat.</li>
+          <li><code>pipeline/fetch_reference.py</code>: cartografia, padrons, arbres d’interès local, espais verds públics, dèficit de proximitat i sèries climàtiques de Barcelona.</li>
           <li><code>pipeline/build.py</code>: agregats, normalització i validació.</li>
           <li><code>pipeline/build_origin.py</code>: classificació per origen a partir de la curadoria.</li>
           <li><code>pipeline/build_diversity.py</code>: índexs de Shannon i Simpson i concentració per ciutat i districte.</li>
@@ -479,6 +510,7 @@ import { withBase } from '../config/paths';
           <li><code>pipeline/build_territory_metrics.py</code>: ràtios i cartografia web.</li>
           <li><code>pipeline/build_green.py</code>: intersecció dels espais verds públics amb els barris i ràtios de verd per habitant.</li>
           <li><code>pipeline/build_proximity.py</code>: dèficit de proximitat a l’espai verd per grups d’edat, barri i districte (2018).</li>
+          <li><code>pipeline/build_drought.py</code>: anomalies climàtiques de Barcelona i variació de l’arbrat per espècie i àmbit durant la sequera 2022–2024.</li>
           <li>
             <code>pipeline/build_replacements.py</code>: substitucions inferides per ubicació i
             validació de la mostra (<code>pipeline/replacement_validation.json</code>).

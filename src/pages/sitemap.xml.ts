@@ -9,6 +9,7 @@ const FIXED_PATHS = [
   'origen/',
   'ombra/',
   'proximitat/',
+  'sequera/',
   'diversitat/',
   'substitucions/',
   'que-es/',

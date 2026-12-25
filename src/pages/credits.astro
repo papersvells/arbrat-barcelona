@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { withBase } from '../config/paths';
 ---
 
 <Base
@@ -48,6 +49,19 @@ import Base from '../layouts/Base.astro';
             i
             <a href="https://opendata-ajuntament.barcelona.cat/data/ca/dataset/pad_mdbas_edat-1">
               padró municipal per edat
+            </a>.
+          </li>
+          <li>
+            <strong>Precipitacions acumulades mensuals de Barcelona des de 1786</strong> i
+            <strong>temperatures mitjanes mensuals des de 1780</strong>, Servei Meteorològic de
+            Catalunya (Meteo.cat) publicades a Open Data de l’Ajuntament de Barcelona, llicència
+            CC BY 4.0. Alimenten la pàgina <a href={withBase('sequera/')}>Sequera i arbrat</a>.
+            <a href="https://opendata-ajuntament.barcelona.cat/data/ca/dataset/precipitacio-hist-bcn">
+              Dataset de precipitació
+            </a>
+            i
+            <a href="https://opendata-ajuntament.barcelona.cat/data/ca/dataset/temperatures-hist-bcn">
+              dataset de temperatura
             </a>.
           </li>
           <li>
