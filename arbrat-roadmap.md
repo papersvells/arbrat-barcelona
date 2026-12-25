@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.43"
+version: "1.44"
 created: 2026-12-17T21:06:00
-updated: 2026-12-25T23:43:00
+updated: 2026-12-25T23:46:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -1622,6 +1622,17 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 57. Publicació de «Aire, soroll i trànsit» (2026-12-25)
+
+> Secció afegida a la versió 1.44. Registra el commit, el desplegament i la comprovació en línia de la idea 5.
+
+- **Commit:** `147a737` — «Afegeix la pàgina d'aire, soroll i trànsit (Fase 6)», pujat a la branca `main` de `papersvells/arbrat-barcelona`.
+- **Publicació:** `npm run deploy` ha regenerat el lloc amb `BASE_PATH=/arbrat-barcelona/` i l'ha pujat a la branca `gh-pages` (`4cdd9b7`).
+- **Comprovació en línia:** `https://papersvells.github.io/arbrat-barcelona/aire/` i `https://papersvells.github.io/arbrat-barcelona/data/air_noise_metrics.json` retornen HTTP 200; el `sitemap.xml` inclou `aire/` i la capçalera mostra l'enllaç «Aire i soroll». La CDN de GitHub Pages pot mantenir temporalment en cachè la resposta 404 anterior fins que caduqui el `max-age=600`.
+- **Estat:** pàgina `/aire/` publicada i operativa; pipeline validat (`all_valid: true`, `air_noise_metrics.validation_ok: true`) i build amb 674 pàgines.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1668,3 +1679,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-25 23:15h:** Versió 1.41. Actualitzat el frontmatter (`version: "1.41"` i `updated: 2026-12-25T23:15:00`). Afegida la secció 54: retirada de `castella` de `species_timeseries.json` i dels PMTiles, divisió de `notable_trees.json` en índex lleuger i fitxes per arbre sota demanda, i actualització del README.
 - **2026-12-25 23:19h:** Versió 1.42. Actualitzat el frontmatter (`version: "1.42"` i `updated: 2026-12-25T23:19:00`). Afegida la secció 55 amb el commit `56ff363`, la publicació a `gh-pages` (`f7bee79`) i la comprovació HTTP 200 dels nous fitxers d’arbres notables i de `species_timeseries.json` sense `castella`; s’hi anoten les optimitzacions següents encara pendents.
 - **2026-12-25 23:43h:** Versió 1.43. Actualitzat el frontmatter (`version: "1.43"` i `updated: 2026-12-25T23:43:00`). Afegida la secció 56: idea 5 («Aire, soroll i trànsit») amb mapes d'immissió de l'aire 2024, població exposada al soroll 2022, aforaments 2025 i padró 2022; `build_air_noise.py`, `air_noise_metrics.json`, pàgina `/aire/` i documentació a metodologia, crèdits, llicències i README.
+- **2026-12-25 23:46h:** Versió 1.44. Actualitzat el frontmatter (`version: "1.44"` i `updated: 2026-12-25T23:46:00`). Afegida la secció 57 amb el commit `147a737`, la publicació a `gh-pages` (`4cdd9b7`) i la comprovació HTTP 200 de `/aire/` i `air_noise_metrics.json`.
