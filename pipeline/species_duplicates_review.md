@@ -2,6 +2,30 @@
 
 > **Decisions aplicades el 2026-12-24:** grups **A i B**. S'han aplicat les 34 fusions clares del grup A i les del grup B (B01 només `pinus austriaca`, B04, B05, B06 només `var. tristis`, B08 i B10); B02, B03, B07 i B09 i el grup C es mantenen separats. Resultat: **670 espècies reals** (abans 714).
 
+> **Ampliació temporal 2026-12-25:** una revisió de les sèries trimestrals (no només dels totals del darrer trimestre) ha detectat canvis de nom i reclassificacions concentrats al 2023_1T. S'han afegit 10 fusions noves a `pipeline/species_synonyms.json` i s'han documentat els salts no fusionats a `pipeline/species_notes.json`. Resultat: **660 espècies reals** (670 → 660; `species_timeseries.json` té 670 claus amb els 10 marcadors).
+>
+> | Cas temporal | Decisió |
+> |---|---|
+> | `acer campestre 'fastigiata'` → `'pyramidale'` (2023_1T) | Fusionat (substitueix C10) |
+> | `ulmus 'sapporo autumn gold'` → `ulmus resista® 'sapporo autumn gold'` (2023_1T) | Fusionat |
+> | `ulmus pumila 'umbraculifera'` → `ulmus minor 'umbraculifera'` (2023_1T) | Fusionat (cultivar reclassificat) |
+> | `acer acer japonicus` → `acer japonicus` | Fusionat (errada de gènere) |
+> | `fraxinus berlanderiana` → `fraxinus berlandieriana` (2023_1T) | Fusionat (ortografia) |
+> | `fraxinus ornus 'obelisk'` → `obelisk®` (2023_1T) | Fusionat (nom comercial) |
+> | `malus everest` → `malus perpetu® 'evereste'` (2023_1T) | Fusionat (nom comercial) |
+> | `butia capitata` → `butia odorata` (2023_1T) | Fusionat (substitueix B03) |
+> | `crataegus x ruscinonensis` → `crataegus x sinaica` (2023_1T) | Fusionat (sinònim) |
+> | `ligustrum japonicum 'excelsum superbum'` → `ligustrum lucidum 'excelsum superbum'` (2023_1T) | Fusionat (cultivar reclassificat) |
+> | `morus australis 'fruitless'` → `morus alba 'fruitless'` (2023_1T–2024_1T) | Fusionat (etiquetatge temporal) |
+> | `ulmus minor` → `ulmus pumila` (2023_4T, ~450 exemplars) | No fusionat; nota a totes dues fitxes |
+> | `bauhinia forficata` → subsp. `pruinosa` (2023_1T) | No fusionat; nota (B07 pendent) |
+> | `robinia pseudoacacia 'casque rouge'` → `robinia x margaretta 'pink cascade'` (2023_1T) | No fusionat; nota (C09 pendent) |
+> | `washingtonia sp` ↔ `washingtonia x filibusta` (2023_1T–2024_2T) | No fusionat; nota |
+> | `hesperocyparis glabra 'glauca'` → `hesperocyparis arizonica` (2025_2T) | No fusionat; nota (B09 relacionat) |
+> | `pinus nigra` → subsp. `salzmannii` (2020_1T) | No fusionat; nota (B01 relacionat) |
+>
+> `quality_report.json` inclou la llista `species_temporal_swaps` per detectar automàticament aquest patró en futures execucions. Nota: `callistemon citrinus 'splendens'` i `melaleuca citrina` no es fusionen perquè són cultivar i espècie (rang diferent) de la mateixa planta.
+
 Generada a partir de `public/data/species_timeseries.json` i `public/data/species_origin.json`. Recomptes de l'últim trimestre disponible (`2026_3T`) i origen/invasora segons `species_origin.json`. **Cap canvi aplicat encara**: és una llista per decidir cas per cas.
 
 ## Estat previ
@@ -62,7 +86,7 @@ Generada a partir de `public/data/species_timeseries.json` i `public/data/specie
 |---|---|---|---|
 | B01 | `pinus austriaca` (0 · desconeguda)<br>`pinus nigra` (18 · desconeguda)<br>`pinus nigra subsp. nigra` (1 · desconeguda)<br>`pinus nigra subsp. salzmannii` (35 · desconeguda) | `pinus austriaca` és sinònim clar de `pinus nigra subsp. nigra` (A); decidir si els registres a nivell d'espècie (`pinus nigra`, 18) s'assignen a `subsp. salzmannii` (35) o es manté l'espècie | Grup del pinassa/pi d'Àustria; no fusionar a cegues les subespècies. |
 | B02 | `gleditsia triacanthos` (1483 · exotica · no invasora)<br>`gleditsia triacanthos f. inermis` (1387 · exotica · no invasora) | Decidir si `f. inermis` (forma sense espines) es manté com a tàxon separat o es fusiona | 1.483 vs 1.387 exemplars; decisió de criteri de detall, no error de format. |
-| B03 | `butia capitata` (14 · desconeguda)<br>`butia odorata` (53 · desconeguda) | Revisar bibliografia abans de fusionar | Bútia: `odorata` i `capitata` sovint es confonen; 14 vs 53 exemplars. |
+| B03 | `butia capitata` (14 · desconeguda)<br>`butia odorata` (53 · desconeguda) | Revisar bibliografia abans de fusionar | Bútia: `odorata` i `capitata` sovint es confonen; 14 vs 53 exemplars. *(Fusionat a `butia odorata` el 2026-12-25 pel canvi de nom del 2023_1T.)* |
 | B04 | `dracaena concinna` (0 · desconeguda)<br>`dracaena concinna 'kunth'` (0 · desconeguda) | Revisar si `'kunth'` és un cultivar real o una citació d'autor mal entrada | Possible duplicat de format; tots dos a 0. |
 | B05 | `ficus binnendijkii` (0 · desconeguda)<br>`ficus binnendykii 'alii'` (5 · desconeguda)<br>`ficus maclellandii 'alii'` (5 · desconeguda) | Fusionar els dos cultivars `'alii'` (A) a `ficus maclellandii 'alii'`; decidir si `ficus binnendijkii` és la mateixa espècie o una espècie propera | 5 exemplars a cadascun dels `'alii'`; cal comprovar si són registres duplicats de les mateixes ubicacions. |
 | B06 | `yucca gloriosa` (0 · desconeguda)<br>`yucca gloriosa var. recurvifolia` (0 · desconeguda)<br>`yucca gloriosa var. tristis` (0 · desconeguda) | Revisar sinonímia de les varietats de `yucca gloriosa` | Les dues varietats comparteixen nom català; tots a 0 al darrer trimestre. |
@@ -84,7 +108,7 @@ Generada a partir de `public/data/species_timeseries.json` i `public/data/specie
 | C07 | `araucaria cunninghamii` (1 · desconeguda)<br>`casuarina cunninghamiana` (1770 · exotica · no invasora)<br>`casuarina equisetifolia` (11 · desconeguda) | Mantenir separats | Espècies diferents que comparteixen el nom «pi australià». |
 | C08 | `yucca aloifolia` (0 · desconeguda)<br>`yucca australis` (0 · desconeguda)<br>`yucca elephantipes` (0 · desconeguda)<br>`yucca faxoniana` (0 · desconeguda)<br>`yucca rostrata` (0 · desconeguda) | Mantenir separats | El nom «yuca» agrupa diverses espècies de Yucca; `yucca gloriosa` es revisa a B06. |
 | C09 | `robinia pseudoacacia 'casque rouge'` (0 · exotica · invasora)<br>`robinia x margaretta 'pink cascade'` (14 · desconeguda) | Mantenir separats | Cultivars diferents que comparteixen nom català. |
-| C10 | `acer campestre 'fastigiata'` (0 · autoctona · no invasora)<br>`acer campestre 'pyramidale'` (255 · autoctona · no invasora) | Mantenir separats | Cultivars diferents. |
+| C10 | `acer campestre 'fastigiata'` (0 · autoctona · no invasora)<br>`acer campestre 'pyramidale'` (255 · autoctona · no invasora) | Mantenir separats | Cultivars diferents. *(Superat el 2026-12-25: la sèrie temporal mostra un canvi de nom al 2023_1T; fusionat a `'pyramidale'`.)* |
 | C11 | `acer saccharinum 'fastigiata'` (0 · exotica · no invasora)<br>`acer saccharinum 'pyramidale'` (9 · exotica · no invasora) | Mantenir separats | Cultivars diferents. |
 | C12 | `cedrus deodara` (498 · exotica · no invasora)<br>`cedrus deodara 'pendula'` (9 · exotica · no invasora) | Mantenir separats | Cultivar diferent de l'espècie; no és duplicat. |
 | C13 | `salix babylonica` (27 · desconeguda)<br>`salix x sepulcralis` (0 · desconeguda) | Mantenir separats | Espècie i híbrid relacionats amb el mateix nom vulgar «desmai». |

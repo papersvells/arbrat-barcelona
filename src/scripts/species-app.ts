@@ -10,6 +10,8 @@ type ScopeKey = 'viari' | 'zona' | 'parcs' | 'total';
 interface SpeciesEntry {
   scientific: string;
   catalan: string;
+  note?: string;
+  breaks?: string[];
   values: Partial<Record<ScopeKey, Value[]>>;
 }
 
@@ -89,6 +91,7 @@ async function initSpeciesPage() {
   const profile = document.getElementById('species-profile');
   const profileName = document.getElementById('species-profile-name');
   const profileNames = document.getElementById('species-profile-names');
+  const profileNote = document.getElementById('species-note');
   const notablesLink = document.getElementById('species-notables-link') as HTMLAnchorElement | null;
   const profileStatus = document.getElementById('species-profile-status');
   const stats = document.getElementById('species-stats');
@@ -369,6 +372,12 @@ async function initSpeciesPage() {
     const name = speciesDisplayName(key, entry);
     const scientific = text(entry.scientific);
     const catalan = text(entry.catalan);
+    const noteText = text(entry.note);
+    const breaks = Array.isArray(entry.breaks) ? entry.breaks.filter((q) => typeof q === 'string') : [];
+    if (profileNote) {
+      profileNote.textContent = noteText;
+      profileNote.hidden = !noteText;
+    }
     const totalValues = entry.values.total ?? [];
     const currentValue = totalValues[lastIndex];
     const current = typeof currentValue === 'number' ? currentValue : 0;
@@ -394,8 +403,17 @@ async function initSpeciesPage() {
     const rank = current > 0 && rankIndex >= 0 ? rankIndex + 1 : null;
     const share = cityTotal > 0 ? (current / cityTotal) * 100 : 0;
 
+    const crossesBreak = (targetIndex: number): boolean => {
+      if (targetIndex < 0 || !breaks.length) return false;
+      return breaks.some((quarter) => {
+        const breakIndex = quarters.indexOf(quarter);
+        return breakIndex > targetIndex && breakIndex <= lastIndex;
+      });
+    };
+
     const variationFor = (targetIndex: number): string => {
       if (targetIndex < 0) return '—';
+      if (crossesBreak(targetIndex)) return 'No comparable (canvi d’inventari)';
       const thenValue = totalValues[targetIndex];
       if (typeof thenValue !== 'number' || !Number.isFinite(thenValue) || thenValue <= 0) {
         return '—';

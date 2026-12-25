@@ -41,6 +41,7 @@ MINIMAL_FIELDS = (
 )
 DEFAULT_SYNONYMS_PATH = ROOT / "pipeline" / "species_synonyms.json"
 DEFAULT_MARKERS_PATH = ROOT / "pipeline" / "species_markers.json"
+DEFAULT_NOTES_PATH = ROOT / "pipeline" / "species_notes.json"
 DEFAULT_POLYGONS_PATH = ROOT / "dades" / "unitats_admin_poligons.json"
 
 
@@ -49,6 +50,105 @@ def load_synonyms(path: Path) -> dict[str, str]:
         return {}
     data = json.loads(path.read_text(encoding="utf-8"))
     return {normalize_whitespace(k).lower(): normalize_whitespace(v).lower() for k, v in data.items()}
+
+
+def load_species_notes(path: Path) -> dict[str, dict]:
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: top-level value must be an object")
+    notes: dict[str, dict] = {}
+    for key, value in data.items():
+        normalized = normalize_scientific(clean_taxon_name(str(key)))
+        if not normalized:
+            continue
+        if isinstance(value, str):
+            entry = {"note": value, "breaks": []}
+        elif isinstance(value, dict):
+            note = normalize_whitespace(str(value.get("note") or ""))
+            if not note:
+                raise ValueError(f"{path}: note for {key!r} cannot be empty")
+            breaks = value.get("breaks") or []
+            if not isinstance(breaks, list) or not all(isinstance(q, str) for q in breaks):
+                raise ValueError(f"{path}: breaks for {key!r} must be a list of quarters")
+            entry = {"note": note, "breaks": [q.strip() for q in breaks if q.strip()]}
+        else:
+            raise ValueError(f"{path}: note for {key!r} must be an object or string")
+        notes[normalized] = entry
+    return notes
+
+
+def scientific_display_from_key(key: str) -> str:
+    if not key or key == "desconeguda" or key.startswith("cat:"):
+        return ""
+    words = key.split()
+    if not words:
+        return ""
+    genus_index = 1 if words[0] == "x" and len(words) > 1 else 0
+    genus = words[genus_index]
+    words[genus_index] = genus[:1].upper() + genus[1:]
+    display = " ".join(words)
+    return re.sub(r"'([a-z])", lambda match: "'" + match.group(1).upper(), display)
+
+
+def detect_temporal_swaps(species_payload: dict[str, dict], quarters: list[str]) -> list[dict]:
+    """Detecta parells d'espècies que intercanvien recomptes entre trimestres.
+
+    Busca una espècie que cau gairebé a zero i una altra del mateix gènere (o
+    amb el mateix nom català) que puja des de zero al mateix trimestre amb un
+    saldo semblant. No modifica dades: és una llista per a revisió manual.
+    """
+    def genus(key: str) -> str:
+        parts = key.split()
+        if not parts:
+            return ""
+        return parts[1] if parts[0] == "x" and len(parts) > 1 else parts[0]
+
+    swaps: list[dict] = []
+    for q_idx in range(1, len(quarters)):
+        drops = []
+        rises = []
+        for key, entry in species_payload.items():
+            if "marker" in entry:
+                continue
+            values = entry["values"]["total"]
+            previous, current = values[q_idx - 1], values[q_idx]
+            if previous >= 15 and current <= previous * 0.2:
+                drops.append((key, previous, current))
+            if previous == 0 and current >= 15:
+                rises.append((key, current))
+        for drop_key, drop_prev, drop_cur in drops:
+            for rise_key, rise_cur in rises:
+                if drop_key == rise_key:
+                    continue
+                drop_entry = species_payload[drop_key]
+                rise_entry = species_payload[rise_key]
+                same_genus = genus(drop_key) == genus(rise_key)
+                catalan_a = normalize_whitespace(drop_entry.get("catalan") or "").lower()
+                catalan_b = normalize_whitespace(rise_entry.get("catalan") or "").lower()
+                same_catalan = bool(catalan_a) and catalan_a == catalan_b
+                if not (same_genus or same_catalan):
+                    continue
+                drop_delta = drop_prev - drop_cur
+                rise_delta = rise_cur
+                tolerance = max(5, 0.35 * max(drop_delta, rise_delta))
+                if abs(drop_delta - rise_delta) > tolerance:
+                    continue
+                swaps.append(
+                    {
+                        "quarter": quarters[q_idx],
+                        "from": drop_key,
+                        "from_previous": drop_prev,
+                        "from_current": drop_cur,
+                        "to": rise_key,
+                        "to_previous": 0,
+                        "to_current": rise_cur,
+                        "same_genus": same_genus,
+                        "same_catalan": same_catalan,
+                    }
+                )
+    return swaps
 
 
 def load_species_markers(path: Path) -> dict[str, dict]:
@@ -330,12 +430,14 @@ def main() -> int:
     parser.add_argument("--no-spatial-join", action="store_true")
     parser.add_argument("--synonyms", default=str(DEFAULT_SYNONYMS_PATH))
     parser.add_argument("--markers", default=str(DEFAULT_MARKERS_PATH))
+    parser.add_argument("--notes", default=str(DEFAULT_NOTES_PATH))
     args = parser.parse_args()
 
     raw_dir = Path(args.raw_dir)
     out_dir = Path(args.out_dir)
     synonyms = load_synonyms(Path(args.synonyms))
     species_markers = load_species_markers(Path(args.markers))
+    species_notes = load_species_notes(Path(args.notes))
     selected_scopes = [scope.strip() for scope in args.datasets.split(",") if scope.strip()]
     quarter_filter = {
         quarter.strip() for quarter in args.quarters.split(",") if quarter.strip()
@@ -456,7 +558,7 @@ def main() -> int:
                 missing_species += 1
             meta = species_meta.setdefault(
                 key,
-                {"scientific": "", "catalan": "", "castella": ""},
+                {"scientific": "", "catalan": "", "castella": "", "scientific_exact": False},
             )
             marker = species_markers.get(key)
             if marker and "marker" not in meta:
@@ -465,7 +567,13 @@ def main() -> int:
             catalan = clean_taxon_name(fields["catalan"])
             castella = clean_taxon_name(fields["castella"])
             if scientific:
-                meta["scientific"] = scientific
+                exact = normalize_scientific(scientific) == key
+                if exact:
+                    if not meta["scientific_exact"]:
+                        meta["scientific"] = scientific
+                        meta["scientific_exact"] = True
+                elif not meta["scientific_exact"] and not meta["scientific"]:
+                    meta["scientific"] = scientific
             if catalan:
                 meta["catalan"] = catalan
             if castella:
@@ -603,14 +711,22 @@ def main() -> int:
                     values.append(None)
             arrays[scope] = values
         arrays["total"] = total
+        scientific = meta["scientific"]
+        if not meta.get("scientific_exact"):
+            scientific = scientific_display_from_key(key) or scientific
         entry = {
-            "scientific": meta["scientific"],
+            "scientific": scientific,
             "catalan": meta["catalan"],
             "castella": meta["castella"],
             "values": arrays,
         }
         if meta.get("marker"):
             entry["marker"] = meta["marker"]
+        note = species_notes.get(key)
+        if note:
+            entry["note"] = note["note"]
+            if note["breaks"]:
+                entry["breaks"] = note["breaks"]
         species_payload[key] = entry
     species_planting_payload = {}
     planting_known_total = 0
@@ -822,6 +938,7 @@ def main() -> int:
         for key in marker_keys
     )
     real_species_keys = [key for key in species_keys if key not in set(marker_keys)]
+    temporal_swaps = detect_temporal_swaps(species_payload, all_quarters)
     quality_report = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "files": quality_files,
@@ -855,6 +972,11 @@ def main() -> int:
             "latest_total": latest_total_city,
         },
         "species_origin": species_origin_summary,
+        "species_temporal_swaps": {
+            "note": "Parells d'espècies del mateix gènere o nom català que intercanvien recomptes entre trimestres (una cau a <=20% i l'altra puja des de 0 amb un saldo similar). Llista per a revisió manual; no implica cap fusió automàtica.",
+            "count": len(temporal_swaps),
+            "candidates": temporal_swaps,
+        },
     }
 
     if not quality_report["all_valid"]:

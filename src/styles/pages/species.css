@@ -15,6 +15,15 @@
   max-width: 70ch;
 }
 
+.species-notice {
+  margin: 0;
+  max-width: 70ch;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-accent, #8a5a2b);
+  background: var(--color-surface);
+  font-size: var(--font-size-sm);
+}
+
 .species-page-search-group {
   position: relative;
 }

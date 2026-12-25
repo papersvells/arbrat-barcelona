@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.36"
+version: "1.37"
 created: 2026-12-17T21:06:00
-updated: 2026-12-25T00:21:00
+updated: 2026-12-25T10:03:39
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -1388,6 +1388,18 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **Documentació:** secció de verd públic a `/metodologia/`, atribució a `/credits/` i actualització del `README.md`.
 - **Caveats i proper pas:** només inclou espais públics de més de 0,5 ha del dataset de 2019; no és tota la superfície verda ni l’ombra dels arbres. El padró 2026 s’aplica com a denominador i no és una dada de 2019. Un zero indica que el dataset no hi registra cap espai de més de 0,5 ha, no que no hi hagi verd. Queda pendent el segon indicador de la narrativa, la proximitat/risc de `deficit-proximitat-espai-verd` (sis GPKG de 2018 per grups d’edat amb classificació `nRisc`, pendent d’interpretar i documentar).
 
+## 50. Revisió temporal de duplicats, noms mostrats i discontinuïtats documentades (2026-12-25)
+
+> Secció afegida a la versió 1.37. Completa la revisió de duplicats amb la sèrie temporal i documenta les reclassificacions de l'inventari.
+
+- **Duplicats temporals:** la revisió anterior només mirava els totals del 2026_3T i no veia canvis de nom. S'han afegit 10 equivalències a `pipeline/species_synonyms.json` (70 → 80 entrades): `acer campestre 'fastigiata'`→`'pyramidale'`, `ulmus 'sapporo autumn gold'`→`ulmus resista® 'sapporo autumn gold'`, `ulmus pumila 'umbraculifera'`→`ulmus minor 'umbraculifera'`, `acer acer japonicus`→`acer japonicus`, `fraxinus berlanderiana`→`fraxinus berlandieriana`, `fraxinus ornus 'obelisk'`→`obelisk® 'paus johannes-paulus ii'`, `malus everest`→`malus perpetu® 'evereste'` (i `malus 'evereste'` apunta al nou destí), `butia capitata`→`butia odorata`, `crataegus x ruscinonensis`→`crataegus x sinaica`, `ligustrum japonicum 'excelsum superbum'`→`ligustrum lucidum 'excelsum superbum'` i `morus australis 'fruitless'`→`morus alba 'fruitless'`. Resultat: **660 espècies reals** (abans 670).
+- **Noms mostrats:** `pipeline/build.py` tria el nom científic de manera determinista (prefereix la fila que coincideix amb la clau canònica i, si no n'hi ha, deriva el nom de la clau). Això corregeix `acca sellowiana`, que mostrava «Feijoa sellowiana», i els altres 12 desajustos clau/nom; queden 0 desajustos.
+- **Notes de discontinuïtat:** nou `pipeline/species_notes.json` amb avisos i trimestres de trencament; `build.py` els incorpora a `species_timeseries.json` (`note` i `breaks`). Les fitxes mostren l'avís i les variacions que creuen un trencament surten com a «No comparable (canvi d'inventari)» (especialment `ulmus minor`/`ulmus pumila` al 2023_4T, on la caiguda de 583 a 3 era una reclassificació cap a `ulmus pumila`, no una pèrdua real).
+- **Salts no fusionats documentats:** `ulmus minor`/`ulmus pumila` (2023_4T), `bauhinia forficata`/subsp. `pruinosa` (2023_1T), `robinia pseudoacacia 'casque rouge'`/`robinia x margaretta 'pink cascade'` (2023_1T), `washingtonia sp`/`washingtonia x filibusta` (2023_1T–2024_2T), `hesperocyparis glabra 'glauca'`/`hesperocyparis arizonica` (2025_2T) i `pinus nigra`/subsp. `salzmannii` (2020_1T). `callistemon citrinus 'splendens'` i `melaleuca citrina` es mantenen separats perquè són cultivar i espècie.
+- **Detecció automàtica:** `quality_report.json` inclou `species_temporal_swaps` amb els parells del mateix gènere o nom català que intercanvien recomptes entre trimestres consecutius (6 candidats actuals, tots ja documentats).
+- **Web i documentació:** `src/components/SpeciesProfile.astro`, `src/lib/species-build.ts` i `src/scripts/species-app.ts` mostren les notes i anul·len les variacions no comparables; `/metodologia/` té la secció «Reclassificacions i discontinuïtats conegudes»; actualitzats `pipeline/species_duplicates_review.md` i el recompte de 660 espècies a `/metodologia/` i `/diversitat/`.
+- **Validació:** `pipeline/build.py` amb `all_valid: true`, 660 espècies (217 classificades per origen, 443 desconegudes; 98,7 % dels exemplars), 0 desajustos clau/nom; `npm run check` sense errors; `pipeline/build_tiles.py` regenerat (14,74 MB, 189 tessel·les) i `npm run build` amb **671 pàgines** (660 fitxes d'espècie).
+
 ---
 
 ## Registre de canvis
@@ -1429,3 +1441,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-24 16:23h:** Versió 1.34. Actualitzat el frontmatter (`version: "1.34"` i `updated: 2026-12-24T16:23:00`). Afegida la secció 47: llista de revisió de duplicats (`pipeline/species_duplicates_review.md`), fusions aprovades del grup B a `species_synonyms.json`, dades i PMTiles regenerats (707 espècies), check i build validats (717 pàgines).
 - **2026-12-24 16:38h:** Versió 1.35. Actualitzat el frontmatter (`version: "1.35"` i `updated: 2026-12-24T16:38:00`). Afegida la secció 48: aplicació del grup A (34 fusions, 69 entrades a `species_synonyms.json`), ajustos de curadoria d'origen, dades i PMTiles regenerats (670 espècies), check i build validats (680 pàgines).
 - **2026-12-25 00:21h:** Versió 1.36. Actualitzat el frontmatter (`version: "1.36"` i `updated: 2026-12-25T00:21:00`). Afegida la secció 49: primera narrativa de la Fase 6 («L’ombra que et pertoca»), descàrrega d’`espais-verds-publics` a `fetch_reference.py`, `build_green.py` amb intersecció espacial i padró 2026, `green_metrics.json`, pàgina `/ombra/` amb mapa i taula, i documentació a metodologia, crèdits i README.
+- **2026-12-25 10:03h:** Versió 1.37. Actualitzat el frontmatter (`version: "1.37"` i `updated: 2026-12-25T10:03:39`). Afegida la secció 50: revisió temporal de duplicats (10 fusions noves, 670 → 660 espècies), noms científics deterministes, `species_notes.json` amb avisos i trencaments a les fitxes, detecció `species_temporal_swaps` a `quality_report.json`, i actualització de metodologia (217 de 660 classificades), `/diversitat/` i la revisió de duplicats.

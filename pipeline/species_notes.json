@@ -1,0 +1,50 @@
+{
+  "ulmus minor": {
+    "breaks": ["2023_4T"],
+    "note": "Entre el 2023_3T i el 2023_4T l'inventari reclassifica uns 450 exemplars d'Ulmus minor com a Ulmus pumila: Ulmus minor passa de 583 a 3 exemplars i Ulmus pumila de 4.038 a 4.487. No és una pèrdua real d'arbres, sinó un canvi d'etiquetatge; les dues espècies es mantenen separades perquè no hi ha correspondència individual verificada."
+  },
+  "ulmus pumila": {
+    "breaks": ["2023_4T"],
+    "note": "Entre el 2023_3T i el 2023_4T l'inventari reclassifica uns 450 exemplars d'Ulmus minor com a Ulmus pumila: Ulmus minor passa de 583 a 3 exemplars i Ulmus pumila de 4.038 a 4.487. L'augment no és una plantació nova, sinó un canvi d'etiquetatge; les dues espècies es mantenen separades perquè no hi ha correspondència individual verificada."
+  },
+  "bauhinia forficata": {
+    "breaks": ["2023_1T"],
+    "note": "Al 2023_1T l'inventari passa uns 240 exemplars de Bauhinia forficata a Bauhinia forficata subsp. pruinosa. Les dues entrades es mantenen separades perquè són rangs taxonòmics diferents i hi ha registres recents a tots dos nivells."
+  },
+  "bauhinia forficata subsp. pruinosa": {
+    "breaks": ["2023_1T"],
+    "note": "Al 2023_1T l'inventari passa uns 240 exemplars de Bauhinia forficata a Bauhinia forficata subsp. pruinosa. Les dues entrades es mantenen separades perquè són rangs taxonòmics diferents i hi ha registres recents a tots dos nivells."
+  },
+  "washingtonia sp": {
+    "breaks": ["2023_1T", "2024_2T"],
+    "note": "Entre el 2023_1T i el 2024_1T l'inventari etiqueta com a Washingtonia x filibusta uns 195-198 exemplars que abans i després consten com a Washingtonia sp. Es mantenen les dues claus separades perquè Washingtonia sp és una identificació a nivell de gènere."
+  },
+  "washingtonia x filibusta": {
+    "breaks": ["2023_1T", "2024_2T"],
+    "note": "Entre el 2023_1T i el 2024_1T l'inventari etiqueta com a Washingtonia x filibusta uns 195-198 exemplars que abans i després consten com a Washingtonia sp. Es mantenen les dues claus separades perquè Washingtonia sp és una identificació a nivell de gènere."
+  },
+  "hesperocyparis glabra 'glauca'": {
+    "breaks": ["2025_2T"],
+    "note": "Al 2025_2T l'inventari passa uns 58-60 exemplars d'Hesperocyparis glabra 'Glauca' a Hesperocyparis arizonica. La reclassificació barreja un cultivar amb una espècie i es documenta sense fusionar les sèries."
+  },
+  "hesperocyparis arizonica": {
+    "breaks": ["2025_2T"],
+    "note": "Al 2025_2T l'inventari passa uns 58-60 exemplars d'Hesperocyparis glabra 'Glauca' a Hesperocyparis arizonica. La reclassificació barreja un cultivar amb una espècie i es documenta sense fusionar les sèries."
+  },
+  "robinia pseudoacacia 'casque rouge'": {
+    "breaks": ["2023_1T"],
+    "note": "Al 2023_1T l'inventari substitueix Robinia pseudoacacia 'Casque Rouge' (31 exemplars el 2022_4T) per Robinia x margaretta 'Pink Cascade' (30 el 2023_1T). Es mantenen separades a l'espera de confirmar si són el mateix cultivar reanomenat."
+  },
+  "robinia x margaretta 'pink cascade'": {
+    "breaks": ["2023_1T"],
+    "note": "Al 2023_1T l'inventari substitueix Robinia pseudoacacia 'Casque Rouge' (31 exemplars el 2022_4T) per Robinia x margaretta 'Pink Cascade' (30 el 2023_1T). Es mantenen separades a l'espera de confirmar si són el mateix cultivar reanomenat."
+  },
+  "pinus nigra": {
+    "breaks": ["2020_1T"],
+    "note": "Al 2020_1T 17 exemplars etiquetats com a Pinus nigra passen a Pinus nigra subsp. salzmannii. Les entrades es mantenen separades perquè les subespècies de Pinus nigra es revisen per separat."
+  },
+  "pinus nigra subsp. salzmannii": {
+    "breaks": ["2020_1T"],
+    "note": "Al 2020_1T 17 exemplars etiquetats com a Pinus nigra passen a Pinus nigra subsp. salzmannii. Les entrades es mantenen separades perquè les subespècies de Pinus nigra es revisen per separat."
+  }
+}

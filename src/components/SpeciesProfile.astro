@@ -12,6 +12,7 @@ interface Props {
   name?: string;
   names?: string;
   summary?: string;
+  note?: string;
   stats?: StatItem[];
   keyValue?: string;
   notablesHref?: string | null;
@@ -24,6 +25,7 @@ const {
   name = '',
   names = '',
   summary = '',
+  note = '',
   stats = [],
   keyValue,
   notablesHref = null,
@@ -49,6 +51,7 @@ const {
     }
     <p class="species-profile__names" id="species-profile-names">{names}</p>
     {summary && <p class="species-profile__summary">{summary}</p>}
+    <p class="species-notice" id="species-note" role="note" hidden={!note}>{note}</p>
     <p>
       <a
         class="button"

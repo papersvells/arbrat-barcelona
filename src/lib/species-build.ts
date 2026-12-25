@@ -14,6 +14,8 @@ type Value = number | null;
 interface SpeciesTimeseriesEntry {
   scientific?: string;
   catalan?: string;
+  note?: string;
+  breaks?: string[];
   values?: {
     total?: Value[];
     viari?: Value[];
@@ -51,6 +53,8 @@ export interface SpeciesBuildPage {
   invasive: boolean | null;
   summary: string;
   description: string;
+  note: string;
+  breaks: string[];
 }
 
 export interface SpeciesBuildData {
@@ -80,8 +84,30 @@ function numericValue(value: Value | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-function variationText(values: Value[], lastIndex: number, targetIndex: number): string {
+function crossesBreak(
+  quarters: string[],
+  breaks: string[],
+  lastIndex: number,
+  targetIndex: number,
+): boolean {
+  if (targetIndex < 0 || breaks.length === 0) return false;
+  return breaks.some((quarter) => {
+    const breakIndex = quarters.indexOf(quarter);
+    return breakIndex > targetIndex && breakIndex <= lastIndex;
+  });
+}
+
+function variationText(
+  values: Value[],
+  quarters: string[],
+  breaks: string[],
+  lastIndex: number,
+  targetIndex: number,
+): string {
   if (targetIndex < 0) return '—';
+  if (crossesBreak(quarters, breaks, lastIndex, targetIndex)) {
+    return 'No comparable (canvi d’inventari)';
+  }
   const current = values[lastIndex];
   const then = values[targetIndex];
   if (typeof current !== 'number' || !Number.isFinite(current)) return '—';
@@ -137,6 +163,8 @@ export function loadSpeciesBuildData(): SpeciesBuildData | null {
     const scientific = text(entry.scientific);
     const catalan = text(entry.catalan);
     const totalValues = entry.values?.total ?? [];
+    const breaks = Array.isArray(entry.breaks) ? entry.breaks.filter((q) => typeof q === 'string') : [];
+    const note = text(entry.note);
     const latestCount = numericValue(totalValues[lastIndex]);
     const latestShare = cityTotal > 0 ? (latestCount / cityTotal) * 100 : 0;
     const rank = rankByKey.get(key) ?? null;
@@ -153,8 +181,14 @@ export function loadSpeciesBuildData(): SpeciesBuildData | null {
       { label: `Exemplars (${quarterLabel(lastQuarter)})`, value: formatNumber(latestCount) },
       { label: 'Quota a la ciutat', value: `${formatPercent(latestShare)} %` },
       { label: 'Rànquing', value: latestCount > 0 && rank ? `#${rank} de ${realKeys.length}` : '—' },
-      { label: 'Variació en 1 any', value: variationText(totalValues, lastIndex, lastIndex - 4) },
-      { label: 'Variació en 3 anys', value: variationText(totalValues, lastIndex, lastIndex - 12) },
+      {
+        label: 'Variació en 1 any',
+        value: variationText(totalValues, quarters, breaks, lastIndex, lastIndex - 4),
+      },
+      {
+        label: 'Variació en 3 anys',
+        value: variationText(totalValues, quarters, breaks, lastIndex, lastIndex - 12),
+      },
     ];
 
     const originPhrase = originLabel
@@ -182,6 +216,8 @@ export function loadSpeciesBuildData(): SpeciesBuildData | null {
       invasive,
       summary,
       description,
+      note,
+      breaks,
     };
   });
 

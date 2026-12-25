@@ -122,7 +122,7 @@ import { withBase } from '../config/paths';
             castellà.
           </li>
           <li>
-            Amb les dades actuals hi ha <strong>670 espècies</strong>; els registres sense espècie
+            Amb les dades actuals hi ha <strong>660 espècies</strong>; els registres sense espècie
             reconeixible es comptabilitzen a <code>quality_report.json</code>.
           </li>
         </ul>
@@ -134,6 +134,62 @@ import { withBase } from '../config/paths';
           classificació d’origen; els seus recomptes es mantenen als totals de l’inventari i es
           detallen a <code>quality_report.json</code>. Amb les dades actuals són 10 marcadors
           (4.339 registres històrics i 1 al 2026_3T).
+        </p>
+      </section>
+
+      <section class="page-section" aria-labelledby="reclassificacions">
+        <h2 class="page-section__title" id="reclassificacions">Reclassificacions i discontinuïtats conegudes</h2>
+        <p>
+          L’inventari no és homogeni al llarg del temps: hi ha canvis de nom de cultivar,
+          correccions ortogràfiques i reclassificacions que coincideixen amb el pas d’una versió a
+          una altra de les dades. Quan el canvi és una simple variant de nom, s’unifica amb la taula
+          <code>pipeline/species_synonyms.json</code>; quan afecta una espècie o un rang taxonòmic
+          diferent, les sèries es mantenen separades i es documenta el salt.
+        </p>
+        <ul>
+          <li>
+            <strong>Canvis de nom unificats (sobretot al 2023_1T):</strong>
+            <em>Acer campestre</em> 'Fastigiata' → 'Pyramidale',
+            <em>Ulmus</em> 'Sapporo Autumn Gold' → RESISTA® 'Sapporo Autumn Gold',
+            <em>Ulmus pumila</em> 'Umbraculifera' → <em>Ulmus minor</em> 'Umbraculifera',
+            <em>Fraxinus berlanderiana</em> → <em>F. berlandieriana</em>,
+            <em>Fraxinus ornus</em> 'Obelisk' → OBELISK® 'Paus Johannes-Paulus II',
+            <em>Malus</em> 'Evereste' → PERPETU® 'Evereste',
+            <em>Butia capitata</em> → <em>B. odorata</em>,
+            <em>Crataegus</em> × <em>ruscinonensis</em> → × <em>sinaica</em>,
+            <em>Ligustrum japonicum</em> 'Excelsum Superbum' →
+            <em>Ligustrum lucidum</em> 'Excelsum Superbum' i
+            <em>Morus australis</em> 'Fruitless' → <em>Morus alba</em> 'Fruitless'.
+            També es corregeix l’errada <em>Acer Acer japonicus</em> → <em>Acer japonicus</em> i el
+            nom antic <em>Feijoa sellowiana</em> → <em>Acca sellowiana</em>.
+          </li>
+          <li>
+            <strong>Ulmus minor → Ulmus pumila (2023_4T):</strong> l’inventari reclassifica uns
+            450 exemplars: <em>Ulmus minor</em> passa de 583 a 3 i <em>Ulmus pumila</em> de 4.038 a
+            4.487. Les fitxes d’ambdues espècies mostren un avís i les variacions que creuen el
+            salt surten com a «No comparable (canvi d’inventari)».
+          </li>
+          <li>
+            <strong>Altres salts documentats que no es fusionen:</strong>
+            <em>Hesperocyparis glabra</em> 'Glauca' → <em>H. arizonica</em> (2025_2T);
+            <em>Washingtonia</em> sp ↔ <em>W. × filibusta</em> (2023_1T–2024_1T);
+            <em>Bauhinia forficata</em> → subsp. <em>pruinosa</em> (2023_1T);
+            <em>Robinia pseudoacacia</em> 'Casque Rouge' → <em>Robinia</em> × <em>margaretta</em>
+            'Pink Cascade' (2023_1T); i <em>Pinus nigra</em> → subsp. <em>salzmannii</em> (2020_1T).
+            El detall és a <code>pipeline/species_notes.json</code>.
+          </li>
+          <li>
+            <strong>Callistemon i Melaleuca:</strong> <em>Callistemon citrinus</em> 'Splendens' i
+            <em>Melaleuca citrina</em> són la mateixa espècie segons la taxonomia actual, però el
+            primer és un cultivar i el segon una espècie; no es fusionen perquè representen rangs
+            diferents.
+          </li>
+        </ul>
+        <p>
+          El pipeline genera a <code>quality_report.json</code> la llista automàtica
+          <code>species_temporal_swaps</code> amb els parells del mateix gènere o nom català que
+          intercanvien recomptes entre trimestres consecutius, per detectar futurs canvis de nom
+          que no quedin coberts per la taula de sinònims.
         </p>
       </section>
 
@@ -328,7 +384,7 @@ import { withBase } from '../config/paths';
           La condició d’<strong>invasora</strong> és un camp independent, basat en el Catàleg espanyol
           d’espècies exòtiques invasores (RD 630/2013). No totes les espècies exòtiques són
           invasores. Les espècies no revisades queden com a desconegudes i no s’infereixen; amb les
-          dades actuals hi ha 221 espècies classificades de 670, que representen el 98,7 % dels
+          dades actuals hi ha 217 espècies classificades de 660, que representen el 98,7 % dels
           exemplars del darrer trimestre.
         </p>
       </section>
