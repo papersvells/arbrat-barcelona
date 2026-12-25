@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://papersvells.github.io/arbrat-barcelona/sitemap.xml
