@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.41"
+version: "1.42"
 created: 2026-12-17T21:06:00
-updated: 2026-12-25T23:15:00
+updated: 2026-12-25T23:19:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -1574,6 +1574,17 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 55. Publicació de la retallada de dades (2026-12-25)
+
+> Secció afegida a la versió 1.42. Registra el commit, el desplegament i la comprovació en línia dels canvis de la secció 54.
+
+- **Commit:** `56ff363` — «Retalla dades no usades i carga les fitxes notables sota demanda», pujat a `main`.
+- **Publicació:** `npm run deploy` ha actualitzat la branca `gh-pages` (`f7bee79`).
+- **Comprovació en línia:** `/arbres-notables/` (200), `data/notable_trees_index.json` (200, 116.924 bytes), `data/notable_trees/muni-99400455084.json` (200) i `data/species_timeseries.json` (200, 348.909 bytes, sense cap `castella`); el PMTiles publicat ja és el nou de 14,45 MB.
+- **Estat:** les dades publicades incorporen la retallada de `castella` i la càrrega sota demanda de les fitxes d’arbres notables. Les optimitzacions següents proposades (Lighthouse/`og:image`, PMTiles amb `maxzoom` 14, JS inicial de la portada) continuen pendents i no compromeses.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1618,3 +1629,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-25 12:43h:** Versió 1.39. Actualitzat el frontmatter (`version: "1.39"` i `updated: 2026-12-25T12:43:00`). Afegida la secció 52: la idea 1 (escocells buits) es descarta a la Fase 0 perquè no hi ha dades públiques de posicions buides; s'implementa la idea 4 amb `precipitacio-hist-bcn` i `temperatures-hist-bcn`, `build_drought.py`, `drought_metrics.json`, pàgina `/sequera/`, i documentació a metodologia, crèdits i README.
 - **2026-12-25 13:46h:** Versió 1.40. Actualitzat el frontmatter (`version: "1.40"` i `updated: 2026-12-25T13:46:00`). Afegida la secció 53 amb el commit `3f983bc`, la publicació a GitHub Pages i la comprovació HTTP 200 de `/sequera/` i `drought_metrics.json`.
 - **2026-12-25 23:15h:** Versió 1.41. Actualitzat el frontmatter (`version: "1.41"` i `updated: 2026-12-25T23:15:00`). Afegida la secció 54: retirada de `castella` de `species_timeseries.json` i dels PMTiles, divisió de `notable_trees.json` en índex lleuger i fitxes per arbre sota demanda, i actualització del README.
+- **2026-12-25 23:19h:** Versió 1.42. Actualitzat el frontmatter (`version: "1.42"` i `updated: 2026-12-25T23:19:00`). Afegida la secció 55 amb el commit `56ff363`, la publicació a `gh-pages` (`f7bee79`) i la comprovació HTTP 200 dels nous fitxers d’arbres notables i de `species_timeseries.json` sense `castella`; s’hi anoten les optimitzacions següents encara pendents.
