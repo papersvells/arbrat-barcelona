@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.42"
+version: "1.43"
 created: 2026-12-17T21:06:00
-updated: 2026-12-25T23:19:00
+updated: 2026-12-25T23:43:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -1585,6 +1585,43 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 56. «Aire, soroll i trànsit» (idea 5) (2026-12-25)
+
+> Secció afegida a la versió 1.43. Implementa la idea 5 del banc d'idees (exposició, no efecte) amb els mapes d'immissió de l'aire de 2024, la població exposada al soroll de 2022 i els aforaments de trànsit de 2025.
+
+### 56.1 Fonts i ingesta
+
+- **Aire:** `mapes-immissio-qualitat-aire` (Open Data BCN, CC BY 4.0), tres GeoPackages de 2024 per tram de carrer (`NO2`, `PM10` i `PM2-5`), amb el camp `Rang` d'interval de concentració. Incorporats a `pipeline/fetch_reference.py` com a `aire_tramer_no2_2024.gpkg`, `aire_tramer_pm10_2024.gpkg` i `aire_tramer_pm25_2024.gpkg`.
+- **Soroll:** `poblacio-exposada-mapa-estrategic-soroll` (2022, CC BY 4.0), CSV oficials de barris, districtes i ciutat (percentatge de població per font, període horari i interval de dB(A)). Incorporats com a `soroll_poblacio_*_2022.csv`.
+- **Trànsit:** `aforaments-descriptiu` i `aforaments-detall` (2025, CC BY 4.0), captures `aforaments_descripcio_2025.csv` i `aforaments_detall_2025.csv`; s'hi inclouen els aparells de trànsit i rondes (407 + 62) i s'exclouen els de bicicletes.
+- **Població:** `pad_mdbas` 2022 (`pad_mdbas_2022.csv`, referència 2022-01-01, 1.639.981 habitants) com a denominador de la població exposada al soroll de 2022.
+
+### 56.2 Pipeline
+
+- Nou `pipeline/build_air_noise.py`, cridat des de `build.py` després de `build_drought.py`. Genera `public/data/air_noise_metrics.json` (93,9 KiB) i un bloc `air_noise_metrics` a `quality_report.json`.
+- **Aire:** els trams es retallen amb els polígons oficials de barris (EPSG:25831) i es pondera per longitud. El valor representatiu de cada interval és el punt mitjà, o el límit inferior si l'interval és obert per dalt. Es calculen mitjana estimada i percentatge de longitud de tram per sobre de 40 µg/m³ (NO₂ i PM10) o 25 µg/m³ (PM2,5), per barri, districte i ciutat. Cobertura dels trams dins dels barris: 99,6 %.
+- **Soroll:** percentatge oficial de població exposada a intervals amb límit inferior igual o superior a 65 dB(A) de dia/Lden i 55 dB(A) de nit, per a trànsit viari i per al conjunt de fonts. Es comparen els valors oficials de districte i ciutat amb l'agregació ponderada per població dels barris (diferència ≤ 0,5 punts percentuals) i es calcula la població exposada amb el padró 2022.
+- **Trànsit:** IMD laborable mitjà dels dotze mesos de 2025 per aparell i mitjana/màxim per barri, districte i ciutat. Els barris sense aforament queden buits (`null`), no com a zero; els 62 aforaments de rondes sense barri o districte assignat només compten al total de ciutat.
+- **Espècies:** 123 espècies amb 100 exemplars o més a 2026_3T; cada espècie es pondera pels exemplars de cada barri (tots els àmbits) i la mètrica del barri. És una exposició territorial aproximada, no una assignació de cada arbre al tram de carrer.
+- **Validació:** `validation_ok: true`; 73 barris, 10 districtes, codis coincidents amb `territory_metrics.json`, sumes de població 2022 i 2026, cobertura d'aire, rangs de percentatges i comparació d'agregats de soroll.
+
+### 56.3 Resultats (2024/2022/2025)
+
+- **Aire 2024 (mitjana estimada per longitud de tram):** NO₂ 24,03 µg/m³ (2,8 % de la longitud de tram per sobre de 40 µg/m³), PM10 21,89 µg/m³ (0,09 % > 40) i PM2,5 13,50 µg/m³ (0,08 % > 25). El barri amb el NO₂ més alt és la Trinitat Vella (38,63 µg/m³); el més baix, Vallvidrera, el Tibidabo i les Planes (15,03).
+- **Soroll 2022 (trànsit viari):** el 16,33 % de la població (267.809 persones) vivia exposada a ≥ 65 dB(A) de dia i el 23,28 % (381.788) a ≥ 55 dB(A) de nit; amb totes les fonts, 17,21 % de dia i 26,67 % de nit. El barri amb més exposició de dia i de nit és l'Antiga Esquerra de l'Eixample (41,72 % i 48,39 %).
+- **Trànsit 2025:** 469 aparells amb dada (407 de trànsit i 62 de rondes); 54 barris tenen algun aforament. IMD laborable mitjà de ciutat: 19.371 vehicles/dia; màxim de 87.588. El barri amb IMD mitjà més alt és la Bordeta (36.823 vehicles/dia).
+- **Espècies amb ≥ 100 exemplars:** la mitjana ponderada de NO₂ més alta correspon a `Cupressus sempervirens 'Stricta'` (32,24 µg/m³, 759 exemplars), seguida del Magraner (27,86), el Til·ler d'Armènia (27,40), el Braquiquíton blanc (27,10) i el Tamariu (26,73). Són diferències territorials de barri, no efectes dels arbres.
+
+### 56.4 Web i documentació
+
+- Nova pàgina `src/pages/aire.astro`, script `src/scripts/air-noise-app.ts` i estils `src/styles/pages/aire.css`, enllaçada al menú (`SiteHeader.astro`) i al `sitemap.xml`.
+- **Contingut:** resum de ciutat, mapa coroplètic MapLibre per barris o districtes amb sis mètriques (NO₂, PM10, PM2,5, soroll de trànsit de dia i de nit, IMD), llegenda per quantils amb blanc per a «sense dada», tooltip, taula accessible ordenada per la mètrica activa, rànquing i taula de les 123 espècies per exposició territorial i nota metodològica.
+- **Documentació:** secció «Aire, soroll i trànsit» a `/metodologia/`, fonts a `/credits/` i `LLICENCIES-DADES.md`, actualització del `README.md` i de `/que-es/`.
+- **Validació:** `pipeline/build.py` complet (`all_valid: true`, `air_noise_metrics.validation_ok: true`), `npm run check` sense errors i `npm run build` amb 674 pàgines.
+- **Caveats:** els anys de referència són diferents (aire 2024, soroll 2022, trànsit 2025, arbrat 2026_3T); no es presenten com a sèrie temporal comuna ni com a efecte de l'arbrat. Es descarten l'ús de `contaminacio-atmosferica` i `risc-contaminacio-acustica` (2017) perquè són capes d'àrea sense recompte directe de població i el dataset de soroll de 2022 ja dona percentatges oficials; no s'ingereix la xarxa de soroll minut a minut. Les espècies es ponderen per barri, no per tram de carrer.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1630,3 +1667,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-25 13:46h:** Versió 1.40. Actualitzat el frontmatter (`version: "1.40"` i `updated: 2026-12-25T13:46:00`). Afegida la secció 53 amb el commit `3f983bc`, la publicació a GitHub Pages i la comprovació HTTP 200 de `/sequera/` i `drought_metrics.json`.
 - **2026-12-25 23:15h:** Versió 1.41. Actualitzat el frontmatter (`version: "1.41"` i `updated: 2026-12-25T23:15:00`). Afegida la secció 54: retirada de `castella` de `species_timeseries.json` i dels PMTiles, divisió de `notable_trees.json` en índex lleuger i fitxes per arbre sota demanda, i actualització del README.
 - **2026-12-25 23:19h:** Versió 1.42. Actualitzat el frontmatter (`version: "1.42"` i `updated: 2026-12-25T23:19:00`). Afegida la secció 55 amb el commit `56ff363`, la publicació a `gh-pages` (`f7bee79`) i la comprovació HTTP 200 dels nous fitxers d’arbres notables i de `species_timeseries.json` sense `castella`; s’hi anoten les optimitzacions següents encara pendents.
+- **2026-12-25 23:43h:** Versió 1.43. Actualitzat el frontmatter (`version: "1.43"` i `updated: 2026-12-25T23:43:00`). Afegida la secció 56: idea 5 («Aire, soroll i trànsit») amb mapes d'immissió de l'aire 2024, població exposada al soroll 2022, aforaments 2025 i padró 2022; `build_air_noise.py`, `air_noise_metrics.json`, pàgina `/aire/` i documentació a metodologia, crèdits, llicències i README.

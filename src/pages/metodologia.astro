@@ -94,6 +94,13 @@ const tallText =
             <a href={withBase('sequera/')}>Sequera i arbrat</a>.
           </li>
           <li>
+            <strong>Qualitat de l’aire, soroll i trànsit:</strong> mapes d’immissió de l’aire de
+            2024 (NO₂, PM10 i PM2,5 per tram de carrer), població exposada al soroll del Mapa
+            Estratègic de Soroll de 2022, aforaments de mobilitat de 2025 i padró municipal de 2022,
+            tots d’Open Data BCN amb llicència CC BY 4.0. Alimenten la pàgina
+            <a href={withBase('aire/')}>Aire, soroll i trànsit</a>.
+          </li>
+          <li>
             <strong>Arbres notables i emblemàtics:</strong> dataset municipal d’arbres d’interès
             local (Open Data BCN, CC BY 4.0), llista d’arbres monumentals de Catalunya de la
             Viquipèdia (text i imatges sota CC BY-SA 4.0 amb atribució per fitxa) i inventari viari
@@ -451,6 +458,44 @@ const tallText =
         </p>
       </section>
 
+      <section class="page-section" aria-labelledby="aire-soroll">
+        <h2 class="page-section__title" id="aire-soroll">Aire, soroll i trànsit</h2>
+        <p>
+          A la pàgina <a href={withBase('aire/')}>Aire, soroll i trànsit</a> es creuen tres fonts
+          d’exposició territorial amb l’arbrat i el verd públic. Cadascuna té el seu any de
+          referència i no formen una sèrie temporal comuna.
+        </p>
+        <p>
+          <strong>Qualitat de l’aire (2024):</strong> els mapes d’immissió donen intervals de
+          concentració (NO₂, PM10 i PM2,5) per tram de carrer. El valor representatiu de cada
+          interval és el punt mitjà; si l’interval és obert per dalt, es pren el límit inferior.
+          Els trams es retallen amb els polígons oficials de barris (EPSG:25831) i la mitjana del
+          barri es pondera per longitud de tram. El percentatge alt és la longitud de tram amb
+          límit inferior igual o superior a 40 µg/m³ (NO₂ i PM10) o 25 µg/m³ (PM2,5).
+        </p>
+        <p>
+          <strong>Soroll (2022):</strong> el dataset de població exposada al Mapa Estratègic de
+          Soroll dona percentatges oficials per font, franja horària i interval de dB(A). El
+          percentatge alt de trànsit viari suma els intervals amb límit inferior igual o superior
+          a 65 dB(A) de dia o Lden i 55 dB(A) de nit. La població exposada estimada multiplica el
+          percentatge pel padró de 2022 (1.639.981 habitants). Els valors oficials de barri,
+          districte i ciutat es comparen amb l’agregació ponderada per població dels barris.
+        </p>
+        <p>
+          <strong>Trànsit (2025):</strong> s’inclouen els aforaments de trànsit i rondes (sense
+          bicicletes) i es calcula l’IMD laborable mitjà dels dotze mesos de 2025. L’agregat del
+          barri, districte o ciutat és la mitjana dels aparells disponibles; un barri sense
+          aforament queda com a buit i no com a zero.
+        </p>
+        <p>
+          <strong>Espècies i context:</strong> cada espècie es pondera pel nombre d’exemplars de
+          2026_3T a cada barri i la mètrica del barri; és una exposició territorial aproximada, no
+          una assignació de cada arbre al tram de carrer. El verd públic és el de més de 0,5 ha de
+          2019 amb padró 2026. Els indicadors són correlacions territorials amb anys diferents i no
+          demostren que l’arbrat redueixi la contaminació ni el soroll.
+        </p>
+      </section>
+
       <section class="page-section" aria-labelledby="plantacio">
         <h2 class="page-section__title" id="plantacio">Any de plantació i edat estimada</h2>
         <p>
@@ -545,6 +590,7 @@ const tallText =
           <li>El verd públic només inclou espais de més de 0,5 ha del dataset de 2019; no és tota la superfície verda ni l’ombra dels arbres.</li>
           <li>La proximitat a l’espai verd és una modelització de 2018 per grups d’edat; no mesura l’ombra dels arbres ni la qualitat del verd i no és comparable amb les dades de 2019 o 2026.</li>
           <li>La relació entre sequera i pèrdues d’arbrat és una coincidència temporal a escala de ciutat; l’inventari no registra causes de retirada ni permet atribuir-les a la sequera.</li>
+          <li>Els indicadors d’aire (2024), soroll (2022) i trànsit (2025) són d’exposició territorial amb anys de referència diferents; no demostren efectes de l’arbrat i els barris sense aforament queden buits.</li>
           <li>No s’interpolen dades ni es converteixen els buits en zero.</li>
         </ul>
       </section>
@@ -559,7 +605,7 @@ const tallText =
         </p>
         <ul>
           <li><code>pipeline/fetch.py</code>: descàrrega dels inventaris trimestrals.</li>
-          <li><code>pipeline/fetch_reference.py</code>: cartografia, padrons, arbres d’interès local, espais verds públics, dèficit de proximitat i sèries climàtiques de Barcelona.</li>
+          <li><code>pipeline/fetch_reference.py</code>: cartografia, padrons, arbres d’interès local, espais verds públics, dèficit de proximitat, sèries climàtiques de Barcelona, mapes d’aire, soroll i aforaments.</li>
           <li><code>pipeline/build.py</code>: agregats, normalització i validació.</li>
           <li><code>pipeline/build_origin.py</code>: classificació per origen a partir de la curadoria.</li>
           <li><code>pipeline/build_diversity.py</code>: índexs de Shannon i Simpson i concentració per ciutat i districte.</li>
@@ -568,6 +614,7 @@ const tallText =
           <li><code>pipeline/build_green.py</code>: intersecció dels espais verds públics amb els barris i ràtios de verd per habitant.</li>
           <li><code>pipeline/build_proximity.py</code>: dèficit de proximitat a l’espai verd per grups d’edat, barri i districte (2018).</li>
           <li><code>pipeline/build_drought.py</code>: anomalies climàtiques de Barcelona i variació de l’arbrat per espècie i àmbit durant la sequera 2022–2024.</li>
+          <li><code>pipeline/build_air_noise.py</code>: exposició territorial a l’aire (2024), soroll (2022) i trànsit (2025) per barri i districte, i mitjanes per espècie.</li>
           <li>
             <code>pipeline/build_replacements.py</code>: substitucions inferides per ubicació i
             validació de la mostra (<code>pipeline/replacement_validation.json</code>).

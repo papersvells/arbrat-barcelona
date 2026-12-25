@@ -1116,6 +1116,33 @@ def main() -> int:
             "les sèries de precipitació i temperatura"
         )
 
+    air_noise_script = ROOT / "pipeline" / "build_air_noise.py"
+    air_noise_refs = [
+        ROOT / "dades" / "aire_tramer_no2_2024.gpkg",
+        ROOT / "dades" / "aire_tramer_pm10_2024.gpkg",
+        ROOT / "dades" / "aire_tramer_pm25_2024.gpkg",
+        ROOT / "dades" / "soroll_poblacio_barris_2022.csv",
+        ROOT / "dades" / "soroll_poblacio_districtes_2022.csv",
+        ROOT / "dades" / "soroll_poblacio_ciutat_2022.csv",
+        ROOT / "dades" / "aforaments_descripcio_2025.csv",
+        ROOT / "dades" / "aforaments_detall_2025.csv",
+        ROOT / "dades" / "pad_mdbas_2022.csv",
+    ]
+    if air_noise_script.exists() and all(path.exists() for path in air_noise_refs):
+        import build_air_noise
+
+        rc = build_air_noise.main(
+            ["--data-dir", str(out_dir), "--ref-dir", str(ROOT / "dades")]
+        )
+        if rc not in (0, None):
+            print(f"build_air_noise failed with exit code {rc}", file=sys.stderr)
+            return rc
+    else:
+        print(
+            "Skipping air/noise metrics: cal `pipeline/fetch_reference.py` per tenir "
+            "els mapes de qualitat de l'aire, el soroll, els aforaments i el padró 2022"
+        )
+
     replacements_script = ROOT / "pipeline" / "build_replacements.py"
     viari_raw = raw_dir / "viari"
     if replacements_script.exists() and viari_raw.exists() and any(viari_raw.glob("*.zip")):

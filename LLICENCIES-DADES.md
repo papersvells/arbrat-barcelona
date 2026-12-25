@@ -15,13 +15,16 @@ Els datasets següents són d'Open Data de l'Ajuntament de Barcelona i es publiq
 
 - `arbrat-viari`, `arbrat-zona` i `arbrat-parcs` (inventaris trimestrals de l'arbrat).
 - `20170706-districtes-barris` (cartografia oficial de districtes i barris).
-- `pad_mdbas` (padró municipal 2026 per barris i seccions censals).
+- `pad_mdbas` (padró municipal 2026 i 2022 per barris i seccions censals).
 - `pad_mdbas_edat-1` (padró municipal 2018 per edat, barri i secció censal).
 - `arbres-interes-local` (arbres d'interès local).
 - `espais-verds-publics` (espais verds públics de més de 0,5 ha, 2019).
 - `deficit-proximitat-espai-verd` (dèficit de proximitat a l'espai verd, 2018).
 - `precipitacio-hist-bcn` i `temperatures-hist-bcn` (sèries climàtiques de Barcelona,
   Meteocat/Meteo.cat publicades a Open Data BCN).
+- `mapes-immissio-qualitat-aire` (immissió de NO₂, PM10 i PM2,5 per tram de carrer, 2024).
+- `poblacio-exposada-mapa-estrategic-soroll` (població exposada al soroll, 2022).
+- `aforaments-descriptiu` i `aforaments-detall` (aforaments de mobilitat, 2025).
 
 Els agregats generats a `public/data/` (JSON, GeoJSON i PMTiles) són obres derivades d'aquestes
 dades i es mantenen sota **CC BY 4.0**, amb la mateixa atribució a l'Ajuntament de Barcelona.

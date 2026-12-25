@@ -1,0 +1,182 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/pages/aire.css';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { withBase } from '../config/paths';
+---
+
+<Base
+  map={true}
+  title="Aire, soroll i trànsit"
+  description="Exposició territorial a la contaminació atmosfèrica (2024), al soroll del trànsit (2022) i al trànsit mesurat (2025) a Barcelona, per barri i districte, en relació amb l’arbrat i el verd públic."
+>
+  <div class="container air-page">
+    <header class="page-content__header">
+      <h1 class="page-content__title">Aire, soroll i trànsit</h1>
+      <p>
+        Quines espècies viuen als barris amb més contaminació i soroll, i quanta població viu
+        exposada amb poc verd a prop? Aquesta pàgina creua els mapes d’<strong>immissió de l’aire</strong>
+        de 2024, la <strong>població exposada al soroll</strong> de 2022 i els <strong>aforaments de
+        trànsit</strong> de 2025 amb l’arbrat i el verd públic de cada barri i districte.
+      </p>
+      <p class="control-note">
+        Dades obertes de l’Ajuntament de Barcelona (CC BY 4.0). Consulta els càlculs i les limitacions a
+        <a href={withBase('metodologia/')}>metodologia</a>; el verd públic a
+        <a href={withBase('ombra/')}>Verd públic</a>, la proximitat a
+        <a href={withBase('proximitat/')}>Proximitat</a> i l’evolució de l’arbrat al
+        <a href={withBase('')}>mapa</a>.
+      </p>
+    </header>
+
+    <section class="summary-card" aria-labelledby="air-summary-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="air-summary-title">Resum de la ciutat</h2>
+        <p class="summary-card__intro" id="air-summary-intro">Carregant les dades…</p>
+      </div>
+      <p class="summary-card__headline" id="air-headline" role="status" aria-live="polite">
+        Carregant les dades…
+      </p>
+      <ul class="air-stats" id="air-stats" aria-label="Resum d’aire, soroll i trànsit"></ul>
+      <p class="control-note" id="air-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="air-map-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="air-map-title">Aire, soroll i trànsit per barri i districte</h2>
+        <p class="summary-card__intro" id="air-map-intro">
+          Tria el nivell territorial i la mètrica. Passa el punter per sobre d’un territori o fes-hi
+          clic per veure’n els valors.
+        </p>
+      </div>
+
+      <div class="air-controls">
+        <div class="control-group">
+          <label class="timeline__label" for="air-level">Nivell territorial</label>
+          <select class="form-control" id="air-level">
+            <option value="barris" selected>Barris</option>
+            <option value="districtes">Districtes</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label class="timeline__label" for="air-metric">Mètrica</label>
+          <select class="form-control" id="air-metric">
+            <option value="air_no2_mean" selected>NO₂ mitjà estimat 2024 (µg/m³)</option>
+            <option value="air_pm10_mean">PM10 mitjà estimat 2024 (µg/m³)</option>
+            <option value="air_pm25_mean">PM2,5 mitjà estimat 2024 (µg/m³)</option>
+            <option value="noise_traffic_day_high_pct">% població amb soroll de trànsit de dia ≥ 65 dB(A)</option>
+            <option value="noise_traffic_night_high_pct">% població amb soroll de trànsit de nit ≥ 55 dB(A)</option>
+            <option value="traffic_imd_mean">IMD mitjà de vehicles/dia (2025)</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="summary-card__headline" id="air-map-headline" role="status" aria-live="polite"></p>
+      <ul class="territory-metrics__legend" id="air-legend" aria-label="Llegenda del mapa"></ul>
+
+      <div class="territory-metrics__map-wrap">
+        <div
+          id="air-map"
+          class="territory-metrics__map"
+          aria-label="Mapa d’aire, soroll i trànsit per barris"
+        ></div>
+        <div class="timeline__tooltip territory-metrics__tooltip" id="air-tooltip" hidden></div>
+      </div>
+      <p class="control-note" id="air-map-status" role="status" aria-live="polite">
+        Carregant el mapa temàtic…
+      </p>
+
+      <details class="timeline__table-wrap">
+        <summary>Veure les dades en taula</summary>
+        <div id="air-table"></div>
+      </details>
+
+      <p class="method-note">
+        L’aire és la longitud de tram de carrer de 2024 dins de cada barri, amb el punt mitjà de
+        l’interval de concentració de cada tram. El soroll és el percentatge oficial de població
+        exposada de 2022 a intervals iguals o superiors a 65 dB(A) de dia i 55 dB(A) de nit per
+        trànsit viari. El trànsit és la mitjana dels aforaments de trànsit i rondes de 2025 (IMD
+        laborable); els barris sense aforament queden en blanc i no compten com a zero.
+      </p>
+    </section>
+
+    <section class="summary-card" aria-labelledby="air-species-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="air-species-title">Espècies i exposició territorial</h2>
+        <p class="summary-card__intro">
+          Mitjana de les mètriques del barri ponderada pel nombre d’exemplars de cada espècie a
+          cada barri (2026_3T, tots els àmbits), per a espècies amb 100 exemplars o més. És una
+          aproximació territorial a escala de barri, no una mesura al carrer de cada arbre.
+        </p>
+      </div>
+      <div class="air-controls">
+        <div class="control-group">
+          <label class="timeline__label" for="air-species-metric">Ordena per</label>
+          <select class="form-control" id="air-species-metric">
+            <option value="air_no2_mean" selected>NO₂ mitjà del barri (µg/m³)</option>
+            <option value="air_pm10_mean">PM10 mitjà del barri (µg/m³)</option>
+            <option value="air_pm25_mean">PM2,5 mitjà del barri (µg/m³)</option>
+            <option value="noise_traffic_day_high_pct">% població amb soroll de dia ≥ 65 dB(A)</option>
+            <option value="noise_traffic_night_high_pct">% població amb soroll de nit ≥ 55 dB(A)</option>
+          </select>
+        </div>
+      </div>
+      <p class="summary-card__headline" id="air-species-headline" role="status" aria-live="polite">
+        Carregant les dades…
+      </p>
+      <ol class="air-species-list" id="air-species-list"></ol>
+      <p class="control-note" id="air-species-status" role="status" aria-live="polite"></p>
+      <details class="timeline__table-wrap">
+        <summary>Veure totes les espècies en taula</summary>
+        <div id="air-species-table"></div>
+      </details>
+    </section>
+
+    <section class="summary-card" aria-labelledby="air-method-title">
+      <div class="summary-card__header">
+        <h2 class="summary-card__title" id="air-method-title">Què mesura i què no</h2>
+      </div>
+      <ul class="summary-card__notes">
+        <li>
+          <strong>Qualitat de l’aire (2024):</strong> el dataset municipal dona intervals de
+          concentració per tram de carrer, no valors exactes. El valor representatiu és el punt
+          mitjà de l’interval (i el límit inferior si l’interval és obert per dalt). La mitjana del
+          barri es pondera per longitud de tram. El llindar alt és 40 µg/m³ per a NO₂ i PM10 i
+          25 µg/m³ per a PM2,5.
+        </li>
+        <li>
+          <strong>Soroll (2022):</strong> percentatge de població resident exposada segons el Mapa
+          Estratègic de Soroll. Es mostren el trànsit viari de dia (≥ 65 dB(A)), de nit (≥ 55 dB(A))
+          i el conjunt de fonts. La població exposada estimada multiplica el percentatge pel padró
+          de 2022 (1.639.981 habitants), no pel de 2026.
+        </li>
+        <li>
+          <strong>Trànsit (2025):</strong> aforaments de trànsit i rondes (exclou bicicletes), IMD
+          laborable mitjà dels dotze mesos de 2025. No tots els barris tenen aparells, i els
+          aforaments de rondes sense barri o districte assignat només compten al total de la ciutat;
+          un forat no vol dir que no hi passin cotxes.
+        </li>
+        <li>
+          <strong>Arbrat i verd:</strong> els arbres per 1.000 habitants són del darrer trimestre
+          comú (2026_3T, 222.263 exemplars amb barri conegut) i el verd públic és el de més de
+          0,5 ha de 2019 amb padró 2026 (m² per habitant).
+        </li>
+        <li>
+          <strong>Límit important:</strong> són indicadors d’exposició territorial amb anys diferents
+          (aire 2024, soroll 2022, trànsit 2025, arbrat 2026). No demostren que l’arbrat redueixi la
+          contaminació ni el soroll; són correlacions territorials i no causals. Un barri amb més
+          arbres pot tenir més trànsit perquè és més dens o més central.
+        </li>
+        <li>
+          <strong>Espècies:</strong> la ponderació usa els barris on consta cada espècie a
+          l’inventari; no assigna cada arbre al tram de carrer on és. Els cassos amb pocs
+          exemplars queden fora per evitar mitjanes inestables.
+        </li>
+      </ul>
+      <p class="method-note" id="air-sources"></p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/air-noise-app';
+</script>

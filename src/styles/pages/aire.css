@@ -1,0 +1,78 @@
+/* Aire, soroll i trànsit */
+.air-page {
+  display: grid;
+  gap: var(--space-5);
+  padding-block: var(--space-5);
+}
+
+.air-page > * {
+  min-width: 0;
+}
+
+.air-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.air-stat {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.air-stat__label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.air-stat__value {
+  font-size: var(--font-size-md);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.air-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 20rem));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.air-species-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.air-species-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.air-species-list__value {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 47.999rem) {
+  .air-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .air-controls .control-group,
+  .air-controls .form-control {
+    width: 100%;
+    min-width: 0;
+  }
+}

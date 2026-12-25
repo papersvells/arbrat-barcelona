@@ -8,6 +8,8 @@ Currently downloads:
 - Public green spaces larger than 0.5 ha (GPKG)
 - Proximity deficit to public green spaces by age group (six GPKG, 2018)
 - Monthly rainfall and temperature series of Barcelona (since 1786 / 1780)
+- Air-quality immission maps by street section (2024), noise exposure (2022),
+  mobility gauges (2025) and the 2022 population registry
 """
 
 from __future__ import annotations
@@ -342,6 +344,99 @@ def main() -> int:
         "source_institution": "Servei Meteorològic de Catalunya (Meteo.cat)",
     }
 
+    # 10. Annual air-quality immission maps by street section (2024, three
+    #     pollutants, GeoPackage in EPSG:25831).
+    air_resources = package_resources("mapes-immissio-qualitat-aire", session)
+    air_sources = [
+        ("2024_Tramer_NO2_Mapa_Qualitat_Aire_BCN.gpkg", "aire_tramer_no2_2024.gpkg"),
+        ("2024_Tramer_PM10_Mapa_Qualitat_Aire_BCN.gpkg", "aire_tramer_pm10_2024.gpkg"),
+        ("2024_Tramer_PM2-5_Mapa_Qualitat_Aire_BCN.gpkg", "aire_tramer_pm25_2024.gpkg"),
+    ]
+    air_saved: list[tuple[Path, int]] = []
+    for resource_name, filename in air_sources:
+        resource = find_resource(air_resources, resource_name)
+        air_bytes = download_bytes(resource["url"], session)
+        air_path = REF_DIR / filename
+        pending[air_path] = air_bytes
+        air_saved.append((air_path, len(air_bytes)))
+        manifest["files"][air_path.name] = {
+            "source": resource["url"],
+            "resource_name": resource["name"],
+            "dataset": "mapes-immissio-qualitat-aire",
+            "size": len(air_bytes),
+            "license": "CC BY 4.0",
+            "source_year": 2024,
+        }
+
+    # 11. Population exposed to environmental noise from the Strategic Noise
+    #     Map (2022, barris, districtes and city, CSV).
+    noise_resources = package_resources(
+        "poblacio-exposada-mapa-estrategic-soroll", session
+    )
+    noise_sources = [
+        ("2022_Poblacio_exposada_barris_Mapa_Estrategic_Soroll_BCN.csv",
+         "soroll_poblacio_barris_2022.csv"),
+        ("2022_Poblacio_exposada_districtes_Mapa_Estrategic_Soroll_BCN.csv",
+         "soroll_poblacio_districtes_2022.csv"),
+        ("2022_Poblacio_exposada_ciutat_Mapa_Estrategic_Soroll_BCN.csv",
+         "soroll_poblacio_ciutat_2022.csv"),
+    ]
+    noise_saved: list[tuple[Path, int]] = []
+    for resource_name, filename in noise_sources:
+        resource = find_resource(noise_resources, resource_name)
+        noise_bytes = download_bytes(resource["url"], session)
+        noise_path = REF_DIR / filename
+        pending[noise_path] = noise_bytes
+        noise_saved.append((noise_path, len(noise_bytes)))
+        manifest["files"][noise_path.name] = {
+            "source": resource["url"],
+            "resource_name": resource["name"],
+            "dataset": "poblacio-exposada-mapa-estrategic-soroll",
+            "size": len(noise_bytes),
+            "license": "CC BY 4.0",
+            "source_year": 2022,
+        }
+
+    # 12. Mobility gauges: device descriptions and 2025 detail (average daily
+    #     traffic by month and day type).
+    traffic_sources = [
+        ("aforaments-descriptiu", "2025_aforament_descripcio.csv",
+         "aforaments_descripcio_2025.csv"),
+        ("aforaments-detall", "2025_aforament_detall_valor.csv",
+         "aforaments_detall_2025.csv"),
+    ]
+    traffic_saved: list[tuple[Path, int]] = []
+    for package_id, resource_name, filename in traffic_sources:
+        resources = package_resources(package_id, session)
+        resource = find_resource(resources, resource_name)
+        traffic_bytes = download_bytes(resource["url"], session)
+        traffic_path = REF_DIR / filename
+        pending[traffic_path] = traffic_bytes
+        traffic_saved.append((traffic_path, len(traffic_bytes)))
+        manifest["files"][traffic_path.name] = {
+            "source": resource["url"],
+            "resource_name": resource["name"],
+            "dataset": package_id,
+            "size": len(traffic_bytes),
+            "license": "CC BY 4.0",
+            "source_year": 2025,
+        }
+
+    # 13. Population registry 2022 by barri (denominator for 2022 noise
+    #     exposure percentages).
+    resources = package_resources("pad_mdbas", session)
+    resource = find_resource(resources, "2022_pad_mdbas.csv")
+    population_2022_bytes = download_bytes(resource["url"], session)
+    population_2022_path = REF_DIR / "pad_mdbas_2022.csv"
+    pending[population_2022_path] = population_2022_bytes
+    manifest["files"][population_2022_path.name] = {
+        "source": resource["url"],
+        "resource_name": resource["name"],
+        "size": len(population_2022_bytes),
+        "license": "CC BY 4.0",
+        "source_year": 2022,
+    }
+
     manifest_path = REF_DIR / "manifest.json"
     manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
     pending[manifest_path] = manifest_text
@@ -362,6 +457,16 @@ def main() -> int:
     )
     print(f"Saved {precipitation_path.relative_to(ROOT)} ({len(precipitation_bytes)} bytes)")
     print(f"Saved {temperature_path.relative_to(ROOT)} ({len(temperature_bytes)} bytes)")
+    for air_path, air_size in air_saved:
+        print(f"Saved {air_path.relative_to(ROOT)} ({air_size} bytes)")
+    for noise_path, noise_size in noise_saved:
+        print(f"Saved {noise_path.relative_to(ROOT)} ({noise_size} bytes)")
+    for traffic_path, traffic_size in traffic_saved:
+        print(f"Saved {traffic_path.relative_to(ROOT)} ({traffic_size} bytes)")
+    print(
+        f"Saved {population_2022_path.relative_to(ROOT)} "
+        f"({len(population_2022_bytes)} bytes)"
+    )
     print(f"Saved {manifest_path.relative_to(ROOT)}")
     return 0
 

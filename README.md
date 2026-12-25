@@ -20,6 +20,7 @@ Fases 0–5 completades (amb els elements marcats fora d'objectiu a la secció 3
 - `/ombra/` — «L'ombra que et pertoca»: m² de verd públic de més de 0,5 ha per habitant i per km² a cada barri i districte (dataset 2019 + padró 2026), amb mapa, rànquing i comparació amb els arbres per 1.000 habitants.
 - `/proximitat/` — temps a peu fins a l'espai verd públic més proper per grups d'edat (2018), amb mapa per barri i districte, selector d'edat i mètrica, tooltip, taula i nota metodològica.
 - `/sequera/` — precipitació des de 1786 i temperatura des de 1780 (Meteo.cat, Open Data BCN) creuades amb la variació de l'arbrat entre 2021_4T i 2024_4T, amb les possibles reclassificacions excloses dels rànquings i l'avís que és una coincidència temporal, no causal.
+- `/aire/` — «Aire, soroll i trànsit»: exposició territorial a la contaminació de l'aire (2024), població exposada al soroll del trànsit (2022) i aforaments de trànsit (2025) per barri i districte, amb mapa, taula i mitjanes ponderades per espècie, i comparació amb el verd públic i l'arbrat.
 - `/substitucions/` — substitucions inferides per ubicació a l'inventari viari (3 m, 2 trimestres, tall 2021 exclòs), amb matriu de transicions, fluxos, mapa, taula i validació d'una mostra.
 - `/arbres-notables/` — llistat, fitxes i mapa propi dels arbres notables, emblemàtics i monumentals (dataset municipal, llista de la Viquipèdia i inventari viari), amb fotos remotes i atribució per imatge.
 - `/que-es/` — explicació del projecte i de les dades.
@@ -55,7 +56,7 @@ Requereix Python 3 i les dependències de `requirements.txt`.
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-# Dades de referència (cartografia oficial, arbres d'interès local, espais verds, padrons, proximitat i clima) -> dades/
+# Dades de referència (cartografia oficial, arbres d'interès local, espais verds, padrons, proximitat, clima, aire, soroll i aforaments) -> dades/
 .venv/bin/python pipeline/fetch_reference.py
 
 # Inventari d'arbrat: llista de trimestres disponibles
@@ -95,9 +96,10 @@ L'única URL de l'estil del mapa base és `basemapStyleUrl` a `src/config/map.ts
 - `green_metrics.json`: verd públic de més de 0,5 ha per barri i districte (intersecció amb la cartografia, m² totals, per habitant i per km²), generat per `pipeline/build_green.py`.
 - `proximity_metrics.json`: població exposada a dèficit de proximitat a l’espai verd per grups d’edat i franges de temps (5–10, 10–15 i >15 min), per barri i districte amb el padró 2018, generat per `pipeline/build_proximity.py`.
 - `drought_metrics.json`: sèries anuals i trimestrals de precipitació i temperatura de Barcelona amb anomalies respecte de 1991–2020, i variació de l’arbrat per espècie i àmbit entre 2021_4T i 2024_4T amb les espècies no comparables marcades, generat per `pipeline/build_drought.py`.
+- `air_noise_metrics.json`: NO₂, PM10 i PM2,5 de 2024 per longitud de tram, població exposada al soroll de 2022, IMD de trànsit de 2025 per barri i districte, i mitjanes ponderades per espècie (2026_3T), generat per `pipeline/build_air_noise.py`.
 - `diversity.json`: riquesa, Shannon, Simpson, Pielou, espècies efectives i quota top 5 per ciutat i districte (sèrie per trimestre i àmbit, i espècies principals del darrer trimestre), generat per `pipeline/build_diversity.py`.
 - `territoris_barris.geojson` i `territoris_districtes.geojson`: cartografia web dels dos nivells.
-- `quality_report.json`: validació, esquemes detectats, cobertura d’espècies, dates de plantació, procedència del territori, resum de diversitat, verd públic, proximitat i sequera.
+- `quality_report.json`: validació, esquemes detectats, cobertura d’espècies, dates de plantació, procedència del territori, resum de diversitat, verd públic, proximitat, sequera i aire/soroll/trànsit.
 - `replacements.json`: resum, sèrie per trimestre, matriu de transicions, fluxos, estabilitat de codis i validació de les substitucions inferides a l’inventari viari (3 m, 2 trimestres, tall 2021 exclòs).
 - `replacement_cases.json` i `replacement_sample.json`: casos individuals i mostra estratificada de 60 casos per validar.
 - `notable_trees.json`: arbres notables/emblemàtics/monumentals complets amb fotos i atribució (fitxer mestre; es genera amb `pipeline/build_notables.py`, que crida `build.py`).
