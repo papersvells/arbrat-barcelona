@@ -22,7 +22,7 @@ interface Source {
   llicencia?: string | null;
 }
 
-interface NotableTree {
+interface NotableTreeSummary {
   id: string;
   nom: string;
   cientific: string;
@@ -32,13 +32,17 @@ interface NotableTree {
   adreca: string;
   barri: string;
   districte: string;
+  proteccio: string;
+  font_principal: string;
+  fotos: Photo[];
+}
+
+interface NotableTree extends NotableTreeSummary {
   tipus: string;
   unitats: number | null;
   any_estimat: number | null;
   any_font: string;
-  proteccio: string;
   descripcio: string;
-  fotos: Photo[];
   fonts: Source[];
   codi_inventari: string;
   catalog_number: string | null;
@@ -52,7 +56,6 @@ interface NotableTree {
     tipus_reg?: string | null;
     tipus_aigua?: string | null;
   };
-  font_principal: string;
 }
 
 interface NotableData {
@@ -60,7 +63,7 @@ interface NotableData {
     counts: Record<string, unknown>;
     note: string;
   };
-  trees: NotableTree[];
+  trees: NotableTreeSummary[];
 }
 
 const PAGE_SIZE = 48;
@@ -81,7 +84,7 @@ function normalize(value: unknown): string {
     .toLowerCase();
 }
 
-function speciesLine(tree: NotableTree): string {
+function speciesLine(tree: NotableTreeSummary): string {
   const parts = [tree.catala, tree.cientific].filter(Boolean);
   if (parts.length === 2 && normalize(parts[0]) === normalize(parts[1])) return parts[0];
   return parts.join(' · ');
@@ -138,8 +141,8 @@ async function initNotablesPage() {
   const moreButton = document.getElementById('notables-more') as HTMLButtonElement | null;
   if (!list || !status) return;
 
-  let trees: NotableTree[] = [];
-  let filtered: NotableTree[] = [];
+  let trees: NotableTreeSummary[] = [];
+  let filtered: NotableTreeSummary[] = [];
   let searchHaystack = new Map<string, string>();
   let shown = 0;
   let activeId = '';
@@ -147,8 +150,29 @@ async function initNotablesPage() {
   let notablesMapLoaded = false;
   let mapScheduled = false;
   let selectedSource: any = null;
+  const detailCache = new Map<string, NotableTree>();
+  const detailRequests = new Map<string, Promise<NotableTree | null>>();
 
-  const selectedFC = (tree: NotableTree | null): GeoJSON.FeatureCollection =>
+  const loadTreeDetail = (id: string): Promise<NotableTree | null> => {
+    const cached = detailCache.get(id);
+    if (cached) return Promise.resolve(cached);
+    const pending = detailRequests.get(id);
+    if (pending) return pending;
+    const request = loadJson<NotableTree>(`notable_trees/${encodeURIComponent(id)}.json`)
+      .then((tree) => {
+        detailCache.set(id, tree);
+        return tree;
+      })
+      .catch((error) => {
+        console.error(error);
+        detailRequests.delete(id);
+        return null;
+      });
+    detailRequests.set(id, request);
+    return request;
+  };
+
+  const selectedFC = (tree: NotableTreeSummary | NotableTree | null): GeoJSON.FeatureCollection =>
     tree && Number.isFinite(tree.lat) && Number.isFinite(tree.lon)
       ? {
           type: 'FeatureCollection',
@@ -162,11 +186,11 @@ async function initNotablesPage() {
         }
       : { type: 'FeatureCollection', features: [] };
 
-  const updateSelectedOnMap = (tree: NotableTree | null) => {
+  const updateSelectedOnMap = (tree: NotableTreeSummary | NotableTree | null) => {
     if (selectedSource) selectedSource.setData(selectedFC(tree));
   };
 
-  const focusTreeOnMap = (tree: NotableTree) => {
+  const focusTreeOnMap = (tree: NotableTreeSummary | NotableTree) => {
     if (!notablesMap || !Number.isFinite(tree.lat) || !Number.isFinite(tree.lon)) return;
     const go = () => {
       const reduced = prefersReducedMotion();
@@ -236,7 +260,7 @@ async function initNotablesPage() {
     return img;
   };
 
-  const renderCard = (tree: NotableTree): HTMLLIElement => {
+  const renderCard = (tree: NotableTreeSummary): HTMLLIElement => {
     const item = el('li');
     const button = document.createElement('button');
     button.type = 'button';
@@ -268,7 +292,7 @@ async function initNotablesPage() {
     body.appendChild(tags);
     button.appendChild(body);
 
-    button.addEventListener('click', () => openDetail(tree.id, true));
+    button.addEventListener('click', () => void openDetail(tree.id, true));
     item.appendChild(button);
     return item;
   };
@@ -426,12 +450,11 @@ async function initNotablesPage() {
     detail.appendChild(actions);
   };
 
-  const openDetail = (id: string, scroll: boolean, push = true) => {
-    const tree = trees.find((item) => item.id === id);
-    if (!tree || !detail) return;
+  const openDetail = async (id: string, scroll: boolean, push = true) => {
+    const summary = trees.find((item) => item.id === id);
+    if (!summary || !detail) return;
     activeId = id;
-    renderDetail(tree);
-    updateSelectedOnMap(tree);
+    updateSelectedOnMap(summary);
     if (push) {
       const hash = `#${encodeURIComponent(id)}`;
       if (window.location.hash !== hash) history.pushState(null, '', hash);
@@ -439,6 +462,15 @@ async function initNotablesPage() {
     list.querySelectorAll<HTMLButtonElement>('.notable-card').forEach((card) => {
       card.classList.toggle('is-active', card.dataset.id === id);
     });
+    const tree = await loadTreeDetail(id);
+    if (!tree || activeId !== id) {
+      if (!tree && activeId === id) {
+        setStatus('No s’ha pogut carregar la fitxa de l’arbre. Torna-ho a provar més tard.');
+      }
+      return;
+    }
+    renderDetail(tree);
+    updateSelectedOnMap(tree);
     if (scroll) {
       const isNarrow = window.matchMedia('(max-width: 63.999rem)').matches;
       detail.scrollIntoView({
@@ -517,7 +549,7 @@ async function initNotablesPage() {
         selectedSource = map.getSource('notable-selected');
         map.on('click', 'notable-points', (event) => {
           const id = text(event.features?.[0]?.properties?.id);
-          if (id) openDetail(id, true);
+          if (id) void openDetail(id, true);
         });
         map.on('mouseenter', 'notable-points', () => {
           map.getCanvas().style.cursor = 'pointer';
@@ -584,7 +616,7 @@ async function initNotablesPage() {
   const syncDetailFromLocation = () => {
     const id = readHashId();
     if (id && trees.some((item) => item.id === id)) {
-      openDetail(id, false, false);
+      void openDetail(id, false, false);
     } else {
       closeDetail(false);
     }
@@ -593,7 +625,7 @@ async function initNotablesPage() {
   window.addEventListener('hashchange', syncDetailFromLocation);
 
   try {
-    const data = await loadJson<NotableData>('notable_trees.json');
+    const data = await loadJson<NotableData>('notable_trees_index.json');
     trees = data.trees || [];
     searchHaystack = new Map(
       trees.map((tree) => [
@@ -620,7 +652,7 @@ async function initNotablesPage() {
       renderList(true);
     }
     const initialId = readHashId();
-    if (initialId) openDetail(initialId, false, false);
+    if (initialId) void openDetail(initialId, false, false);
   } catch (error) {
     console.error(error);
     setStatus('No s’han pogut carregar els arbres notables. Torna-ho a provar més tard.');

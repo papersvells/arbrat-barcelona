@@ -9,7 +9,9 @@ Merges three sources, deduplicating by proximity and keeping provenance:
   available viari quarter (data-raw/viari), used to enrich matched records
   and added as a bare complement when unmatched.
 
-Writes public/data/notable_trees.json and annotates quality_report.json.
+Writes public/data/notable_trees.json (full master), notable_trees_index.json
+(lightweight list/map payload) and notable_trees/<id>.json (per-tree detail
+loaded on demand), and annotates quality_report.json.
 """
 
 from __future__ import annotations
@@ -426,6 +428,33 @@ def enrich_from_inventory(record: dict, row: dict) -> None:
     )
 
 
+def index_record(record: dict) -> dict:
+    """Lightweight record for the list, search, filters and map."""
+    summary = {
+        key: record.get(key)
+        for key in (
+            "id",
+            "nom",
+            "cientific",
+            "catala",
+            "lat",
+            "lon",
+            "adreca",
+            "barri",
+            "districte",
+            "proteccio",
+            "font_principal",
+        )
+    }
+    photos = record.get("fotos") or []
+    summary["fotos"] = (
+        [{key: photos[0][key] for key in ("url", "thumb") if key in photos[0]}]
+        if photos
+        else []
+    )
+    return summary
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw-dir", default=str(ROOT / "data-raw"))
@@ -587,6 +616,32 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"Wrote {out_path} ({out_path.stat().st_size / 1024:.1f} KiB): "
         f"{len(records)} records {dict(counts)}"
+    )
+
+    index_payload = {
+        "meta": payload["meta"],
+        "trees": [index_record(record) for record in records],
+    }
+    index_path = out_dir / "notable_trees_index.json"
+    index_path.write_text(
+        json.dumps(index_payload, ensure_ascii=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
+    detail_dir = out_dir / "notable_trees"
+    detail_dir.mkdir(parents=True, exist_ok=True)
+    for stale in detail_dir.glob("*.json"):
+        stale.unlink()
+    for record in records:
+        record_id = str(record.get("id") or "")
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", record_id):
+            raise RuntimeError(f"Invalid notable tree id for filename: {record_id!r}")
+        (detail_dir / f"{record_id}.json").write_text(
+            json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n",
+            encoding="utf-8",
+        )
+    print(
+        f"Wrote {index_path} ({index_path.stat().st_size / 1024:.1f} KiB) and "
+        f"{len(records)} detail files in {detail_dir}"
     )
 
     report_path = out_dir / "quality_report.json"

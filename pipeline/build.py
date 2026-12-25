@@ -558,14 +558,13 @@ def main() -> int:
                 missing_species += 1
             meta = species_meta.setdefault(
                 key,
-                {"scientific": "", "catalan": "", "castella": "", "scientific_exact": False},
+                {"scientific": "", "catalan": "", "scientific_exact": False},
             )
             marker = species_markers.get(key)
             if marker and "marker" not in meta:
                 meta["marker"] = marker
             scientific = clean_taxon_name(fields["scientific"])
             catalan = clean_taxon_name(fields["catalan"])
-            castella = clean_taxon_name(fields["castella"])
             if scientific:
                 exact = normalize_scientific(scientific) == key
                 if exact:
@@ -576,8 +575,6 @@ def main() -> int:
                     meta["scientific"] = scientific
             if catalan:
                 meta["catalan"] = catalan
-            if castella:
-                meta["castella"] = castella
 
             species_counts[(scope, quarter)][key] += 1
             scope_counts[(scope, quarter)] += 1
@@ -717,7 +714,6 @@ def main() -> int:
         entry = {
             "scientific": scientific,
             "catalan": meta["catalan"],
-            "castella": meta["castella"],
             "values": arrays,
         }
         if meta.get("marker"):

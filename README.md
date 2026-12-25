@@ -87,7 +87,7 @@ L'única URL de l'estil del mapa base és `basemapStyleUrl` a `src/config/map.ts
 ### Sortides de `build.py`
 
 - `scope_timeseries.json`: recompte de registres per àmbit i trimestre.
-- `species_timeseries.json`: evolució per espècie (`viari`, `zona`, `parcs` i `total`).
+- `species_timeseries.json`: evolució per espècie (`viari`, `zona`, `parcs` i `total`) amb nom científic i català; el castellà no s'exporta al web.
 - `species_planting.json`: recompte per espècie i any de plantació declarat a l'últim trimestre, amb informats i no informats.
 - `territory_timeseries.json`: files compactes per àmbit, barri/districte, trimestre i espècie, en quatre columnes paral·leles (`rows_t`, `rows_q`, `rows_s`, `rows_n`).
 - `territories.json`: catàleg lleuger de barris i districtes per als selectors territorials.
@@ -100,7 +100,9 @@ L'única URL de l'estil del mapa base és `basemapStyleUrl` a `src/config/map.ts
 - `quality_report.json`: validació, esquemes detectats, cobertura d’espècies, dates de plantació, procedència del territori, resum de diversitat, verd públic, proximitat i sequera.
 - `replacements.json`: resum, sèrie per trimestre, matriu de transicions, fluxos, estabilitat de codis i validació de les substitucions inferides a l’inventari viari (3 m, 2 trimestres, tall 2021 exclòs).
 - `replacement_cases.json` i `replacement_sample.json`: casos individuals i mostra estratificada de 60 casos per validar.
-- `notable_trees.json`: arbres notables/emblemàtics/monumentals amb fotos i atribució (es genera amb `pipeline/build_notables.py`, que crida `build.py`).
+- `notable_trees.json`: arbres notables/emblemàtics/monumentals complets amb fotos i atribució (fitxer mestre; es genera amb `pipeline/build_notables.py`, que crida `build.py`).
+- `notable_trees_index.json`: llistat lleuger dels arbres notables per a la cerca, els filtres, les targetes i el mapa de `/arbres-notables/` (sense descripcions, fonts ni galeries).
+- `notable_trees/<id>.json`: fitxa completa de cada arbre notable, carregada sota demanda en obrir-ne el detall.
 
 Les substitucions també es poden generar soles amb `.venv/bin/python pipeline/build_replacements.py` (opcions `--window`, `--tolerance`, `--sample-size`, `--seed`). Els veredictes de la mostra són a `pipeline/replacement_validation.json` i la pàgina és `/substitucions/`.
 

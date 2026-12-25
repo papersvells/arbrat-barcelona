@@ -1,9 +1,9 @@
 ---
 type: roadmap
 description: Document viu d'idees i backlog per a la futura web de l'arbrat de Barcelona.
-version: "1.40"
+version: "1.41"
 created: 2026-12-17T21:06:00
-updated: 2026-12-25T13:46:00
+updated: 2026-12-25T23:15:00
 creator: deepseek-flash
 ---
 # Roadmap — Arbrat de Barcelona
@@ -1564,6 +1564,16 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 
 ---
 
+## 54. Retallada de dades no usades al frontend (2026-12-25)
+
+> Secció afegida a la versió 1.41. Optimitza el pes dels JSON i dels PMTiles retirant camps que la interfície ja no mostra i carregant les fitxes d’arbres notables sota demanda.
+
+- **`castella` fora del web:** `pipeline/build.py` deixa d’exportar el camp `castella` a `species_timeseries.json` (el castellà es va retirar de la interfície a la secció 26) i `pipeline/build_tiles.py` deixa de posar-lo a les propietats de les tessel·les. El camp continua existint als CSV d’origen i al tractament intern del pipeline. `species_timeseries.json` passa de 366.378 a 348.909 bytes (−17,5 KB; −4,3 KB gzip); PMTiles baixa de 14,74 a 14,45 MB.
+- **Arbres notables en dos nivells:** `pipeline/build_notables.py` continua escrivint `notable_trees.json` complet com a fitxer mestre i ara genera també `notable_trees_index.json` (116,9 KB; 287 registres amb les dades de targeta, cerca, filtres i mapa) i `notable_trees/<id>.json` (287 fitxes individuals, ~1,1 KB de mitjana). `/arbres-notables/` carrega l’índex en entrar i demana la fitxa completa només en obrir-ne una de concreta, amb cache en memòria i suport per a enllaços `#id` i clics al mapa.
+- **Documentació i validació:** `README.md` descriu les noves sortides; `quality_report.json` continua vàlid (`all_valid: true`, 660 espècies) i `build_tiles.py` valida els 222.272 arbres contra `scope_timeseries.json`.
+
+---
+
 ## Registre de canvis
 
 - **2026-12-17 21:06h:** Creació d'`arbrat-roadmap.md` fusionant `pla.md` (abast, arquitectura, funcionalitats, fases, riscos) i `ARXIU-PROJECTE.md` (inventaris, edat, arbres notables, cartografia, padró, datasets creuables i narratives). S'hi afegeix el conveni append-only i una nota per verificar els camps de l'inventari esmentats a l'arxiu.
@@ -1607,3 +1617,4 @@ Actualitzat també el text d'estat de `que-es.astro` per reflectir el timeline.
 - **2026-12-25 11:07h:** Versió 1.38. Actualitzat el frontmatter (`version: "1.38"` i `updated: 2026-12-25T11:07:00`). Afegida la secció 51: segon indicador de «L’ombra que et pertoca» amb `deficit-proximitat-espai-verd` (2018) i el padró 2018 per edat, `build_proximity.py` amb repartiment per àrea i validació, `proximity_metrics.json`, pàgina `/proximitat/` amb mapa, selector d’edat i taula, i documentació a metodologia, crèdits, README i `quality_report.json`.
 - **2026-12-25 12:43h:** Versió 1.39. Actualitzat el frontmatter (`version: "1.39"` i `updated: 2026-12-25T12:43:00`). Afegida la secció 52: la idea 1 (escocells buits) es descarta a la Fase 0 perquè no hi ha dades públiques de posicions buides; s'implementa la idea 4 amb `precipitacio-hist-bcn` i `temperatures-hist-bcn`, `build_drought.py`, `drought_metrics.json`, pàgina `/sequera/`, i documentació a metodologia, crèdits i README.
 - **2026-12-25 13:46h:** Versió 1.40. Actualitzat el frontmatter (`version: "1.40"` i `updated: 2026-12-25T13:46:00`). Afegida la secció 53 amb el commit `3f983bc`, la publicació a GitHub Pages i la comprovació HTTP 200 de `/sequera/` i `drought_metrics.json`.
+- **2026-12-25 23:15h:** Versió 1.41. Actualitzat el frontmatter (`version: "1.41"` i `updated: 2026-12-25T23:15:00`). Afegida la secció 54: retirada de `castella` de `species_timeseries.json` i dels PMTiles, divisió de `notable_trees.json` en índex lleuger i fitxes per arbre sota demanda, i actualització del README.
